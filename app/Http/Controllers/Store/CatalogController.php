@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Data\DemoStore;
 use App\Http\Controllers\Controller;
 use App\Services\OrderService;
+use App\Support\ProductCatalog;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -60,11 +61,13 @@ class CatalogController extends Controller
             $products[] = $product;
         }
 
+        $products = ProductCatalog::groupByType($products);
+
         usort($products, function (array $a, array $b) use ($sort): int {
             return match ($sort) {
-                'termurah' => (int) $a['price'] <=> (int) $b['price'],
-                'termahal' => (int) $b['price'] <=> (int) $a['price'],
-                'stok' => (int) $b['stock'] <=> (int) $a['stock'],
+                'termurah' => $a['min_price'] <=> $b['min_price'],
+                'termahal' => $b['max_price'] <=> $a['max_price'],
+                'stok' => $b['total_stock'] <=> $a['total_stock'],
                 default => (int) $a['id'] <=> (int) $b['id'],
             };
         });
@@ -102,26 +105,27 @@ class CatalogController extends Controller
         }
 
         $related = [];
+        $variants = [];
         foreach ($data['products'] as $candidate) {
-            if (empty($candidate['is_active']) || (int) $candidate['id'] === (int) $found['id']) {
+            if (empty($candidate['is_active'])) {
+                continue;
+            }
+            if (($candidate['type_slug'] ?? $candidate['slug']) === ($found['type_slug'] ?? $found['slug'])) {
+                $variants[] = $candidate;
                 continue;
             }
             $candidate['category'] = $categoriesById[(int) $candidate['category_id']] ?? null;
             $related[] = $candidate;
         }
 
+        $related = ProductCatalog::groupByType($related);
         usort($related, fn (array $a, array $b): int => ((int) $b['category_id'] === (int) $found['category_id']) <=> ((int) $a['category_id'] === (int) $found['category_id']));
         $related = array_slice($related, 0, 4);
 
-        $activeZones = array_values(array_filter(
-            $data['shipping_zones'],
-            fn (array $zone): bool => ! empty($zone['is_active']),
-        ));
-
         return view('store.product-detail', [
             'product' => $found,
+            'variants' => $variants,
             'relatedProducts' => $related,
-            'zones' => $activeZones,
         ]);
     }
 }

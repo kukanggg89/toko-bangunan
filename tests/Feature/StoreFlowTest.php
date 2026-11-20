@@ -17,15 +17,64 @@ class StoreFlowTest extends TestCase
 
     public function test_public_pages_render_cleanly(): void
     {
-        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Semen Portland Komposit 50 kg');
+        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Semen Portland');
         $this->get('/produk')->assertOk()->assertSee('Katalog');
-        $this->get('/produk?q=Granit')->assertOk()->assertSee('Granit Lantai Abu Matte 60 x 60 cm');
+        $this->get('/produk?q=Granit')->assertOk()->assertSee('Granit Lantai')->assertSee('Rp 155.000');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
         $this->get('/produk/semen-portland-50kg')->assertOk()->assertSee('Rp 65.000');
-        $this->get('/kontak')->assertOk()->assertSee('Zona Pengiriman Satu Kota');
+        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Wilayah');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Daftar Akun');
+    }
+
+    public function test_catalog_groups_variants_and_detail_lists_every_brand(): void
+    {
+        $catalog = $this->get('/produk')->assertOk();
+        $this->assertSame(1, substr_count($catalog->getContent(), '/produk/granit-lantai-60x60-matte"'));
+        $this->assertStringNotContainsString('/produk/granit-lantai-roman-putih-60x60"', $catalog->getContent());
+
+        $this->get('/produk/granit-lantai-roman-abu-80x80')
+            ->assertOk()
+            ->assertSee('Roman')
+            ->assertSee('Niro Granite')
+            ->assertSee('80 x 80 cm')
+            ->assertSee('Rp 285.000');
+    }
+
+    public function test_direct_checkout_orders_only_that_product_and_keeps_cart(): void
+    {
+        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
+        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 2]);
+
+        $this->post('/checkout/langsung', ['product_id' => 5, 'quantity' => 3])
+            ->assertRedirect('/checkout?langsung=1');
+
+        $this->get('/checkout?langsung=1')
+            ->assertOk()
+            ->assertSee('Roman / Abu / 60 × 60 cm')
+            ->assertDontSee('Semen Gresik / 50 kg')
+            ->assertSee('Kembali ke produk');
+
+        $this->post('/checkout', [
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'shipping_zone_id' => 1,
+            'street' => 'Jl. Cendana Blok B, Kec. Pusat Kota',
+            'idempotency_key' => 'test-direct-001',
+            'langsung' => 1,
+        ])->assertRedirect();
+
+        $data = app(DemoStore::class)->read();
+        $order = end($data['orders']);
+        $items = array_values(array_filter($data['order_items'], fn (array $item): bool => (int) $item['order_id'] === (int) $order['id']));
+
+        $this->assertCount(1, $items);
+        $this->assertSame(5, (int) $items[0]['product_id']);
+        $this->assertSame(3, (int) $items[0]['quantity']);
+        $this->assertSame(39, (int) collect($data['products'])->firstWhere('id', 5)['stock']);
+        $this->assertSame(2, (int) $data['cart_items'][0]['quantity']);
+        $this->assertNull(session('direct_checkout'));
     }
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
@@ -45,6 +94,21 @@ class StoreFlowTest extends TestCase
         $login->assertRedirect('/produk/semen-portland-50kg');
     }
 
+    public function test_removed_cart_item_can_be_restored(): void
+    {
+        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
+        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 3]);
+        $itemId = app(DemoStore::class)->read()['cart_items'][0]['id'];
+
+        $this->delete("/keranjang/{$itemId}")
+            ->assertSessionHas('cart_removed', ['product_id' => 1, 'quantity' => 3]);
+        $this->assertSame([], app(DemoStore::class)->read()['cart_items']);
+
+        $this->get('/keranjang')->assertSee('Urungkan');
+        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 3]);
+        $this->assertSame(3, (int) app(DemoStore::class)->read()['cart_items'][0]['quantity']);
+    }
+
     public function test_buyer_full_checkout_payment_and_cancel_restores_stock(): void
     {
         Storage::fake('local');
@@ -59,7 +123,7 @@ class StoreFlowTest extends TestCase
             'quantity' => 3,
         ])->assertSessionHas('success');
 
-        $this->get('/keranjang')->assertOk()->assertSee('Semen Portland Komposit 50 kg')->assertSee('195.000');
+        $this->get('/keranjang')->assertOk()->assertSee('Semen Portland')->assertSee('Semen Gresik / 50 kg')->assertSee('195.000');
 
         $checkout = $this->post('/checkout', [
             'recipient_name' => 'Rina Kusuma',

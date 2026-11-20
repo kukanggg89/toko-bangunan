@@ -143,12 +143,12 @@ class CartController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
-                'message' => 'Berhasil ditambahkan ke keranjang.',
+                'message' => 'Masuk ke keranjang.',
                 'cart_count' => $result['cart_count'],
             ]);
         }
 
-        return back()->with('success', 'Berhasil ditambahkan ke keranjang.');
+        return back()->with('success', 'Masuk ke keranjang.');
     }
 
     public function update(UpdateCartRequest $request, int $id): RedirectResponse|JsonResponse
@@ -222,13 +222,21 @@ class CartController extends Controller
     {
         $user = $this->auth->currentUser();
 
-        $this->store->transaction(function (array &$data) use ($user, $id): void {
-            $data['cart_items'] = array_values(array_filter(
-                $data['cart_items'],
-                fn (array $item): bool => ! ((int) $item['id'] === $id && (int) $item['user_id'] === (int) $user['id']),
-            ));
+        $removed = $this->store->transaction(function (array &$data) use ($user, $id): ?array {
+            $isTarget = fn (array $item): bool => (int) $item['id'] === $id && (int) $item['user_id'] === (int) $user['id'];
+            $removed = array_values(array_filter($data['cart_items'], $isTarget))[0] ?? null;
+            $data['cart_items'] = array_values(array_filter($data['cart_items'], fn (array $item): bool => ! $isTarget($item)));
+
+            return $removed;
         });
 
-        return redirect()->route('cart.index');
+        if ($removed === null) {
+            return redirect()->route('cart.index');
+        }
+
+        return redirect()->route('cart.index')->with('cart_removed', [
+            'product_id' => (int) $removed['product_id'],
+            'quantity' => (int) $removed['quantity'],
+        ]);
     }
 }

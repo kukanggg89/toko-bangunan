@@ -1,20 +1,26 @@
 @props(['status'])
 
 @php
-    $map = [
-        'menunggu_pembayaran' => ['label' => 'Menunggu Pembayaran', 'classes' => 'bg-[#FFEDD5] text-[#9A3412]'],
-        'menunggu_konfirmasi' => ['label' => 'Menunggu Konfirmasi', 'classes' => 'bg-[#FFEDD5] text-[#9A3412]'],
-        'diproses' => ['label' => 'Diproses', 'classes' => 'bg-[#DBEAFE] text-[#1E40AF]'],
-        'dikirim' => ['label' => 'Dikirim', 'classes' => 'bg-[#DBEAFE] text-[#1E40AF]'],
-        'selesai' => ['label' => 'Selesai', 'classes' => 'bg-[#DCFCE7] text-[#166534]'],
-        'dibatalkan' => ['label' => 'Dibatalkan', 'classes' => 'bg-[#FEE2E2] text-[#991B1B]'],
-        'menunggu' => ['label' => 'Menunggu Pemeriksaan', 'classes' => 'bg-[#FFEDD5] text-[#9A3412]'],
-        'dikonfirmasi' => ['label' => 'Pembayaran Dikonfirmasi', 'classes' => 'bg-[#DCFCE7] text-[#166534]'],
-        'ditolak' => ['label' => 'Bukti Ditolak', 'classes' => 'bg-[#FEE2E2] text-[#991B1B]'],
+    $labels = [
+        'menunggu_pembayaran' => 'Menunggu Pembayaran',
+        'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+        'diproses' => 'Diproses',
+        'dikirim' => 'Dikirim',
+        'selesai' => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
+        'menunggu' => 'Menunggu Pemeriksaan',
+        'dikonfirmasi' => 'Pembayaran Dikonfirmasi',
+        'ditolak' => 'Bukti Ditolak',
     ];
-    $item = $map[$status] ?? ['label' => ucfirst(str_replace('_', ' ', (string) $status)), 'classes' => 'bg-surface-alt text-ink'];
+    $tone = match ($status) {
+        'menunggu_pembayaran', 'ditolak' => 'bg-[#FBE9E1] text-[#9A3412]',
+        'menunggu_konfirmasi', 'menunggu' => 'bg-[#FEF3C7] text-[#92400E]',
+        'diproses', 'dikirim' => 'bg-[#DBEAFE] text-[#1E40AF]',
+        'selesai', 'dikonfirmasi' => 'bg-[#DCFCE7] text-[#166534]',
+        default => 'bg-surface text-ink-muted',
+    };
 @endphp
 
-<span {{ $attributes->merge(['class' => 'inline-flex items-center rounded-full px-3 py-1 text-xs font-medium tracking-tight '.$item['classes']]) }}>
-    {{ $item['label'] }}
+<span {{ $attributes->merge(['class' => 'inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap '.$tone]) }}>
+    {{ $labels[$status] ?? ucfirst(str_replace('_', ' ', (string) $status)) }}
 </span>

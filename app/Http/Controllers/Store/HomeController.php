@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Store;
 use App\Data\DemoStore;
 use App\Http\Controllers\Controller;
 use App\Services\OrderService;
+use App\Support\ProductCatalog;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -40,7 +41,7 @@ class HomeController extends Controller
 
         return view('store.home', [
             'categories' => $data['categories'],
-            'products' => $products,
+            'products' => ProductCatalog::groupByType($products),
             'zones' => $activeZones,
         ]);
     }

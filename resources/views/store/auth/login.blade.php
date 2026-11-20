@@ -4,6 +4,11 @@
             <h1 class="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">Masuk</h1>
             <p class="mt-1.5 text-sm text-ink-muted">Gunakan akun Anda untuk melanjutkan belanja dan memantau pesanan.</p>
 
+            <div class="mt-5 rounded-2xl bg-surface px-4 py-3.5 text-sm text-ink">
+                <p class="font-medium">Akun demo pembeli</p>
+                <p class="mt-0.5 text-ink-muted">Username <span class="font-medium text-ink">user</span>, kata sandi <span class="font-medium text-ink">user</span>.</p>
+            </div>
+
             <form action="{{ route('login.submit') }}" method="POST" class="mt-7 space-y-5">
                 @csrf
 

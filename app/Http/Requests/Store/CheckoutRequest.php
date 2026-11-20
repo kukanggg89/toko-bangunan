@@ -23,6 +23,7 @@ class CheckoutRequest extends FormRequest
             'save_address' => ['nullable', 'boolean'],
             'address_label' => ['nullable', 'string', 'max:50'],
             'idempotency_key' => ['required', 'string', 'max:80'],
+            'langsung' => ['nullable', 'boolean'],
         ];
     }
 
@@ -31,7 +32,7 @@ class CheckoutRequest extends FormRequest
         return [
             'recipient_name.required' => 'Nama penerima wajib diisi.',
             'recipient_phone.required' => 'Nomor telepon penerima wajib diisi.',
-            'shipping_zone_id.required' => 'Pilih zona wilayah pengiriman dalam kota.',
+            'shipping_zone_id.required' => 'Pilih wilayah pengiriman.',
             'street.required' => 'Alamat lengkap pengiriman wajib diisi.',
             'street.min' => 'Tuliskan alamat pengiriman secara lebih jelas.',
         ];

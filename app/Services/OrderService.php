@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Data\DemoStore;
+use App\Support\ProductCatalog;
 use Carbon\Carbon;
 
 class OrderService
@@ -58,16 +59,16 @@ class OrderService
         });
     }
 
-    public function createFromCart(int $userId, array $input, string $idempotencyKey): array
+    public function createFromCart(int $userId, array $input, string $idempotencyKey, ?array $directItem = null): array
     {
         $this->expireOverdueOrders();
 
-        return $this->store->transaction(function (array &$data) use ($userId, $input, $idempotencyKey): array {
+        return $this->store->transaction(function (array &$data) use ($userId, $input, $idempotencyKey, $directItem): array {
             if ($idempotencyKey !== '' && isset($data['idempotency_keys'][$idempotencyKey])) {
                 return ['order_number' => $data['idempotency_keys'][$idempotencyKey]];
             }
 
-            $userCart = array_values(array_filter(
+            $userCart = $directItem !== null ? [$directItem] : array_values(array_filter(
                 $data['cart_items'],
                 fn (array $item): bool => (int) $item['user_id'] === $userId,
             ));
@@ -119,6 +120,8 @@ class OrderService
                 $preparedItems[] = [
                     'product_id' => (int) $product['id'],
                     'product_name' => $product['name'],
+                    'product_type' => ProductCatalog::title($product),
+                    'variant_label' => ProductCatalog::variantLabel($product),
                     'unit' => $product['unit'],
                     'price' => (int) $product['price'],
                     'quantity' => $qty,
@@ -200,10 +203,12 @@ class OrderService
                 ];
             }
 
-            $data['cart_items'] = array_values(array_filter(
-                $data['cart_items'],
-                fn (array $item): bool => (int) $item['user_id'] !== $userId,
-            ));
+            if ($directItem === null) {
+                $data['cart_items'] = array_values(array_filter(
+                    $data['cart_items'],
+                    fn (array $item): bool => (int) $item['user_id'] !== $userId,
+                ));
+            }
 
             if ($idempotencyKey !== '') {
                 $data['idempotency_keys'][$idempotencyKey] = $orderNumber;

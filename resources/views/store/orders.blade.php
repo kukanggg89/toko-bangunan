@@ -12,21 +12,20 @@
 
 <x-layouts.store :title="'Pesanan Saya'">
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div class="pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="pb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <h1 class="font-display text-[clamp(1.85rem,3vw,2.6rem)] font-medium tracking-tight text-ink">
                 Pesanan Saya
             </h1>
-            <a href="{{ route('catalog.index') }}" class="btn-press inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-[#27272A] self-start sm:self-auto">
-                <span>Belanja Lagi</span>
-                <x-icon name="arrow-up-right" class="w-4 h-4" />
+            <a href="{{ route('catalog.index') }}" class="inline-flex min-h-11 items-center text-sm font-medium text-ink-muted hover:text-ink transition-colors self-start sm:self-auto">
+                Belanja lagi
             </a>
         </div>
 
-        <div class="flex items-center gap-2 overflow-x-auto pb-2" role="navigation" aria-label="Filter status pesanan">
+        <div class="no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-2" role="navigation" aria-label="Filter status pesanan">
             @foreach ($tabs as $key => $label)
                 <a
                     href="{{ route('account.orders.index', $key !== '' ? ['status' => $key] : []) }}"
-                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ $statusFilter === $key ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink' }}"
+                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ $statusFilter === $key ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink hover:bg-surface' }}"
                 >
                     {{ $label }}
                 </a>
@@ -47,25 +46,25 @@
             <div class="mt-7 space-y-4">
                 @foreach ($orders as $order)
                     @php($created = \Carbon\Carbon::parse($order['created_at'])->timezone('Asia/Jakarta'))
-                    @php($firstItem = $order['items'][0] ?? null)
-                    <article class="card-float-hover rounded-3xl p-5 sm:p-6">
-                        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line/70">
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    @php($firstItem = $order['items'][0])
+                    <article class="card-float rounded-3xl p-5 sm:p-6">
+                        <div class="pb-4 border-b border-line/70 flex items-start justify-between gap-4">
+                            <div class="min-w-0">
                                 <a href="{{ route('account.orders.show', $order['order_number']) }}" class="font-display text-base font-medium text-ink hover:text-accent transition-colors tabular-nums">
                                     {{ $order['order_number'] }}
                                 </a>
-                                <span class="text-xs text-ink-muted tabular-nums">{{ $created->format('d M Y, H:i') }} WIB</span>
+                                <p class="mt-0.5 text-sm text-ink-muted tabular-nums">{{ $created->format('d M Y, H:i') }} WIB</p>
                             </div>
-                            <x-status-badge :status="$order['status']" />
+                            <x-status-badge :status="$order['status']" class="shrink-0 text-right" />
                         </div>
 
                         <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                            <div class="flex items-start gap-4 min-w-0">
+                            <div class="flex items-center gap-4 min-w-0">
                                 @if (! empty($firstItem['image']))
-                                    <a href="{{ route('account.orders.show', $order['order_number']) }}" class="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-surface">
+                                    <a href="{{ route('account.orders.show', $order['order_number']) }}" class="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-surface" aria-hidden="true" tabindex="-1">
                                         <x-picture
                                             :src="$firstItem['image']"
-                                            :alt="$firstItem['product_name']"
+                                            alt=""
                                             width="96"
                                             height="96"
                                             loading="lazy"
@@ -74,16 +73,16 @@
                                     </a>
                                 @endif
                                 <div class="space-y-1 text-sm min-w-0">
-                                    @foreach (array_slice($order['items'], 0, 2) as $item)
-                                        <p class="text-ink truncate">
-                                            <span class="font-medium">{{ $item['product_name'] }}</span>
-                                            <span class="text-ink-muted tabular-nums"> · {{ $item['quantity'] }} {{ $item['unit'] }}</span>
-                                        </p>
-                                    @endforeach
-                                    @if (count($order['items']) > 2)
-                                        <p class="text-xs text-ink-muted">+{{ count($order['items']) - 2 }} produk lainnya</p>
+                                    <p class="font-medium text-ink truncate">{{ $firstItem['product_type'] ?? $firstItem['product_name'] }}</p>
+                                    <p class="text-ink-muted tabular-nums">
+                                        @if (! empty($firstItem['variant_label']))
+                                            {{ $firstItem['variant_label'] }} ·
+                                        @endif
+                                        {{ $firstItem['quantity'] }} {{ $firstItem['unit'] }}
+                                    </p>
+                                    @if (count($order['items']) > 1)
+                                        <p class="text-xs text-ink-muted">+{{ count($order['items']) - 1 }} produk lainnya</p>
                                     @endif
-                                    <p class="text-xs text-ink-muted pt-0.5">{{ $order['shipping_zone_name'] }}</p>
                                 </div>
                             </div>
 
@@ -101,12 +100,13 @@
                                             Bayar
                                         </a>
                                     @elseif ($order['status'] === 'dikirim')
-                                        <form action="{{ route('account.orders.receive', $order['order_number']) }}" method="POST">
-                                            @csrf
-                                            <button type="submit" class="btn-press inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-[#27272A]">
-                                                Pesanan Diterima
-                                            </button>
-                                        </form>
+                                        <x-confirm-action
+                                            :action="route('account.orders.receive', $order['order_number'])"
+                                            label="Pesanan Diterima"
+                                            title="Pesanan sudah sampai?"
+                                            description="Pesanan ini akan ditandai selesai. Pastikan semua barang sudah Anda terima dan cek kondisinya."
+                                            confirmLabel="Ya, Sudah Diterima"
+                                        />
                                     @elseif ($order['status'] === 'selesai')
                                         <form action="{{ route('account.orders.reorder', $order['order_number']) }}" method="POST">
                                             @csrf

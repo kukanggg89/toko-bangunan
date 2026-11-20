@@ -20,7 +20,7 @@ function updateCartBadges(count) {
     });
 }
 
-function showToast(message, type = 'success') {
+function showToast(message, type = 'success', action = null) {
     const root = document.getElementById('toast-root');
     if (!root) return;
 
@@ -61,9 +61,17 @@ function showToast(message, type = 'success') {
     };
 
     closeBtn.addEventListener('click', dismiss);
-    wrapper.append(iconWrap, text, closeBtn);
+    wrapper.append(iconWrap, text);
+    if (action) {
+        const link = document.createElement('a');
+        link.href = action.href;
+        link.textContent = action.label;
+        link.className = 'inline-flex min-h-11 shrink-0 items-center rounded-full px-3 font-semibold text-white underline underline-offset-4 hover:bg-white/10';
+        wrapper.append(link);
+    }
+    wrapper.append(closeBtn);
     root.appendChild(wrapper);
-    window.setTimeout(dismiss, isError ? 4600 : 3000);
+    window.setTimeout(dismiss, isError ? 4600 : action ? 5000 : 3000);
 }
 
 Alpine.data('headerNav', () => ({
@@ -84,12 +92,12 @@ Alpine.data('headerNav', () => ({
 
     openDrawer() {
         this.drawerOpen = true;
-        document.body.style.overflow = 'hidden';
+        lockScroll();
     },
 
     closeDrawer() {
         this.drawerOpen = false;
-        document.body.style.overflow = '';
+        unlockScroll();
     },
 
     toggleAccount() {
@@ -134,7 +142,7 @@ Alpine.data('customSelect', (initialValue = '', initialLabel = 'Pilih opsi', aut
     },
 }));
 
-Alpine.data('homeCatalog', (maxItems = 6) => ({
+Alpine.data('homeCatalog', (maxItems = 8) => ({
     activeCategory: 'all',
     visibleCount: maxItems,
 
@@ -165,10 +173,10 @@ Alpine.data('materialCalculator', () => ({
     activeKey: 'granit',
     area: 20,
     presets: {
-        granit: { name: 'Granit Lantai Abu Matte 60 x 60 cm', unit: 'dus', price: 168000, perSqm: 1 / 1.44, slug: '/produk/granit-lantai-60x60-matte', note: '1 dus mencakup 1,44 m2 (termasuk cadangan potong 10%).', factor: 1.1 },
-        hebel: { name: 'Bata Ringan Hebel 10 x 20 x 60 cm', unit: 'buah', price: 9000, perSqm: 8.33, slug: '/produk/bata-ringan-hebel-10cm', note: 'Estimasi 8,3 buah per m2 dinding + 5% cadangan.', factor: 1.05 },
-        cat: { name: 'Cat Tembok Interior Matte Putih 5 kg', unit: 'kaleng', price: 145000, perSqm: 2 / 55, slug: '/produk/cat-tembok-interior-5kg', note: 'Estimasi 2 lapis pengecatan, daya sebar ~55 m2/kaleng per lapis.', factor: 1.0 },
-        semen: { name: 'Semen Portland Komposit 50 kg', unit: 'sak', price: 65000, perSqm: 0.25, slug: '/produk/semen-portland-50kg', note: 'Estimasi plesteran dinding tebal 1,5 cm (± 1 sak per 4 m2).', factor: 1.0 },
+        granit: { name: 'Granit Lantai Roman Abu 60 × 60 cm', unit: 'dus', price: 168000, perSqm: 1 / 1.44, slug: '/produk/granit-lantai-60x60-matte', note: '1 dus untuk 1,44 m². Sudah ditambah 10% untuk potongan.', factor: 1.1 },
+        hebel: { name: 'Bata Ringan Grand Elephant 10 cm', unit: 'buah', price: 9000, perSqm: 8.33, slug: '/produk/bata-ringan-hebel-10cm', note: '8,3 buah untuk 1 m² dinding. Sudah ditambah 5% cadangan.', factor: 1.05 },
+        cat: { name: 'Cat Tembok Interior Dulux Putih 5 kg', unit: 'kaleng', price: 145000, perSqm: 2 / 55, slug: '/produk/cat-tembok-interior-5kg', note: '1 kaleng untuk ±55 m² per lapis. Dihitung 2 lapis.', factor: 1.0 },
+        semen: { name: 'Semen Portland Semen Gresik 50 kg', unit: 'sak', price: 65000, perSqm: 6.24 / 50, slug: '/produk/semen-portland-50kg', note: '1 sak untuk ±8 m² plester 1:4 tebal 1,5 cm.', factor: 1.0 },
     },
 
     get preset() {
@@ -189,6 +197,57 @@ Alpine.data('materialCalculator', () => ({
     },
 }));
 
+Alpine.data('productVariants', (variants, currentId) => ({
+    variants,
+    currentId,
+
+    get current() {
+        return this.variants.find((variant) => variant.id === this.currentId);
+    },
+
+    get brands() {
+        return [...new Set(this.variants.map((variant) => variant.brand).filter(Boolean))];
+    },
+
+    get brandVariants() {
+        return this.variants.filter((variant) => variant.brand === this.current.brand);
+    },
+
+    get attributeKeys() {
+        return Object.keys(this.current.variant);
+    },
+
+    optionsFor(key) {
+        return [...new Set(this.brandVariants.map((variant) => variant.variant[key]))];
+    },
+
+    fitsCurrent(key, value) {
+        return this.brandVariants.some((variant) => variant.variant[key] === value
+            && this.attributeKeys.every((other) => other === key || variant.variant[other] === this.current.variant[other]));
+    },
+
+    pickBrand(brand) {
+        this.goTo(this.variants.filter((variant) => variant.brand === brand));
+    },
+
+    pick(key, value) {
+        this.goTo(this.brandVariants.filter((variant) => variant.variant[key] === value));
+    },
+
+    goTo(candidates) {
+        const shared = (variant) => Object.keys(variant.variant).filter((key) => variant.variant[key] === this.current.variant[key]).length;
+        const next = [...candidates].sort((a, b) => shared(b) - shared(a))[0];
+        if (!next || next.id === this.currentId) return;
+        this.currentId = next.id;
+        window.history.replaceState(null, '', next.url);
+        this.$nextTick(() => this.$refs.quantity?.dispatchEvent(new Event('change', { bubbles: true })));
+    },
+
+    get formattedPrice() {
+        return formatRupiah(this.current.price);
+    },
+}));
+
 Alpine.data('faqAccordion', (initial = null) => ({
     openIndex: initial,
 
@@ -201,17 +260,33 @@ Alpine.data('faqAccordion', (initial = null) => ({
     },
 }));
 
+function lockScroll() {
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty('--scroll-lock-gap', `${scrollbarWidth}px`);
+    document.body.style.overflow = 'hidden';
+}
+
+function unlockScroll() {
+    document.body.style.overflow = '';
+    document.documentElement.style.removeProperty('--scroll-lock-gap');
+}
+
 Alpine.data('cancelModal', () => ({
     open: false,
+    trigger: null,
 
     show() {
+        this.trigger = document.activeElement;
         this.open = true;
-        document.body.style.overflow = 'hidden';
+        lockScroll();
+        this.$nextTick(() => document.querySelector('[role="dialog"]:not([style*="display: none"]) [data-autofocus]')?.focus());
     },
 
     hide() {
+        if (!this.open) return;
         this.open = false;
-        document.body.style.overflow = '';
+        unlockScroll();
+        this.trigger?.focus();
     },
 }));
 
@@ -235,10 +310,10 @@ function initMotion() {
     if (document.querySelector('[data-hero-title]')) {
         const heroTl = gsap.timeline({ defaults: { ease: 'power2.out' } });
         heroTl
-            .from('[data-hero-title]', { y: 12, opacity: 0, duration: 0.42, clearProps: 'all' })
-            .from('[data-hero-visual]', { y: 14, opacity: 0, duration: 0.46, clearProps: 'all' }, '-=0.26')
-            .from('[data-hero-spot]', { y: 12, opacity: 0, duration: 0.42, stagger: 0.06, clearProps: 'all' }, '-=0.3')
-            .from('[data-hero-stat]', { y: 10, opacity: 0, duration: 0.4, stagger: 0.06, clearProps: 'all' }, '-=0.26');
+            .from('[data-hero-title]', { y: 8, duration: 0.32, clearProps: 'all' })
+            .from('[data-hero-visual]', { y: 10, duration: 0.34, clearProps: 'all' }, '<0.06')
+            .from('[data-hero-stat]', { y: 6, duration: 0.28, stagger: 0.04, clearProps: 'all' }, '<0.06')
+            .from('[data-hero-brands]', { y: 6, duration: 0.28, clearProps: 'all' }, '<0.06');
     }
 
     const groups = Array.from(document.querySelectorAll('[data-reveal-group]'));
@@ -276,14 +351,14 @@ function initMotion() {
                     y: 0,
                     scale: 1,
                     opacity: 1,
-                    duration: 0.44,
-                    stagger: 0.05,
+                    duration: 0.32,
+                    stagger: 0.04,
                     ease: 'power2.out',
                     clearProps: 'all',
                 });
             });
         },
-        { threshold: 0.08, rootMargin: '0px 0px -20px 0px' },
+        { threshold: 0, rootMargin: '0px 0px 15% 0px' },
     );
 
     groups.forEach((group) => observer.observe(group));
@@ -314,12 +389,12 @@ function initQtySteppers() {
         if (!input || !dec || !inc) return;
 
         const min = parseInt(input.getAttribute('min') || '1', 10);
-        const max = parseInt(input.getAttribute('max') || '9999', 10);
+        const readMax = () => parseInt(input.getAttribute('max') || '9999', 10);
 
         const sync = () => {
             const val = parseInt(input.value || String(min), 10);
             dec.disabled = val <= min;
-            inc.disabled = val >= max;
+            inc.disabled = val >= readMax();
         };
 
         dec.addEventListener('click', () => {
@@ -333,7 +408,7 @@ function initQtySteppers() {
 
         inc.addEventListener('click', () => {
             const val = parseInt(input.value || String(min), 10);
-            if (val < max) {
+            if (val < readMax()) {
                 input.value = String(val + 1);
                 input.dispatchEvent(new Event('change', { bubbles: true }));
                 sync();
@@ -343,7 +418,7 @@ function initQtySteppers() {
         input.addEventListener('change', () => {
             let val = parseInt(input.value || String(min), 10);
             if (Number.isNaN(val) || val < min) val = min;
-            if (val > max) val = max;
+            if (val > readMax()) val = readMax();
             input.value = String(val);
             sync();
         });
@@ -355,8 +430,9 @@ function initQtySteppers() {
 function initAjaxAddToCart() {
     document.querySelectorAll('form[data-ajax-cart-add]').forEach((form) => {
         form.addEventListener('submit', async (event) => {
+            if (event.submitter?.hasAttribute('formaction')) return;
             event.preventDefault();
-            const btn = form.querySelector('button[type="submit"]');
+            const btn = event.submitter || form.querySelector('button[type="submit"]');
             if (btn) btn.disabled = true;
 
             try {
@@ -385,7 +461,10 @@ function initAjaxAddToCart() {
                 if (typeof payload.cart_count === 'number') {
                     updateCartBadges(payload.cart_count);
                 }
-                showToast(payload.message || 'Berhasil ditambahkan ke keranjang.', 'success');
+                showToast(payload.message || 'Masuk ke keranjang.', 'success', {
+                    label: 'Lihat keranjang',
+                    href: document.querySelector('a[aria-label="Keranjang belanja"]')?.href || '/keranjang',
+                });
             } catch {
                 form.submit();
             } finally {
@@ -454,7 +533,6 @@ function initCheckoutZoneCalculator() {
     const subtotalEl = document.querySelector('[data-checkout-subtotal]');
     const shippingEl = document.querySelector('[data-checkout-shipping]');
     const totalEl = document.querySelector('[data-checkout-total]');
-    const etaEl = document.querySelector('[data-checkout-eta]');
     if (!zoneSelect || !subtotalEl || !shippingEl || !totalEl) return;
 
     const subtotal = parseInt(subtotalEl.getAttribute('data-checkout-subtotal') || '0', 10);
@@ -462,12 +540,8 @@ function initCheckoutZoneCalculator() {
     const updateTotals = () => {
         const option = zoneSelect.options[zoneSelect.selectedIndex];
         const fee = parseInt(option?.getAttribute('data-fee') || '0', 10);
-        const days = option?.getAttribute('data-days') || '';
-        shippingEl.textContent = option && option.value ? formatRupiah(fee) : 'Pilih zona dulu';
+        shippingEl.textContent = option && option.value ? formatRupiah(fee) : 'Pilih wilayah dulu';
         totalEl.textContent = formatRupiah(subtotal + (option && option.value ? fee : 0));
-        if (etaEl) {
-            etaEl.textContent = days ? `Estimasi kirim ${days} hari kerja` : 'Pilih zona untuk melihat estimasi';
-        }
     };
 
     zoneSelect.addEventListener('change', updateTotals);
@@ -482,9 +556,15 @@ function initCheckoutZoneCalculator() {
             address_notes: document.querySelector('input[name="address_notes"]'),
         };
 
+        const addressFields = document.querySelector('[data-new-address-fields]');
+        const saveAddress = document.querySelector('input[name="save_address"]');
+
         savedRadios.forEach((radio) => {
             radio.addEventListener('change', () => {
-                if (radio.value === 'new') {
+                const isNew = radio.value === 'new';
+                addressFields?.classList.toggle('hidden', !isNew);
+                if (!isNew && saveAddress) saveAddress.checked = false;
+                if (isNew) {
                     if (fields.recipient_name) fields.recipient_name.value = '';
                     if (fields.recipient_phone) fields.recipient_phone.value = '';
                     if (fields.street) fields.street.value = '';
@@ -544,21 +624,64 @@ function initPaymentProofPreview() {
     const previewWrap = document.querySelector('[data-proof-preview-wrap]');
     const previewImg = document.querySelector('[data-proof-preview-img]');
     const previewName = document.querySelector('[data-proof-preview-name]');
+    const emptyState = document.querySelector('[data-proof-empty]');
     if (!input || !previewWrap || !previewImg) return;
+
+    const showPreview = (visible) => {
+        previewWrap.classList.toggle('hidden', !visible);
+        emptyState?.classList.toggle('hidden', visible);
+    };
 
     input.addEventListener('change', () => {
         const file = input.files && input.files[0];
         if (!file) {
-            previewWrap.classList.add('hidden');
+            showPreview(false);
             return;
         }
         const reader = new FileReader();
         reader.onload = (e) => {
             previewImg.src = String(e.target?.result || '');
             if (previewName) previewName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
-            previewWrap.classList.remove('hidden');
+            showPreview(true);
         };
         reader.readAsDataURL(file);
+    });
+
+    initProofDrop(input);
+}
+
+function initProofDrop(input) {
+    const zone = document.querySelector('[data-proof-drop]');
+    if (!zone) return;
+
+    const setActive = (active) => zone.classList.toggle('border-ink', active);
+    zone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        setActive(true);
+    });
+    zone.addEventListener('dragleave', () => setActive(false));
+    zone.addEventListener('drop', (event) => {
+        event.preventDefault();
+        setActive(false);
+        if (!event.dataTransfer?.files.length) return;
+        input.files = event.dataTransfer.files;
+        input.dispatchEvent(new Event('change'));
+    });
+}
+
+function initPaymentProgress() {
+    document.querySelectorAll('[data-countdown-progress]').forEach((bar) => {
+        const deadline = Date.parse(bar.getAttribute('data-countdown-progress') || '');
+        const windowMs = Number(bar.getAttribute('data-window-ms'));
+        if (Number.isNaN(deadline) || !windowMs) return;
+
+        const render = () => {
+            const remaining = Math.min(1, Math.max(0, (deadline - Date.now()) / windowMs));
+            bar.style.width = `${remaining * 100}%`;
+        };
+
+        render();
+        window.setInterval(render, 60000);
     });
 }
 
@@ -599,4 +722,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initCopyButtons();
     initPaymentProofPreview();
     initPaymentCountdowns();
+    initPaymentProgress();
 });

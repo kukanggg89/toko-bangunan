@@ -20,8 +20,8 @@
         }
     }
     $triggerClasses = $variant === 'pill'
-        ? 'h-11 rounded-full border border-ink/20 bg-canvas px-4 pr-10 text-sm font-medium text-ink hover:border-ink'
-        : 'h-11 rounded-xl border '.($hasError ? 'border-[#991B1B]' : 'border-ink/20').' bg-canvas px-3.5 pr-10 text-sm font-medium text-ink hover:border-ink';
+        ? 'h-11 rounded-full border border-ink/20 bg-canvas px-4 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface'
+        : 'h-11 rounded-xl border '.($hasError ? 'border-[#991B1B]' : 'border-ink/20').' bg-canvas px-3.5 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface';
 @endphp
 
 <div
@@ -87,7 +87,7 @@
                     :aria-selected="value === @js((string) $opt['value'])"
                     @click="choose(@js((string) $opt['value']), @js($opt['label']))"
                     :class="value === @js((string) $opt['value']) ? 'bg-surface font-semibold text-ink' : 'text-ink hover:bg-surface/80'"
-                    class="flex w-full min-h-10 items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors"
+                    class="flex w-full min-h-10 items-center rounded-xl px-3 py-2 text-left text-sm transition-colors"
                 >
                     <div class="min-w-0">
                         <span class="block truncate">{{ $opt['title'] ?? $opt['label'] }}</span>
@@ -95,9 +95,6 @@
                             <span class="block text-xs text-ink-muted tabular-nums">{{ $opt['meta'] }}</span>
                         @endif
                     </div>
-                    <span x-show="value === @js((string) $opt['value'])" class="shrink-0 text-accent">
-                        <x-icon name="check" class="w-4 h-4" />
-                    </span>
                 </button>
             </li>
         @endforeach

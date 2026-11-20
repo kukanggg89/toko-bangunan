@@ -1,8 +1,8 @@
 @php
     $sortOptions = [
         ['value' => 'terbaru', 'label' => 'Urutan standar'],
-        ['value' => 'termurah', 'label' => 'Harga terendah'],
-        ['value' => 'termahal', 'label' => 'Harga tertinggi'],
+        ['value' => 'termurah', 'label' => 'Termurah'],
+        ['value' => 'termahal', 'label' => 'Termahal'],
         ['value' => 'stok', 'label' => 'Stok terbanyak'],
     ];
 @endphp
@@ -14,16 +14,13 @@
                 <h1 class="font-display text-[clamp(1.85rem,3vw,2.6rem)] font-medium tracking-tight text-ink">
                     {{ $selectedCategory ? $selectedCategory['name'] : 'Katalog' }}
                 </h1>
-                <p class="mt-1 text-sm text-ink-muted tabular-nums">
-                    {{ count($products) }} material tersedia
-                </p>
             </div>
 
-            <form action="{{ route('catalog.index') }}" method="GET" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+            <form action="{{ route('catalog.index') }}" method="GET" class="flex items-center gap-2 sm:gap-2.5 w-full md:w-auto">
                 @if ($selectedCategory)
                     <input type="hidden" name="kategori" value="{{ $selectedCategory['slug'] }}">
                 @endif
-                <div class="relative flex-1 sm:w-64">
+                <div class="relative flex-1 min-w-0 sm:w-64">
                     <label for="catalog-search" class="sr-only">Cari nama produk</label>
                     <x-icon name="search" class="w-4 h-4 text-ink-muted absolute left-4 top-3.5 pointer-events-none" />
                     <input
@@ -31,12 +28,12 @@
                         type="search"
                         name="q"
                         value="{{ $search }}"
-                        placeholder="Cari semen, besi, granit..."
+                        placeholder="Cari material..."
                         class="w-full h-11 rounded-full border border-ink/20 bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                     >
                 </div>
 
-                <div class="sm:w-48">
+                <div class="w-40 shrink-0 sm:w-48">
                     <label for="catalog-sort" class="sr-only">Urutkan produk</label>
                     <x-select
                         id="catalog-sort"
@@ -49,23 +46,23 @@
                     />
                 </div>
 
-                <button type="submit" class="btn-press inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-medium text-white hover:bg-[#27272A]">
+                <button type="submit" class="btn-press hidden sm:inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-medium text-white hover:bg-[#27272A]">
                     Cari
                 </button>
             </form>
         </div>
 
-        <div class="flex items-center gap-2 overflow-x-auto pb-2" role="navigation" aria-label="Kategori katalog">
+        <div class="no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-2" role="navigation" aria-label="Kategori katalog">
             <a
                 href="{{ route('catalog.index', array_filter(['q' => $search, 'urut' => $sort !== 'terbaru' ? $sort : null])) }}"
-                class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ $selectedCategory === null ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink' }}"
+                class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ $selectedCategory === null ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink hover:bg-surface' }}"
             >
                 Semua
             </a>
             @foreach ($categories as $category)
                 <a
                     href="{{ route('catalog.index', array_filter(['kategori' => $category['slug'], 'q' => $search, 'urut' => $sort !== 'terbaru' ? $sort : null])) }}"
-                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ ($selectedCategory['slug'] ?? '') === $category['slug'] ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink' }}"
+                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ ($selectedCategory['slug'] ?? '') === $category['slug'] ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink hover:bg-surface' }}"
                 >
                     {{ $category['name'] }}
                 </a>
@@ -89,7 +86,7 @@
                 />
             </div>
         @else
-            <div class="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
+            <div class="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-7 sm:gap-y-10">
                 @foreach ($products as $idx => $product)
                     <x-product-card :product="$product" :lazy="$idx >= 3" />
                 @endforeach

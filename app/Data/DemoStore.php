@@ -3,6 +3,7 @@
 namespace App\Data;
 
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class DemoStore
@@ -94,6 +95,139 @@ class DemoStore
         $tmpPath = $this->dataPath.'.tmp';
         file_put_contents($tmpPath, $json, LOCK_EX);
         rename($tmpPath, $this->dataPath);
+    }
+
+    private function seedProducts(string $createdAt): array
+    {
+        $semen = [
+            'id' => 1, 'category_id' => 1, 'type' => 'Semen Portland', 'brand' => 'Semen Gresik',
+            'variant' => ['Berat' => '50 kg'], 'slug' => 'semen-portland-50kg',
+            'description' => 'Semen Portland Komposit (PCC) serbaguna untuk pasangan bata, plesteran, acian, dan pengecoran struktur rumah tinggal. Daya rekat stabil dan mudah diaduk.',
+            'specifications' => [
+                'Berat bersih' => '50 kg per sak',
+                'Standar mutu' => 'SNI 7064',
+                'Penggunaan' => 'Pasangan bata, plesteran, acian, cor lantai',
+                'Penyimpanan' => 'Simpan di tempat kering beralas palet',
+            ],
+            'unit' => 'sak', 'price' => 65000, 'stock' => 140, 'min_stock' => 25, 'image' => '/images/prod-semen.jpg',
+        ];
+
+        $bata = [
+            'id' => 2, 'category_id' => 2, 'type' => 'Bata Ringan', 'brand' => 'Grand Elephant',
+            'variant' => ['Tebal' => '10 cm'], 'slug' => 'bata-ringan-hebel-10cm',
+            'description' => 'Bata ringan AAC presisi tinggi dengan pori halus untuk dinding interior dan eksterior. Pemasangan cepat, hemat perekat, dan membantu meredam panas ruangan.',
+            'specifications' => [
+                'Dimensi' => '10 x 20 x 60 cm',
+                'Kebutuhan per m2' => '± 8,3 buah dinding',
+                'Isi per m3' => '83 buah',
+                'Perekat disarankan' => 'Mortar tipis 3 mm',
+            ],
+            'unit' => 'buah', 'price' => 9000, 'stock' => 640, 'min_stock' => 100, 'image' => '/images/prod-hebel.jpg',
+        ];
+
+        $besi = [
+            'id' => 3, 'category_id' => 3, 'type' => 'Besi Beton Ulir', 'brand' => 'Krakatau Steel',
+            'variant' => ['Diameter' => 'D10'], 'slug' => 'besi-beton-ulir-10mm',
+            'description' => 'Baja tulangan beton sirip panjang utuh 12 meter. Permukaan ulir meningkatkan ikatan mekanis pada adukan beton untuk kolom, balok, dan sloof.',
+            'specifications' => [
+                'Diameter nominal' => '10 mm',
+                'Panjang batang' => '12 meter',
+                'Standar mutu' => 'SNI 2052',
+                'Permukaan' => 'Ulir (deformed)',
+            ],
+            'unit' => 'batang', 'price' => 78000, 'stock' => 65, 'min_stock' => 15, 'image' => '/images/prod-besi.jpg',
+        ];
+
+        $cat = [
+            'id' => 4, 'category_id' => 4, 'type' => 'Cat Tembok Interior', 'brand' => 'Dulux',
+            'variant' => ['Warna' => 'Putih', 'Berat' => '5 kg'], 'slug' => 'cat-tembok-interior-5kg',
+            'description' => 'Cat tembok berbahan dasar air dengan hasil akhir matte lembut dan rendah bau. Daya tutup rata untuk dinding ruang tamu, kamar tidur, dan dapur kering.',
+            'specifications' => [
+                'Berat bersih' => '5 kg per kaleng',
+                'Hasil akhir' => 'Matte halus',
+                'Daya sebar teoritis' => '10 - 12 m2 per kg (1 lapis)',
+                'Waktu kering sentuh' => '30 menit',
+            ],
+            'unit' => 'kaleng', 'price' => 145000, 'stock' => 12, 'min_stock' => 15, 'image' => '/images/prod-cat.jpg',
+        ];
+
+        $granit = [
+            'id' => 5, 'category_id' => 5, 'type' => 'Granit Lantai', 'brand' => 'Roman',
+            'variant' => ['Warna' => 'Abu', 'Ukuran' => '60 × 60 cm'], 'slug' => 'granit-lantai-60x60-matte',
+            'description' => 'Ubin granit homogeneous tile dengan permukaan matte anti-silau. Cocok untuk lantai dapur, ruang keluarga, dan teras beratap.',
+            'specifications' => [
+                'Ukuran keping' => '60 x 60 cm',
+                'Isi per dus' => '4 keping (1,44 m2)',
+                'Permukaan' => 'Matte natural stone',
+                'Tepian' => 'Cutting presisi (rectified)',
+            ],
+            'unit' => 'dus', 'price' => 168000, 'stock' => 42, 'min_stock' => 10, 'image' => '/images/prod-keramik.jpg',
+        ];
+
+        $pipa = [
+            'id' => 6, 'category_id' => 6, 'type' => 'Pipa PVC AW', 'brand' => 'Rucika',
+            'variant' => ['Diameter' => '3 inch'], 'slug' => 'pipa-pvc-aw-3-inch',
+            'description' => 'Pipa PVC kelas AW berdinding tebal untuk saluran air bertekanan dan pembuangan utama kamar mandi atau dapur. Tahan korosi dan mudah disambung.',
+            'specifications' => [
+                'Diameter' => '3 inch',
+                'Panjang batang' => '4 meter',
+                'Kelas pipa' => 'AW (dinding tebal)',
+                'Warna' => 'Abu-abu standar',
+            ],
+            'unit' => 'batang', 'price' => 92000, 'stock' => 34, 'min_stock' => 10, 'image' => '/images/prod-pipa.jpg',
+        ];
+
+        $rows = [
+            $semen,
+            $bata,
+            $besi,
+            $cat,
+            $granit,
+            $pipa,
+            [
+                'id' => 7, 'category_id' => 1, 'type' => 'Pasir Bangunan Ayak', 'brand' => null, 'variant' => [],
+                'slug' => 'pasir-bangunan-karung',
+                'description' => 'Pasir cor dan pasang yang sudah diayak bersih dari kerikil kasar dan lumpur. Dikemas per karung agar praktis untuk renovasi rumah skala kecil hingga menengah.',
+                'specifications' => [
+                    'Kemasan' => 'Karung anyaman (± 30 kg)',
+                    'Tekstur' => 'Halus - sedang, sudah diayak',
+                    'Penggunaan' => 'Plesteran dinding, pasang keramik, adukan beton',
+                ],
+                'unit' => 'karung', 'price' => 28000, 'stock' => 95, 'min_stock' => 20, 'image' => '/images/prod-pasir.jpg',
+            ],
+            [
+                'id' => 8, 'category_id' => 6, 'type' => 'Set Sekop & Sendok Semen', 'brand' => 'Tekiro', 'variant' => [],
+                'slug' => 'set-sekop-sendok-semen',
+                'description' => 'Paket perkakas tukang terdiri dari satu sekop kotak baja tempa bergagang kayu keras dan satu sendok semen stainless untuk mengaduk serta meratakan adukan.',
+                'specifications' => [
+                    'Isi paket' => '1 sekop baja + 1 sendok semen',
+                    'Material bilah' => 'Baja tempa lapis matte',
+                    'Gagang' => 'Kayu keras dengan pegangan D',
+                ],
+                'unit' => 'set', 'price' => 115000, 'stock' => 7, 'min_stock' => 10, 'image' => '/images/prod-sekop.jpg',
+            ],
+            array_replace_recursive($semen, ['id' => 9, 'variant' => ['Berat' => '40 kg'], 'slug' => 'semen-portland-semen-gresik-40kg', 'specifications' => ['Berat bersih' => '40 kg per sak'], 'price' => 54000, 'stock' => 80]),
+            array_replace_recursive($semen, ['id' => 10, 'brand' => 'Dynamix', 'slug' => 'semen-portland-dynamix-50kg', 'price' => 62000, 'stock' => 110]),
+            array_replace_recursive($bata, ['id' => 11, 'variant' => ['Tebal' => '7,5 cm'], 'slug' => 'bata-ringan-grand-elephant-7-5cm', 'specifications' => ['Dimensi' => '7,5 x 20 x 60 cm', 'Isi per m3' => '111 buah'], 'price' => 7500, 'stock' => 420]),
+            array_replace_recursive($bata, ['id' => 12, 'brand' => 'Citicon', 'slug' => 'bata-ringan-citicon-10cm', 'price' => 8500, 'stock' => 380]),
+            array_replace_recursive($besi, ['id' => 13, 'variant' => ['Diameter' => 'D13'], 'slug' => 'besi-beton-ulir-krakatau-steel-d13', 'specifications' => ['Diameter nominal' => '13 mm'], 'price' => 132000, 'stock' => 40]),
+            array_replace_recursive($besi, ['id' => 14, 'brand' => 'Master Steel', 'slug' => 'besi-beton-ulir-master-steel-d10', 'price' => 74000, 'stock' => 50]),
+            array_replace_recursive($cat, ['id' => 15, 'variant' => ['Berat' => '25 kg'], 'slug' => 'cat-tembok-dulux-putih-25kg', 'specifications' => ['Berat bersih' => '25 kg per pail'], 'price' => 640000, 'stock' => 9, 'min_stock' => 5]),
+            array_replace_recursive($cat, ['id' => 16, 'brand' => 'Avian', 'variant' => ['Warna' => 'Abu Muda'], 'slug' => 'cat-tembok-avian-abu-muda-5kg', 'price' => 152000, 'stock' => 18]),
+            array_replace_recursive($cat, ['id' => 17, 'brand' => 'Nippon Paint', 'slug' => 'cat-tembok-nippon-paint-putih-5kg', 'price' => 128000, 'stock' => 26]),
+            array_replace_recursive($granit, ['id' => 18, 'variant' => ['Warna' => 'Putih'], 'slug' => 'granit-lantai-roman-putih-60x60', 'price' => 172000, 'stock' => 30]),
+            array_replace_recursive($granit, ['id' => 19, 'variant' => ['Ukuran' => '80 × 80 cm'], 'slug' => 'granit-lantai-roman-abu-80x80', 'specifications' => ['Ukuran keping' => '80 x 80 cm', 'Isi per dus' => '3 keping (1,92 m2)'], 'price' => 285000, 'stock' => 16]),
+            array_replace_recursive($granit, ['id' => 20, 'brand' => 'Niro Granite', 'slug' => 'granit-lantai-niro-granite-abu-60x60', 'price' => 155000, 'stock' => 28]),
+            array_replace_recursive($pipa, ['id' => 21, 'variant' => ['Diameter' => '2 inch'], 'slug' => 'pipa-pvc-aw-rucika-2-inch', 'specifications' => ['Diameter' => '2 inch'], 'price' => 61000, 'stock' => 45]),
+            array_replace_recursive($pipa, ['id' => 22, 'brand' => 'Maspion', 'slug' => 'pipa-pvc-aw-maspion-3-inch', 'price' => 88000, 'stock' => 22]),
+        ];
+
+        return array_map(fn (array $row): array => $row + [
+            'name' => implode(' ', array_filter([$row['type'], $row['brand'], ...array_values($row['variant'])])),
+            'type_slug' => Str::slug($row['type']),
+            'is_active' => true,
+            'created_at' => $createdAt,
+        ], $rows);
     }
 
     private function seedData(): array
@@ -190,166 +324,7 @@ class DemoStore
                 ['id' => 5, 'name' => 'Keramik & Granit', 'slug' => 'keramik-granit'],
                 ['id' => 6, 'name' => 'Pipa & Perkakas', 'slug' => 'pipa-perkakas'],
             ],
-            'products' => [
-                [
-                    'id' => 1,
-                    'category_id' => 1,
-                    'name' => 'Semen Portland Komposit 50 kg',
-                    'slug' => 'semen-portland-50kg',
-                    'description' => 'Semen Portland Komposit (PCC) serbaguna untuk pasangan bata, plesteran, acian, dan pengecoran struktur rumah tinggal. Daya rekat stabil dan mudah diaduk.',
-                    'specifications' => [
-                        'Berat bersih' => '50 kg per sak',
-                        'Standar mutu' => 'SNI 7064',
-                        'Penggunaan' => 'Pasangan bata, plesteran, acian, cor lantai',
-                        'Penyimpanan' => 'Simpan di tempat kering beralas palet',
-                    ],
-                    'unit' => 'sak',
-                    'price' => 65000,
-                    'stock' => 140,
-                    'min_stock' => 25,
-                    'image' => '/images/prod-semen.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 2,
-                    'category_id' => 2,
-                    'name' => 'Bata Ringan Hebel 10 x 20 x 60 cm',
-                    'slug' => 'bata-ringan-hebel-10cm',
-                    'description' => 'Bata ringan AAC presisi tinggi dengan pori halus untuk dinding interior dan eksterior. Pemasangan cepat, hemat perekat, dan membantu meredam panas ruangan.',
-                    'specifications' => [
-                        'Dimensi' => '10 x 20 x 60 cm',
-                        'Kebutuhan per m2' => '± 8,3 buah dinding',
-                        'Isi per m3' => '83 buah',
-                        'Perekat disarankan' => 'Mortar tipis 3 mm',
-                    ],
-                    'unit' => 'buah',
-                    'price' => 9000,
-                    'stock' => 640,
-                    'min_stock' => 100,
-                    'image' => '/images/prod-hebel.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 3,
-                    'category_id' => 3,
-                    'name' => 'Besi Beton Ulir D10 SNI 12 Meter',
-                    'slug' => 'besi-beton-ulir-10mm',
-                    'description' => 'Baja tulangan beton sirip diameter 10 mm panjang utuh 12 meter. Permukaan ulir meningkatkan ikatan mekanis pada adukan beton untuk kolom, balok, dan sloof.',
-                    'specifications' => [
-                        'Diameter nominal' => '10 mm (D10)',
-                        'Panjang batang' => '12 meter',
-                        'Standar mutu' => 'SNI 2052',
-                        'Permukaan' => 'Ulir (deformed)',
-                    ],
-                    'unit' => 'batang',
-                    'price' => 78000,
-                    'stock' => 65,
-                    'min_stock' => 15,
-                    'image' => '/images/prod-besi.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 4,
-                    'category_id' => 4,
-                    'name' => 'Cat Tembok Interior Matte Putih 5 kg',
-                    'slug' => 'cat-tembok-interior-5kg',
-                    'description' => 'Cat tembok berbahan dasar air dengan hasil akhir matte lembut dan rendah bau. Daya tutup rata untuk dinding ruang tamu, kamar tidur, dan dapur kering.',
-                    'specifications' => [
-                        'Berat bersih' => '5 kg per kaleng',
-                        'Hasil akhir' => 'Matte halus',
-                        'Daya sebar teoritis' => '10 - 12 m2 per kg (1 lapis)',
-                        'Waktu kering sentuh' => '30 menit',
-                    ],
-                    'unit' => 'kaleng',
-                    'price' => 145000,
-                    'stock' => 12,
-                    'min_stock' => 15,
-                    'image' => '/images/prod-cat.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 5,
-                    'category_id' => 5,
-                    'name' => 'Granit Lantai Abu Matte 60 x 60 cm',
-                    'slug' => 'granit-lantai-60x60-matte',
-                    'description' => 'Ubin granit homogeneous tile warna abu batu dengan permukaan matte anti-silau. Cocok untuk lantai dapur, ruang keluarga, dan teras beratap.',
-                    'specifications' => [
-                        'Ukuran keping' => '60 x 60 cm',
-                        'Isi per dus' => '4 keping (1,44 m2)',
-                        'Permukaan' => 'Matte natural stone',
-                        'Tepian' => 'Cutting presisi (rectified)',
-                    ],
-                    'unit' => 'dus',
-                    'price' => 168000,
-                    'stock' => 42,
-                    'min_stock' => 10,
-                    'image' => '/images/prod-keramik.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 6,
-                    'category_id' => 6,
-                    'name' => 'Pipa PVC Tipe AW 3 Inch 4 Meter',
-                    'slug' => 'pipa-pvc-aw-3-inch',
-                    'description' => 'Pipa PVC kelas AW berdinding tebal untuk saluran air bertekanan dan pembuangan utama kamar mandi atau dapur. Tahan korosi dan mudah disambung.',
-                    'specifications' => [
-                        'Diameter' => '3 inch',
-                        'Panjang batang' => '4 meter',
-                        'Kelas pipa' => 'AW (dinding tebal)',
-                        'Warna' => 'Abu-abu standar',
-                    ],
-                    'unit' => 'batang',
-                    'price' => 92000,
-                    'stock' => 34,
-                    'min_stock' => 10,
-                    'image' => '/images/prod-pipa.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 7,
-                    'category_id' => 1,
-                    'name' => 'Pasir Bangunan Ayak Bersih',
-                    'slug' => 'pasir-bangunan-karung',
-                    'description' => 'Pasir cor dan pasang yang sudah diayak bersih dari kerikil kasar dan lumpur. Dikemas per karung agar praktis untuk renovasi rumah skala kecil hingga menengah.',
-                    'specifications' => [
-                        'Kemasan' => 'Karung anyaman (± 30 kg)',
-                        'Tekstur' => 'Halus - sedang, sudah diayak',
-                        'Penggunaan' => 'Plesteran dinding, pasang keramik, adukan beton',
-                    ],
-                    'unit' => 'karung',
-                    'price' => 28000,
-                    'stock' => 95,
-                    'min_stock' => 20,
-                    'image' => '/images/prod-pasir.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-                [
-                    'id' => 8,
-                    'category_id' => 6,
-                    'name' => 'Set Sekop Baja & Sendok Semen',
-                    'slug' => 'set-sekop-sendok-semen',
-                    'description' => 'Paket perkakas tukang terdiri dari satu sekop kotak baja tempa bergagang kayu keras dan satu sendok semen stainless untuk mengaduk serta meratakan adukan.',
-                    'specifications' => [
-                        'Isi paket' => '1 sekop baja + 1 sendok semen',
-                        'Material bilah' => 'Baja tempa lapis matte',
-                        'Gagang' => 'Kayu keras dengan pegangan D',
-                    ],
-                    'unit' => 'set',
-                    'price' => 115000,
-                    'stock' => 7,
-                    'min_stock' => 10,
-                    'image' => '/images/prod-sekop.jpg',
-                    'is_active' => true,
-                    'created_at' => $twoDaysAgo->toIso8601String(),
-                ],
-            ],
+            'products' => $this->seedProducts($twoDaysAgo->toIso8601String()),
             'cart_items' => [],
             'orders' => [
                 [
@@ -400,7 +375,9 @@ class DemoStore
                     'id' => 1,
                     'order_id' => 1,
                     'product_id' => 5,
-                    'product_name' => 'Granit Lantai Abu Matte 60 x 60 cm',
+                    'product_name' => 'Granit Lantai Roman Abu 60 × 60 cm',
+                    'product_type' => 'Granit Lantai',
+                    'variant_label' => 'Roman / Abu / 60 × 60 cm',
                     'unit' => 'dus',
                     'price' => 168000,
                     'quantity' => 4,
@@ -410,7 +387,9 @@ class DemoStore
                     'id' => 2,
                     'order_id' => 1,
                     'product_id' => 6,
-                    'product_name' => 'Pipa PVC Tipe AW 3 Inch 4 Meter',
+                    'product_name' => 'Pipa PVC AW Rucika 3 inch',
+                    'product_type' => 'Pipa PVC AW',
+                    'variant_label' => 'Rucika / 3 inch',
                     'unit' => 'batang',
                     'price' => 92000,
                     'quantity' => 1,
@@ -420,7 +399,9 @@ class DemoStore
                     'id' => 3,
                     'order_id' => 2,
                     'product_id' => 1,
-                    'product_name' => 'Semen Portland Komposit 50 kg',
+                    'product_name' => 'Semen Portland Semen Gresik 50 kg',
+                    'product_type' => 'Semen Portland',
+                    'variant_label' => 'Semen Gresik / 50 kg',
                     'unit' => 'sak',
                     'price' => 65000,
                     'quantity' => 6,

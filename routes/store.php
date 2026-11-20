@@ -29,6 +29,7 @@ Route::middleware('demo.auth')->group(function (): void {
 
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout/langsung', [CheckoutController::class, 'direct'])->name('checkout.direct');
 
     Route::get('/pesanan/{nomor}/bayar', [AccountOrderController::class, 'payment'])->name('orders.payment');
     Route::post('/pesanan/{nomor}/bayar', [AccountOrderController::class, 'uploadPayment'])->name('orders.payment.upload');

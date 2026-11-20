@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Store;
 
 use App\Data\DemoStore;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Store\AddToCartRequest;
 use App\Http\Requests\Store\CheckoutRequest;
 use App\Services\AuthService;
 use App\Services\OrderService;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -21,13 +23,28 @@ class CheckoutController extends Controller
         private StockService $stockService,
     ) {}
 
-    public function index(): View|RedirectResponse
+    public function direct(AddToCartRequest $request): RedirectResponse
+    {
+        session(['direct_checkout' => [
+            'product_id' => (int) $request->validated('product_id'),
+            'quantity' => (int) $request->validated('quantity'),
+        ]]);
+
+        return redirect()->route('checkout.index', ['langsung' => 1]);
+    }
+
+    public function index(Request $request): View|RedirectResponse
     {
         $this->orderService->expireOverdueOrders();
         $user = $this->auth->currentUser();
         $data = $this->store->read();
+        $directItem = $request->boolean('langsung') ? session('direct_checkout') : null;
 
-        $userCart = array_values(array_filter(
+        if ($request->boolean('langsung') && $directItem === null) {
+            return redirect()->route('catalog.index');
+        }
+
+        $userCart = $directItem !== null ? [$directItem] : array_values(array_filter(
             $data['cart_items'],
             fn (array $item): bool => (int) $item['user_id'] === (int) $user['id'],
         ));
@@ -43,12 +60,18 @@ class CheckoutController extends Controller
                 $shortages,
             );
 
+            if ($directItem !== null) {
+                return back()->with('error', 'Stok tidak mencukupi: '.implode(', ', $details).'.');
+            }
+
             return redirect()->route('cart.index')->with('error', 'Sesuaikan jumlah di keranjang: '.implode(', ', $details).'.');
         }
 
         $productsById = [];
         foreach ($data['products'] as $product) {
-            $productsById[(int) $product['id']] = $product;
+            if (! empty($product['is_active'])) {
+                $productsById[(int) $product['id']] = $product;
+            }
         }
 
         $items = [];
@@ -81,6 +104,7 @@ class CheckoutController extends Controller
             'zones' => $activeZones,
             'defaultAddress' => $addresses[0] ?? null,
             'idempotencyKey' => Str::uuid()->toString(),
+            'isDirect' => $directItem !== null,
         ]);
     }
 
@@ -89,14 +113,26 @@ class CheckoutController extends Controller
         $user = $this->auth->currentUser();
         $validated = $request->validated();
 
+        $isDirect = ! empty($validated['langsung']);
+        $directItem = $isDirect ? session('direct_checkout') : null;
+
+        if ($isDirect && $directItem === null) {
+            return redirect()->route('catalog.index');
+        }
+
         $result = $this->orderService->createFromCart(
             (int) $user['id'],
             $validated,
             (string) $validated['idempotency_key'],
+            $directItem,
         );
 
         if (isset($result['error'])) {
-            return redirect()->route('checkout.index')->withInput()->with('error', $result['error']);
+            return redirect()->route('checkout.index', $isDirect ? ['langsung' => 1] : [])->withInput()->with('error', $result['error']);
+        }
+
+        if ($isDirect) {
+            session()->forget('direct_checkout');
         }
 
         return redirect()
