@@ -1,46 +1,114 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TB Sumber Jaya
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Toko bahan bangunan online berbasis Laravel 13. Data toko (akun, produk, pesanan, pembayaran) disimpan di `storage/app/demo_data.json` dan dibuat otomatis saat aplikasi pertama kali dibuka, jadi tidak perlu seeding database.
 
-## About Laravel
+## 1. Siapkan tools
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Tool | Versi minimal |
+| --- | --- |
+| PHP | 8.3 |
+| Composer | 2.x |
+| Node.js | 20.19 atau 22.12+ |
+| Git | versi apa saja |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Ekstensi PHP yang harus aktif: `pdo_sqlite`, `fileinfo`, `mbstring`, `openssl`, `curl`, `zip`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Di Windows paling gampang pakai [Laragon](https://laragon.org), karena PHP dan Composer sudah termasuk. Cek versinya:
 
-## Learning Laravel
+```bash
+php -v
+composer --version
+node -v
+git --version
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 2. Jalankan di lokal
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Cukup sekali di awal.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+```bash
+git clone https://github.com/kukanggg89/toko-bangunan.git
+cd toko-bangunan
+composer run setup
+php artisan serve
+```
 
-## Contributing
+`composer run setup` meng-install semua paket, membuat `.env`, dan build tampilan. Kalau ditanya mau membuat `database/database.sqlite`, jawab `yes`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Buka http://127.0.0.1:8000, lalu masuk pakai akun demo:
 
-## Code of Conduct
+| Peran | Username | Password |
+| --- | --- | --- |
+| Pembeli | `user` | `user` |
+| Pemilik toko | `admin` | `admin` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Akun pembeli sudah punya dua pesanan contoh. Halaman pemilik toko masih placeholder.
 
-## Security Vulnerabilities
+Untuk mengembalikan data ke kondisi awal, hapus `storage/app/demo_data.json` lalu muat ulang halaman.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 3. Alur ngoding
 
-## License
+Branch `main` dikunci: perubahan hanya bisa masuk lewat pull request (PR) yang sudah di-approve. Setiap merge ke `main` langsung ter-deploy ke Render.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Jalankan semua perintah di folder hasil clone.
+
+1. Ambil `main` terbaru, lalu update paket dan tampilan.
+
+   ```bash
+   git checkout main
+   git pull
+   composer install
+   npm install
+   npm run build
+   ```
+
+2. Buat branch baru. Awali dengan `fitur/` untuk hal baru atau `perbaikan/` untuk bug.
+
+   ```bash
+   git checkout -b fitur/halaman-admin
+   ```
+
+3. Ngoding. Setelah selesai, jalankan tes dan cek tampilannya di browser.
+
+   ```bash
+   php artisan test
+   ```
+
+4. Commit. Cek dulu `git status`, jangan sampai `.env` atau file pribadi ikut masuk. Pesan commit pakai Bahasa Indonesia dan diawali kata kerja.
+
+   ```bash
+   git status
+   git add .
+   git commit -m "Tambah halaman daftar pesanan admin"
+   ```
+
+5. Push branch.
+
+   ```bash
+   git push -u origin fitur/halaman-admin
+   ```
+
+6. Buka repo di GitHub, klik **Compare & pull request**, tulis singkat apa yang diubah, lalu **Create pull request**. Satu PR untuk satu fitur atau satu perbaikan.
+
+7. Tunggu review. Kalau ada revisi, perbaiki di branch yang sama, commit, lalu `git push`. PR ikut ter-update.
+
+8. Setelah PR di-merge, hapus branch lokalnya dan mulai lagi dari langkah 1 untuk tugas berikutnya.
+
+   ```bash
+   git checkout main
+   git pull
+   git branch -d fitur/halaman-admin
+   ```
+
+### Kalau PR bentrok dengan `main`
+
+Gabungkan `main` terbaru ke branch kamu.
+
+```bash
+git checkout main
+git pull
+git checkout fitur/halaman-admin
+git merge main
+```
+
+Kalau muncul conflict, buka file yang ditandai, pilih bagian yang benar, lalu `git add .`, `git commit`, dan `git push`.
