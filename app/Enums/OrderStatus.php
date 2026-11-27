@@ -23,6 +23,20 @@ enum OrderStatus: string
         };
     }
 
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::AwaitingPayment => 'Menunggu Bayar',
+            self::AwaitingConfirmation => 'Konfirmasi',
+            default => $this->label(),
+        };
+    }
+
+    public static function progressSteps(): array
+    {
+        return [self::AwaitingPayment, self::AwaitingConfirmation, self::Processing, self::Shipped, self::Completed];
+    }
+
     public function canTransitionTo(self $next): bool
     {
         return in_array($next, $this->nextStatuses(), true);

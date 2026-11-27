@@ -1,15 +1,11 @@
 @use('App\Enums\OrderStatus')
-@use('App\Support\Rupiah')
+@use('App\Enums\PaymentStatus')
 
 @php
     $jakarta = fn (?string $time) => $time ? \Carbon\Carbon::parse($time)->timezone('Asia/Jakarta') : null;
     $status = OrderStatus::from($order['status']);
     $created = $jakarta($order['created_at']);
     $due = $jakarta($order['payment_due_at']);
-
-    $steps = [OrderStatus::AwaitingPayment, OrderStatus::AwaitingConfirmation, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Completed];
-    $stepIndex = array_search($status, $steps, true);
-    $stepNumber = $stepIndex === false ? null : $stepIndex + 1;
 
     $headline = match ($status) {
         OrderStatus::AwaitingPayment => 'Selesaikan transfer agar pesanan diproses',
@@ -21,12 +17,12 @@
     };
 
     $finishedAt = $jakarta($order['completed_at'] ?? ($shipment['delivered_at'] ?? null)) ?? $jakarta($order['updated_at']);
-    $statusTile = match (true) {
-        $status === OrderStatus::AwaitingPayment => ['clock', 'Batas bayar', $due->format('d M, H:i').' WIB'],
-        $status === OrderStatus::Shipped && ! empty($shipment['estimated_arrival']) => ['truck', 'Estimasi tiba', \Carbon\Carbon::parse($shipment['estimated_arrival'])->format('d M Y')],
-        $status === OrderStatus::Completed => ['check', 'Diterima', $finishedAt->format('d M Y')],
-        $status === OrderStatus::Cancelled => ['x', 'Dibatalkan', ($jakarta($order['cancelled_at']) ?? $jakarta($order['updated_at']))->format('d M Y')],
-        default => ['package', 'Jumlah barang', count($items).' produk'],
+    $statusMoment = match (true) {
+        $status === OrderStatus::AwaitingPayment => ['Batas bayar', $due->format('d M, H:i').' WIB'],
+        $status === OrderStatus::Shipped && ! empty($shipment['estimated_arrival']) => ['Estimasi tiba', \Carbon\Carbon::parse($shipment['estimated_arrival'])->format('d M Y')],
+        $status === OrderStatus::Completed => ['Diterima', $finishedAt->format('d M Y')],
+        $status === OrderStatus::Cancelled => ['Dibatalkan', ($jakarta($order['cancelled_at']) ?? $jakarta($order['updated_at']))->format('d M Y')],
+        default => null,
     };
 
     $shippingDetails = [
@@ -51,49 +47,21 @@
             <x-order-actions :order="$order" :detailed="true" />
         </x-page-header>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="col-span-2 rounded-3xl bg-surface p-5 sm:p-6">
-                <x-status-badge :status="$status->value" />
-                <p class="mt-4 font-display text-lg sm:text-xl font-medium text-ink">{{ $headline }}</p>
-
-                <div class="mt-4 flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3 text-sm">
-                    <span class="inline-flex min-w-0 items-center gap-2 rounded-full bg-canvas px-3.5 py-2 text-ink">
-                        <x-icon name="package" class="w-4 h-4 shrink-0" />
-                        <span class="truncate">{{ $storeSettings['store_name'] }}</span>
-                    </span>
-                    <span class="hidden sm:block min-w-4 flex-1 border-t-2 border-dashed border-control/40" aria-hidden="true"></span>
-                    <x-icon name="arrow-right" class="w-4 h-4 text-ink-muted sm:hidden" aria-hidden="true" />
-                    <span class="inline-flex min-w-0 items-center gap-2 rounded-full bg-canvas px-3.5 py-2 text-ink">
-                        <x-icon name="map-pin" class="w-4 h-4 shrink-0" />
-                        <span class="truncate">{{ $order['shipping_zone_name'] }}</span>
-                    </span>
+        <div class="border-b border-line pb-8">
+            <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                <div>
+                    <x-status-badge :status="$status->value" />
+                    <p class="mt-3 font-display text-lg sm:text-xl font-medium text-ink">{{ $headline }}</p>
                 </div>
-
-                @if ($stepNumber)
-                    <div class="mt-5">
-                        <div
-                            role="progressbar"
-                            aria-label="Tahap pesanan"
-                            aria-valuemin="1"
-                            aria-valuemax="{{ count($steps) }}"
-                            aria-valuenow="{{ $stepNumber }}"
-                            class="h-2 overflow-hidden rounded-full bg-canvas"
-                        >
-                            <div class="h-full rounded-full bg-accent" style="width: {{ $stepNumber / count($steps) * 100 }}%"></div>
-                        </div>
+                @if ($statusMoment)
+                    <div class="sm:text-right">
+                        <p class="text-sm text-ink-muted">{{ $statusMoment[0] }}</p>
+                        <p class="mt-0.5 font-display text-lg font-medium text-ink tabular-nums">{{ $statusMoment[1] }}</p>
                     </div>
                 @endif
             </div>
 
-            @foreach ([$statusTile, ['receipt', 'Total pembayaran', Rupiah::format($order['total'])]] as [$tileIcon, $tileLabel, $tileValue])
-                <div class="flex flex-col justify-between gap-8 rounded-3xl bg-surface p-5 sm:p-6">
-                    <x-icon-circle :name="$tileIcon" tone="canvas" />
-                    <div>
-                        <p class="text-sm text-ink-muted">{{ $tileLabel }}</p>
-                        <p class="mt-1 font-display text-lg sm:text-2xl font-medium text-ink tabular-nums">{{ $tileValue }}</p>
-                    </div>
-                </div>
-            @endforeach
+            <x-order-progress :status="$status" class="mt-7" />
         </div>
 
         <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-line">
@@ -180,34 +148,32 @@
                         <dt class="heading-card">Total</dt>
                         <dd class="font-display text-xl font-semibold text-ink tabular-nums whitespace-nowrap">@rupiah($order['total'])</dd>
                     </div>
-                    <div class="border-t border-line pt-4">
-                        <dt class="heading-card">Pembayaran</dt>
-                        <dd class="mt-3 space-y-5">
-                            @forelse ($payments as $payment)
-                                <div class="space-y-1.5">
-                                    <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <x-status-badge :status="$payment['status']" />
-                                        <span class="text-xs text-ink-muted tabular-nums">{{ $jakarta($payment['created_at'])->format('d M Y, H:i') }} WIB</span>
-                                    </div>
-                                    <p class="text-ink-muted">Dari <span class="font-medium text-ink">{{ $payment['sender_name'] ?: '-' }}</span> · <span class="font-medium text-ink tabular-nums">@rupiah($payment['amount'])</span></p>
-                                    @if (! empty($payment['owner_note']))
-                                        <p class="text-ink-muted">Catatan toko: <span class="text-ink">{{ $payment['owner_note'] }}</span></p>
-                                    @endif
+                    <div class="border-t border-line pt-1">
+                        @forelse ($payments as $payment)
+                            <div class="flex min-h-10 items-center justify-between gap-4">
+                                <dt class="text-ink-muted">Bukti transfer{{ count($payments) > 1 ? ' '.$loop->iteration : '' }}</dt>
+                                <dd>
                                     @if (! empty($payment['proof_path']))
                                         <a
                                             href="{{ route('orders.payment.proof', ['orderNumber' => $order['order_number'], 'paymentId' => $payment['id']]) }}"
                                             target="_blank"
                                             rel="noopener"
                                             class="inline-flex min-h-10 items-center font-medium text-accent hover:underline"
-                                        >
-                                            Lihat bukti transfer
-                                        </a>
+                                        >Lihat</a>
+                                    @else
+                                        <span class="text-ink-muted">File tidak tersedia</span>
                                     @endif
-                                </div>
-                            @empty
-                                <p class="text-ink-muted">Belum ada bukti transfer yang diunggah.</p>
-                            @endforelse
-                        </dd>
+                                </dd>
+                            </div>
+                            @if ($payment['status'] === PaymentStatus::Rejected->value && ! empty($payment['owner_note']))
+                                <dd class="text-danger">Ditolak: {{ $payment['owner_note'] }}</dd>
+                            @endif
+                        @empty
+                            <div class="flex min-h-10 items-center justify-between gap-4">
+                                <dt class="text-ink-muted">Bukti transfer</dt>
+                                <dd class="text-ink-muted">Belum diunggah</dd>
+                            </div>
+                        @endforelse
                     </div>
                 </dl>
             </div>

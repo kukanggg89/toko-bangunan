@@ -1,15 +1,10 @@
 @use('App\Enums\OrderStatus')
 
 @php
-    $tabs = [
-        '' => 'Semua',
-        OrderStatus::AwaitingPayment->value => 'Menunggu Bayar',
-        OrderStatus::AwaitingConfirmation->value => 'Konfirmasi',
-        OrderStatus::Processing->value => 'Diproses',
-        OrderStatus::Shipped->value => 'Dikirim',
-        OrderStatus::Completed->value => 'Selesai',
-        OrderStatus::Cancelled->value => 'Dibatalkan',
-    ];
+    $tabs = ['' => 'Semua'] + array_combine(
+        array_column(OrderStatus::cases(), 'value'),
+        array_map(fn (OrderStatus $status): string => $status->shortLabel(), OrderStatus::cases()),
+    );
 @endphp
 
 <x-layouts.store :title="'Pesanan Saya'">
