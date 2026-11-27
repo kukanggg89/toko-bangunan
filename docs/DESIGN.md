@@ -8,11 +8,11 @@
 Reading this as: e-commerce toko bahan bangunan satu kota, untuk pembeli renovasi rumah dan pemilik toko, dalam gaya minimalis editorial terang ber-whitespace luas (gabungan Web 1 + Web 2), dial **ENERGY 2 / RHYTHM 3 / MOTION 2**.
 
 - **ENERGY 2 (Balanced):** Headline besar bersih dengan kepadatan teks sangat rendah, foto produk studio yang dominan, tanpa elemen ramai.
-- **RHYTHM 3 (Asymmetric & varied):** Variasi komposisi nyata antar seksi beranda: hero foto full-width dengan tombol notch, strip 4 angka toko di bawah foto, section marquee logo merek yang dijual, grid produk 2 kolom di layar kecil dan 4 kolom mulai `lg` (8 produk di beranda) dengan filter kategori, split kalkulator material & accordion alasan `+ / ×`, banner penutup ber-notch, footer gelap berlogo tengah.
-- **MOTION 2 (Purposeful transitions):** Intro hero singkat dan scroll-reveal halus (GSAP + `IntersectionObserver`), transisi grid accordion, filter kategori client-side tanpa reload, hover lift dan zoom halus pada kartu, marquee logo yang bergerak pelan. Tombol tidak mengecil saat ditekan. Semua menghormati `prefers-reduced-motion: reduce`.
-- **Identity Motif:** Potongan sudut melengkung ke dalam (*inverted corner notch*) dengan tombol bulat panah `↗` pada hero dan banner penutup (mulai layar `sm`). Pada kartu produk, notch dan panah baru muncul saat hover atau fokus keyboard (membesar dari pojok kanan bawah), sehingga foto tampil utuh saat diam dan di layar sentuh. Dipadukan tipografi ringan `Outfit` + angka tabular `DM Sans`.
+- **RHYTHM 3 (Asymmetric & varied):** Variasi komposisi nyata antar seksi beranda: hero foto full-width, strip angka toko, marquee logo merek, grid produk 2 kolom di layar kecil dan 4 kolom mulai `lg` (8 produk di beranda) dengan filter kategori, split kalkulator material & accordion alasan `+ / ×`, banner penutup, footer gelap berlogo tengah.
+- **MOTION 2 (Purposeful transitions):** Intro hero singkat dan scroll-reveal halus (GSAP + `IntersectionObserver`), transisi grid accordion, filter kategori client-side tanpa reload, hover lift dan zoom halus pada kartu, marquee logo merek. Semua menghormati `prefers-reduced-motion: reduce`.
+- **Identity Motif:** Potongan sudut melengkung ke dalam (*inverted corner notch*) dengan tombol bulat panah `↗` pada hero dan banner penutup (mulai layar `sm`). Pada kartu produk, notch dan panah baru muncul saat hover atau fokus keyboard (membesar dari pojok kanan bawah), sehingga foto tampil utuh saat diam dan di layar sentuh.
 
-## 2. Palet Warna (Light Mode Only)
+## 2. Palet Warna
 
 Token ada di `@theme` pada `resources/css/app.css`. Seluruh pasangan warna telah terverifikasi WCAG AA (minimal 4.5:1 teks normal, 3:1 elemen non-teks).
 
@@ -28,28 +28,34 @@ Token ada di `@theme` pada `resources/css/app.css`. Seluruh pasangan warna telah
 | `--color-accent` | `#B84214` | Aksen tunggal terracotta bata untuk penanda penting: badge keranjang, tombol bayar, sisa waktu dan progress bayar, progress tahap pesanan di detail pesanan, estimasi biaya kalkulator, tanda `+` di strip angka hero, hover judul produk |
 | `--color-accent-hover` | `#9A3412` | Hover elemen beraksen |
 
-Warna fungsional di luar token: footer `#141416`, aksi berbahaya dan pesan error `#991B1B` dengan latar `#FEE2E2`. Badge status memakai pasangan teks/latar lembut (semua lolos AA): menunggu aksi pembeli `#9A3412`/`#FBE9E1`, menunggu toko `#92400E`/`#FEF3C7`, diproses dan dikirim `#1E40AF`/`#DBEAFE`, selesai `#166534`/`#DCFCE7`, dibatalkan `ink-muted`/`surface`.
+Token fungsional:
+
+- **Hover tombol primer:** `--color-ink-hover` `#27272A`.
+- **Aksi berbahaya & error:** `--color-danger` `#991B1B`, `--color-danger-hover` `#7F1D1D`, latar `--color-danger-soft` `#FEE2E2`.
+- **Ikon toast info:** `--color-notice` `#FDBA74`.
+- **Footer:** latar `--color-night` `#141416`, teks `--color-night-ink` `#D4D4D8`, teks pendukung `--color-night-muted` `#A1A1AA`.
+- **Badge status (teks/latar):** menunggu aksi pembeli `accent-hover`/`accent-soft` (`#9A3412`/`#FBE9E1`), menunggu toko `warning`/`warning-soft` (`#92400E`/`#FEF3C7`), diproses dan dikirim `info`/`info-soft` (`#1E40AF`/`#DBEAFE`), selesai `success`/`success-soft` (`#166534`/`#DCFCE7`), dibatalkan `ink-muted`/`surface`.
 
 ## 3. Tipografi & Kepadatan Teks
 
-- **Display & Heading:** `Outfit` (weight `400`, `500`, `600`, `700`). Heading memakai weight `500` sampai `600` (bukan ExtraBold berat) dengan tracking `-0.025em` agar terasa lapang, bersih, dan modern seperti Web 1. Judul panel ringkasan memakai `500`.
+- **Display & Heading:** `Outfit` (weight `400`, `500`, `600`, `700`). Heading memakai weight `500` sampai `600` dengan tracking `-0.025em`. Judul panel ringkasan memakai `500`.
 - **Body & Angka:** `DM Sans` (`400`, `500`, `600`) dengan `font-variant-numeric: tabular-nums` pada harga, jumlah, dan stok.
-- **Prinsip teks minimal:** Buang subtitle pengisi yang tidak perlu. Kartu produk cukup foto + nama produk + harga termurah. Label dibuat sesingkat mungkin ("Total", "Subtotal", "Transfer"). UI yang menjelaskan dirinya sendiri.
+- **Prinsip teks minimal:** Buang subtitle pengisi yang tidak perlu. Kartu produk cukup foto + nama produk + harga termurah. Label dibuat sesingkat mungkin ("Total", "Subtotal", "Transfer").
 
 ## 4. Sistem Ikon & Komponen Konsisten
 
 - **Ikon:** Inline SVG gaya `Phosphor Regular` (`components/icon.blade.php`), tanpa script eksternal dan tanpa emoji dekoratif.
-- **Kartu utama:** `.card-float` putih `rounded-3xl` dengan bayangan `--shadow-float` dan ring tipis, untuk konten utama (daftar keranjang, form checkout, unggah bukti).
-- **Kartu double border:** Panel ringkasan atau sorotan memakai bingkai luar `rounded-[1.875rem] bg-surface p-2 ring-1 ring-line shadow-float` dan isi `rounded-[1.375rem] bg-canvas`. Dipakai pada ringkasan keranjang dan checkout, panel transfer pembayaran, status pembayaran di detail pesanan, dan info toko di halaman kontak. Kartu opsi di dalamnya tetap datar.
+- **Kartu utama:** Class `.card-float` (putih, bayangan `--shadow-float`, ring tipis) selalu dipasang bersama `rounded-3xl`, biasanya lewat `components/card.blade.php`. Dipakai untuk konten utama (daftar keranjang, form checkout, unggah bukti).
+- **Kartu double border:** Panel ringkasan atau sorotan memakai bingkai luar `rounded-[1.875rem] bg-surface p-2 ring-1 ring-line shadow-float` dan isi `rounded-[1.375rem] bg-canvas`. Dipakai pada ringkasan keranjang dan checkout, panel transfer pembayaran, dan info toko di halaman kontak. Kartu opsi di dalamnya tetap datar.
 - **Daftar item:** Item keranjang berada dalam satu kartu dipisah garis, bukan satu kartu per produk.
 - **Tombol:** Primer berbentuk pill `bg-ink`. Sekunder outline `border-ink/25`, saat hover border menjadi `ink` dan isi menjadi `surface`. Transisi hanya warna, tanpa efek scale.
 - **Dialog konfirmasi:** `components/confirm-action.blade.php`, rata tengah dengan tombol tutup, dua tombol sejajar (Kembali dan aksi), varian danger untuk batal pesanan. Scroll halaman dikunci dengan kompensasi lebar scrollbar agar layout tidak bergeser.
 - **Status & keadaan kosong:** Status pesanan dan pembayaran memakai badge pill `components/status-badge.blade.php` (`text-xs` medium, warna per kelompok status), halaman tanpa data memakai `components/empty-state.blade.php`.
 - **Daftar pesanan:** Satu kartu `card-float` per pesanan: nomor dan tanggal di kiri, badge status di kanan atas, lalu satu foto, nama produk pertama, dan "+N produk lainnya".
-- **Detail pesanan:** Hanya baris atas yang berupa blok berlatar `surface`: kartu status (badge, kalimat status, rute toko ke zona, progress bar 5 tahap beraksen) dan dua kotak angka (nilai sesuai status seperti batas bayar atau estimasi tiba, lalu total). Sisanya satu lembar tanpa kartu yang dibagi garis `line`: Jejak Status (kolom tanggal, garis vertikal dengan titik, titik terbaru beraksen) bersebelahan dengan Pengiriman (label kecil di atas nilai) dipisah garis vertikal di layar `lg`, lalu Barang Dipesan selebar penuh dengan ringkasan biaya dan riwayat pembayaran rata kanan di bawahnya.
-- **Langkah checkout:** `components/checkout-steps.blade.php` (Keranjang, Checkout, Pembayaran) di halaman checkout dan pembayaran.
+- **Detail pesanan:** Tanpa kartu, seluruh halaman dibagi garis `line`. Bagian atas berisi badge dan kalimat status di kiri, satu nilai sesuai status di kanan (batas bayar, estimasi tiba, tanggal diterima, atau tanggal batal), lalu stepper tahap pesanan beraksen (`components/order-progress.blade.php`). Di bawahnya: Jejak Status (kolom tanggal, garis vertikal dengan titik, titik terbaru beraksen) bersebelahan dengan Pengiriman (label kecil di atas nilai) dipisah garis vertikal di layar `lg`, lalu Barang Dipesan selebar penuh dengan ringkasan biaya dan riwayat pembayaran rata kanan di bawahnya.
+- **Langkah checkout:** `components/checkout-steps.blade.php` (Keranjang, Checkout, Pembayaran) di halaman keranjang, checkout, dan pembayaran.
 - **Dropdown kustom:** Semua dropdown memakai komponen melayang `components/select.blade.php` yang selaras dengan gaya kartu floating (bukan popup native browser). Opsi terpilih cukup ditandai highlight, tanpa centang.
 - **Strip angka hero:** 4 angka statis di bawah foto hero (merek, produk, kategori, barang terjual). Angka besar `Outfit` semibold dengan tanda `+` beraksen, label kecil muted di bawahnya, tanpa kartu. Garis pemisah tipis `line` antar kolom di layar `lg`, grid 2×2 di layar kecil.
-- **Marquee merek:** Section sendiri dengan label kecil muted "Menjual merek-merek terpercaya" (`h2`, `text-sm` medium `ink-muted`) supaya fokus ada di logo, berjarak sama ke strip angka di atas dan ke seksi Produk Pilihan. Hero mengisi tepat satu layar (tinggi foto menyesuaikan sisa viewport) sehingga marquee mulai di bawah lipatan. Logo resmi (`public/images/brands/`) dengan tinggi seragam dan lebar maksimal, tampil grayscale lalu kembali berwarna saat hover. Bergerak pelan tanpa henti, berhenti saat hover, dan menjadi deretan statis saat `prefers-reduced-motion: reduce`.
+- **Marquee merek:** Section sendiri dengan label kecil muted "Menjual merek-merek terpercaya" (`h2`, `text-sm` medium `ink-muted`), berjarak sama ke strip angka di atas dan ke seksi Produk Pilihan. Hero mengisi tepat satu layar (tinggi foto menyesuaikan sisa viewport) sehingga marquee mulai di bawah lipatan. Logo resmi (`public/images/brands/`) dengan tinggi seragam dan lebar maksimal, tampil grayscale lalu kembali berwarna saat hover. Bergerak pelan tanpa henti, berhenti saat hover, dan menjadi deretan statis saat `prefers-reduced-motion: reduce`.
 - **Notifikasi:** Toast melayang pojok kanan bawah (`components/alert.blade.php`) tanpa menggeser layout; interaksi keranjang & stepper berjalan via AJAX tanpa page refresh agar foto tidak flickering.
 - **Aset foto:** Foto hero, banner, dan produk di `public/images/` dalam format AVIF, WebP, dan JPG, disajikan lewat `components/picture.blade.php`.

@@ -1,20 +1,22 @@
 # ARCHITECTURE.md: Website Toko Bahan Bangunan (Demo)
 
-> Status: Living document (dapat disesuaikan selama pengembangan dan saat migrasi ke database MySQL/MariaDB).
+> Status: Living document.
 
 ## 1. Ringkasan Arsitektur
 
 Aplikasi memakai **Laravel + Blade + Tailwind CSS** dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
 
-Pada fase demo (tanpa database MySQL), penyimpanan memakai file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session (`SESSION_DRIVER=file`) dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema pada `docs/PRD.md` tanpa menulis ulang view Blade maupun alur controller.
+Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Login demo menerima email atau username; skema target hanya memakai email, jadi username dihapus saat migrasi. Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
 
 ## 2. Struktur Folder Modular
 
 ```text
 docs/
 ├── PRD.md                        # Kebutuhan produk, aturan bisnis, alur, skema DB target
-├── DESIGN.md                     # Arah visual, palet, tipografi, ikon, panduan foto
-└── ARCHITECTURE.md               # Dokumen ini
+├── DESIGN.md                     # Arah visual, palet, tipografi, ikon, komponen, aset foto
+├── ARCHITECTURE.md               # Dokumen ini
+├── ERD.drawio                    # ERD notasi Chen (15 entitas, 18 relasi)
+└── PDM.drawio                    # PDM 17 tabel: tipe, FK, index, CHECK, trigger
 
 app/
 ├── Data/
@@ -23,6 +25,9 @@ app/
 ├── Enums/
 │   ├── OrderStatus.php           # Status pesanan, label, dan transisi yang diizinkan
 │   └── PaymentStatus.php         # Status bukti transfer dan labelnya
+├── Support/
+│   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
+│   └── ProductCatalog.php        # Judul produk, label varian, dan pengelompokan varian per produk
 ├── Services/
 │   ├── AuthService.php           # Login, register, logout, user aktif
 │   ├── CatalogService.php        # Produk aktif, pencarian, varian, produk terkait, zona kirim
@@ -36,7 +41,7 @@ app/
 └── Http/
     ├── Middleware/
     │   ├── EnsureUserIsLoggedIn.php  # Arahkan tamu ke login
-    │   └── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request
+    │   └── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request, agar stok tidak tersangkut walau tanpa cron
     ├── Controllers/
     │   ├── Store/
     │   │   ├── HomeController.php
@@ -44,34 +49,25 @@ app/
     │   │   ├── CartController.php
     │   │   ├── CheckoutController.php
     │   │   ├── AccountOrderController.php
+    │   │   ├── AuthController.php
     │   │   └── PageController.php
-    │   ├── Owner/
-    │   │   ├── DashboardController.php
-    │   │   ├── ProductController.php
-    │   │   ├── CategoryController.php
-    │   │   ├── StockController.php
-    │   │   ├── OrderController.php
-    │   │   └── SettingController.php
-    │   └── DemoController.php    # Switch peran Pembeli/Owner dan Reset Data Demo
+    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, Order, Setting
     └── Requests/
         ├── Store/
         │   ├── AddToCartRequest.php
         │   ├── UpdateCartRequest.php
         │   ├── CheckoutRequest.php
-        │   └── UploadPaymentRequest.php
-        └── Owner/
-            ├── StoreProductRequest.php
-            ├── UpdateProductRequest.php
-            ├── AdjustStockRequest.php
-            ├── UpdateOrderStatusRequest.php
-            └── UpdateSettingsRequest.php
+        │   ├── UploadPaymentRequest.php
+        │   ├── LoginRequest.php
+        │   └── RegisterRequest.php
+        └── Owner/                # Menyusul: produk, stok, status pesanan, pengaturan
 
 resources/
 ├── css/
 │   └── app.css                   # Token warna (@theme), utility judul heading-*, animasi, focus-visible
 ├── js/
 │   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
-│   ├── components/               # Komponen Alpine (header, select, kalkulator, varian, dialog)
+│   ├── components/               # Komponen Alpine (header, select, katalog beranda, kalkulator, varian, accordion, dialog)
 │   ├── features/                 # Perilaku halaman (keranjang, checkout, pembayaran, animasi, toast)
 │   └── lib/                      # Helper kecil (format rupiah, request JSON, kunci scroll)
 └── views/
@@ -83,26 +79,26 @@ resources/
     │   ├── toast, toast-action, alert, notice             # Notifikasi (toast.js menyalin template x-toast)
     │   ├── order-actions, cancel-order, confirm-action    # Aksi pesanan yang dipakai daftar dan detail
     │   └── icon, product-card, status-badge, empty-state, dll.
-    ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi
-    └── owner/                    # Dashboard, produk, kategori, stok, pesanan, pengaturan
+    ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
+    ├── errors/                   # Halaman error 403 dan 404
+    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, pesanan, pengaturan
 
 routes/
-├── web.php                       # Memuat store.php, owner.php, dan rute demo
-├── store.php                     # Rute publik dan pembeli
-└── owner.php                     # Rute dashboard owner (/owner/*)
+├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)
+├── store.php                     # Rute publik, pembeli, dan placeholder /owner
+└── owner.php                     # Menyusul: rute dashboard owner (/owner/*)
 
 public/
-└── images/                       # Aset hero dan foto produk studio seragam
+└── images/                       # Foto hero, banner, produk studio, dan logo merek (brands/)
 ```
 
 ## 3. Aturan Modularitas & Konvensi
 
 1. **Controller tipis:** Controller hanya menerima input tervalidasi (Form Request), memanggil Service, lalu mengembalikan view atau redirect dengan flash message. Controller tidak membaca `DemoStore` langsung.
 2. **Aturan bisnis terpusat di Services:**
-   - Semua perubahan stok wajib lewat `StockService` (validasi tidak boleh minus, catat `stock_movements` append-only).
-   - Semua perubahan status pesanan wajib lewat `OrderStatusService` (aturan perpindahan status sesuai `docs/PRD.md` bagian 9.3, catat `order_status_logs`).
-   - Cek pesanan kedaluwarsa (`payment_due_at`) berjalan lewat middleware `ExpireOverdueOrders` di setiap request toko agar stok tidak tersangkut tanpa cron.
-   - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas.
+   - Semua perubahan stok wajib lewat `StockService`.
+   - Semua perubahan status pesanan wajib lewat `OrderStatusService`, mengikuti transisi di `docs/PRD.md` bagian 5.5.
+   - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas. Nilainya masih bahasa Indonesia (`menunggu_pembayaran`) dan diganti ke kode bahasa Inggris di `docs/PRD.md` bagian 9 saat migrasi ke MariaDB.
 3. **Kode bersih tanpa komentar:** Penamaan class, method, dan variabel harus jelas serta fungsi dibuat kecil dan fokus.
-4. **Pemetaan rute:** Mengikuti daftar halaman pada `docs/PRD.md` bagian 10 dalam Bahasa Indonesia (`/produk`, `/keranjang`, `/checkout`, `/akun/pesanan`, `/owner/*`).
+4. **Pemetaan rute:** Mengikuti daftar halaman pada `docs/PRD.md` bagian 8 dalam Bahasa Indonesia (`/produk`, `/keranjang`, `/checkout`, `/akun/pesanan`, `/owner/*`).
 5. **UI lewat komponen:** Pola yang muncul lebih dari sekali (tombol, chip, field form, kartu, judul halaman) dipanggil dari `resources/views/components`, bukan disalin class-nya. Warna memakai token `@theme` di `app.css` (`text-danger`, `bg-ink-hover`, dll.), tidak menulis hex langsung di Blade. Harga ditulis dengan `@rupiah($nilai)`.
