@@ -68,7 +68,7 @@ app/
 
 resources/
 ├── css/
-│   └── app.css                   # Token tema, cursor pointer base layer, focus-visible
+│   └── app.css                   # Token warna (@theme), utility judul heading-*, animasi, focus-visible
 ├── js/
 │   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
 │   ├── components/               # Komponen Alpine (header, select, kalkulator, varian, dialog)
@@ -76,12 +76,13 @@ resources/
 │   └── lib/                      # Helper kecil (format rupiah, request JSON, kunci scroll)
 └── views/
     ├── components/
-    │   ├── layouts/              # store, store-header, store-footer (owner menyusul)
-    │   ├── icon.blade.php        # Inline SVG ikon gaya Phosphor Regular
-    │   ├── product-card.blade.php
-    │   ├── status-badge.blade.php
-    │   ├── empty-state.blade.php
-    │   └── alert.blade.php
+    │   ├── layouts/              # store, store-header, store-footer, footer-link (owner menyusul)
+    │   ├── form/                 # field (label + error), input, textarea, error
+    │   ├── button, chip, icon-button, arrow-button        # Tombol dengan varian dan ukuran
+    │   ├── page, page-header, card, panel, product-grid   # Kerangka halaman dan kartu
+    │   ├── toast, toast-action, alert, notice             # Notifikasi (toast.js menyalin template x-toast)
+    │   ├── order-actions, cancel-order, confirm-action    # Aksi pesanan yang dipakai daftar dan detail
+    │   └── icon, product-card, status-badge, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi
     └── owner/                    # Dashboard, produk, kategori, stok, pesanan, pengaturan
 
@@ -104,3 +105,4 @@ public/
    - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas.
 3. **Kode bersih tanpa komentar:** Penamaan class, method, dan variabel harus jelas serta fungsi dibuat kecil dan fokus.
 4. **Pemetaan rute:** Mengikuti daftar halaman pada `docs/PRD.md` bagian 10 dalam Bahasa Indonesia (`/produk`, `/keranjang`, `/checkout`, `/akun/pesanan`, `/owner/*`).
+5. **UI lewat komponen:** Pola yang muncul lebih dari sekali (tombol, chip, field form, kartu, judul halaman) dipanggil dari `resources/views/components`, bukan disalin class-nya. Warna memakai token `@theme` di `app.css` (`text-danger`, `bg-ink-hover`, dll.), tidak menulis hex langsung di Blade. Harga ditulis dengan `@rupiah($nilai)`.
