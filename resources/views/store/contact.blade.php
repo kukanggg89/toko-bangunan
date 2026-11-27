@@ -47,9 +47,9 @@
                 </h2>
                 <p class="mt-1.5 mb-5 text-sm text-ink-muted">Diantar mobil toko. Satu tarif per wilayah, berapa pun jumlah belanjaannya.</p>
 
-                <div class="space-y-3">
+                <ul class="divide-y divide-line border-y border-line">
                     @foreach ($zones as $zone)
-                        <div class="card-float-hover rounded-2xl px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-4">
+                        <li class="py-4 sm:py-5 flex items-center justify-between gap-4">
                             <div class="min-w-0">
                                 <p class="font-display text-base sm:text-lg font-medium text-ink">{{ $zone['name'] }}</p>
                                 <p class="text-xs text-ink-muted">Estimasi {{ $zone['estimated_days'] }} hari kerja</p>
@@ -57,9 +57,9 @@
                             <p class="font-display text-xl sm:text-2xl font-medium text-ink tabular-nums shrink-0">
                                 @rupiah($zone['fee'])
                             </p>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             </div>
         </div>
     </x-page>
