@@ -59,16 +59,11 @@
                     fetchpriority="high"
                     class="h-full w-full object-cover object-center"
                 />
-                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141416]/25 via-transparent to-transparent"></div>
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-night/25 via-transparent to-transparent"></div>
             </div>
 
             <div class="notch-br">
-                <a href="{{ route('catalog.index') }}" class="btn-press group inline-flex min-h-11 sm:min-h-12 items-center gap-3 rounded-full bg-ink pl-5 sm:pl-6 pr-2 py-1.5 text-sm font-medium text-white hover:bg-[#27272A]">
-                    <span>Belanja Sekarang</span>
-                    <span class="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <x-icon name="arrow-up-right" class="w-4 h-4" />
-                    </span>
-                </a>
+                <x-arrow-button :href="route('catalog.index')">Belanja Sekarang</x-arrow-button>
             </div>
         </div>
 
@@ -100,37 +95,20 @@
 
     <section id="katalog-beranda" x-data="homeCatalog(8)" data-reveal-group class="after-hero-gap scroll-mt-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
         <div class="text-center" data-reveal-item="up">
-            <h2 class="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-medium tracking-tight text-ink">
-                Produk Pilihan
-            </h2>
+            <h2 class="heading-page">Produk Pilihan</h2>
 
-            <div class="no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 mt-6 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2" role="group" aria-label="Filter kategori produk">
-                <button
-                    type="button"
-                    data-home-filter="all"
-                    @click="selectCategory('all')"
-                    :aria-pressed="activeCategory === 'all'"
-                    :class="activeCategory === 'all' ? 'border-ink bg-ink text-white' : 'border-ink/25 bg-canvas text-ink hover:border-ink hover:bg-surface'"
-                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium border-ink bg-ink text-white"
-                >
-                    Semua
-                </button>
-                @foreach ($categories as $category)
-                    <button
-                        type="button"
-                        data-home-filter="{{ $category['slug'] }}"
-                        @click="selectCategory('{{ $category['slug'] }}')"
-                        :aria-pressed="activeCategory === '{{ $category['slug'] }}'"
-                        :class="activeCategory === '{{ $category['slug'] }}' ? 'border-ink bg-ink text-white' : 'border-ink/25 bg-canvas text-ink hover:border-ink hover:bg-surface'"
-                        class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border border-ink/25 bg-canvas px-5 text-sm font-medium text-ink hover:border-ink hover:bg-surface"
-                    >
-                        {{ $category['name'] }}
-                    </button>
+            <x-chip-row class="mt-6 justify-start sm:justify-center" role="group" aria-label="Filter kategori produk">
+                @foreach (['all' => 'Semua'] + array_column($categories, 'name', 'slug') as $slug => $name)
+                    <x-chip
+                        x-on:click="selectCategory('{{ $slug }}')"
+                        x-bind:aria-pressed="activeCategory === '{{ $slug }}'"
+                        :aria-pressed="$slug === 'all' ? 'true' : 'false'"
+                    >{{ $name }}</x-chip>
                 @endforeach
-            </div>
+            </x-chip-row>
         </div>
 
-        <div class="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-7 sm:gap-y-10">
+        <x-product-grid class="mt-10">
             @foreach ($products as $idx => $product)
                 <div
                     data-product-category="{{ $product['category']['slug'] ?? '' }}"
@@ -140,7 +118,7 @@
                     <x-product-card :product="$product" />
                 </div>
             @endforeach
-        </div>
+        </x-product-grid>
 
         <div x-show="visibleCount === 0" x-cloak class="mt-8">
             <x-empty-state
@@ -153,10 +131,10 @@
         </div>
 
         <div class="mt-12 text-center" data-reveal-item="up">
-            <a href="{{ route('catalog.index') }}" class="btn-press inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/25 bg-canvas px-7 text-sm font-medium text-ink hover:border-ink hover:bg-surface">
+            <x-button variant="outline" :href="route('catalog.index')">
                 <span>Lihat Semua Katalog</span>
                 <x-icon name="arrow-up-right" class="w-4 h-4" />
-            </a>
+            </x-button>
         </div>
     </section>
 
@@ -172,15 +150,11 @@
 
                     <div class="mt-6 flex flex-wrap gap-2">
                         @foreach (['granit' => 'Granit 60x60', 'hebel' => 'Bata Hebel', 'cat' => 'Cat 5 kg', 'semen' => 'Semen 50 kg'] as $key => $label)
-                            <button
-                                type="button"
-                                @click="activeKey = '{{ $key }}'"
-                                :aria-pressed="activeKey === '{{ $key }}'"
-                                :class="activeKey === '{{ $key }}' ? 'bg-ink border-ink text-white' : 'bg-canvas border-ink/25 text-ink hover:border-ink hover:bg-surface'"
-                                class="btn-press min-h-11 rounded-full border px-4 text-sm font-medium"
-                            >
-                                {{ $label }}
-                            </button>
+                            <x-chip
+                                x-on:click="activeKey = '{{ $key }}'"
+                                x-bind:aria-pressed="activeKey === '{{ $key }}'"
+                                :aria-pressed="$loop->first ? 'true' : 'false'"
+                            >{{ $label }}</x-chip>
                         @endforeach
                     </div>
 
@@ -210,18 +184,16 @@
                         <p class="mt-3 text-xs text-ink-muted leading-relaxed" x-text="preset.note">
                             1 dus untuk 1,44 m². Sudah ditambah 10% untuk potongan.
                         </p>
-                        <a :href="preset.slug" href="/produk/granit-lantai-60x60-matte" class="btn-press mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-[#27272A]">
+                        <x-button href="/produk/granit-lantai-60x60-matte" x-bind:href="preset.slug" class="mt-5">
                             <span>Lihat Produk</span>
                             <x-icon name="arrow-up-right" class="w-4 h-4" />
-                        </a>
+                        </x-button>
                     </div>
                 </div>
             </div>
 
             <div class="lg:col-span-6 lg:pt-2" data-reveal-item="right">
-                <h2 class="font-display text-[clamp(1.85rem,3vw,2.5rem)] font-medium tracking-tight text-ink">
-                    Kenapa {{ $storeSettings['store_name'] }}
-                </h2>
+                <h2 class="heading-page">Kenapa {{ $storeSettings['store_name'] }}</h2>
                 <p class="mt-3 text-sm sm:text-[15px] leading-relaxed text-ink-muted max-w-md">
                     Proses pesan sampai pengiriman armada satu kota dibuat jelas sejak awal.
                 </p>
@@ -256,7 +228,7 @@
 
     <section data-reveal-group class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4 sm:pb-12">
         <div data-reveal-item="scale" class="relative min-h-[320px] sm:min-h-[380px] flex items-end">
-            <div class="absolute inset-0 overflow-hidden rounded-3xl bg-[#18181B]">
+            <div class="absolute inset-0 overflow-hidden rounded-3xl bg-ink">
                 <x-picture
                     src="/images/banner-concrete.jpg"
                     alt=""
@@ -265,27 +237,18 @@
                     loading="lazy"
                     class="h-full w-full object-cover object-center opacity-60"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-[#141416]/90 via-[#141416]/60 sm:via-[#141416]/50 to-[#141416]/10 sm:to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-night/90 via-night/60 sm:via-night/50 to-night/10 sm:to-transparent"></div>
             </div>
 
             <div class="notch-tr hidden sm:block">
-                <a href="{{ route('contact') }}" class="btn-press group inline-flex min-h-11 sm:min-h-12 items-center gap-3 rounded-full bg-ink pl-5 sm:pl-6 pr-2 py-1.5 text-sm font-medium text-white hover:bg-[#27272A]">
-                    <span>Hubungi Toko</span>
-                    <span class="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                        <x-icon name="arrow-up-right" class="w-4 h-4" />
-                    </span>
-                </a>
+                <x-arrow-button :href="route('contact')">Hubungi Toko</x-arrow-button>
             </div>
 
             <div class="relative z-10 p-7 sm:p-12 max-w-xl">
                 <h2 class="font-display text-[clamp(1.8rem,3.4vw,2.75rem)] font-medium leading-[1.12] tracking-tight text-white">
                     Material Tepat, Renovasi Lebih Cepat.
                 </h2>
-                <div class="mt-6">
-                    <a href="{{ route('catalog.index') }}" class="btn-press inline-flex min-h-11 items-center justify-center rounded-full bg-white px-7 text-sm font-semibold text-ink hover:bg-surface">
-                        Buka Katalog
-                    </a>
-                </div>
+                <x-button variant="light" :href="route('catalog.index')" class="mt-6">Buka Katalog</x-button>
             </div>
         </div>
     </section>

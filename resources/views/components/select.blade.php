@@ -21,7 +21,7 @@
     }
     $triggerClasses = $variant === 'pill'
         ? 'h-11 rounded-full border border-ink/20 bg-canvas px-4 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface'
-        : 'h-11 rounded-xl border '.($hasError ? 'border-[#991B1B]' : 'border-ink/20').' bg-canvas px-3.5 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface';
+        : 'h-11 rounded-xl border '.($hasError ? 'border-danger' : 'border-ink/20').' bg-canvas px-3.5 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface';
 @endphp
 
 <div

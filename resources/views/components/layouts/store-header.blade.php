@@ -4,6 +4,34 @@
         $parts = preg_split('/\s+/', trim((string) $currentUser['name'])) ?: [];
         $userInitials = mb_strtoupper(mb_substr($parts[0] ?? 'U', 0, 1).mb_substr($parts[1] ?? '', 0, 1));
     }
+
+    $role = $currentUser['role'] ?? null;
+    $link = fn (string $label, string $route, string $pattern, ?string $short = null, bool $badge = false): array => [
+        'label' => $label,
+        'short' => $short ?? $label,
+        'href' => route($route),
+        'active' => request()->routeIs($pattern),
+        'badge' => $badge,
+    ];
+    $accountLink = match ($role) {
+        'owner' => $link('Dashboard Owner', 'owner.dashboard', 'owner.*', 'Owner'),
+        'buyer' => $link('Pesanan Saya', 'account.orders.index', 'account.orders.*', 'Pesanan'),
+        default => null,
+    };
+    $primaryLinks = array_filter([
+        $link('Beranda', 'home', 'home'),
+        $link('Katalog', 'catalog.index', 'catalog.*'),
+        $accountLink,
+        $link('Pengiriman & Kontak', 'contact', 'contact'),
+    ]);
+    $drawerLinks = array_filter([
+        $link('Beranda', 'home', 'home'),
+        $link('Katalog', 'catalog.index', 'catalog.*'),
+        $link('Keranjang', 'cart.index', 'cart.*', badge: true),
+        $accountLink,
+        $link('Pengiriman & Kontak', 'contact', 'contact'),
+        $link('Privasi', 'privacy', 'privacy'),
+    ]);
 @endphp
 
 <div x-data="headerNav" @keydown.escape.window="closeAll()">
@@ -11,33 +39,13 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-18 sm:h-20 gap-3 lg:grid lg:grid-cols-12">
                 <div class="col-span-6 lg:col-span-3 flex items-center">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2.5 py-1">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-white font-display text-xs font-semibold tracking-tight">SJ</span>
-                        <span class="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">{{ $storeSettings['store_name'] }}</span>
-                    </a>
+                    <x-brand-logo :name="$storeSettings['store_name']" />
                 </div>
 
                 <nav aria-label="Navigasi utama" class="hidden lg:flex lg:col-span-6 items-center justify-center gap-2">
-                    <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors {{ request()->routeIs('home') ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink' }}">
-                        Beranda
-                    </a>
-                    <a href="{{ route('catalog.index') }}" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors {{ request()->routeIs('catalog.*') ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink' }}">
-                        Katalog
-                    </a>
-                    @if ($currentUser)
-                        @if ($currentUser['role'] === 'owner')
-                            <a href="{{ route('owner.dashboard') }}" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors {{ request()->routeIs('owner.*') ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink' }}">
-                                Owner
-                            </a>
-                        @else
-                            <a href="{{ route('account.orders.index') }}" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors {{ request()->routeIs('account.orders.*') ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink' }}">
-                                Pesanan
-                            </a>
-                        @endif
-                    @endif
-                    <a href="{{ route('contact') }}" class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors {{ request()->routeIs('contact') ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink' }}">
-                        Pengiriman & Kontak
-                    </a>
+                    @foreach ($primaryLinks as $link)
+                        <a href="{{ $link['href'] }}" @class(['inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors', 'text-ink font-semibold' => $link['active'], 'text-ink-muted hover:text-ink' => ! $link['active']])>{{ $link['short'] }}</a>
+                    @endforeach
                 </nav>
 
                 <div class="col-span-6 lg:col-span-3 flex items-center justify-end gap-1.5 sm:gap-2">
@@ -73,9 +81,7 @@
                                 aria-label="Menu akun {{ $currentUser['name'] }}"
                                 class="btn-press inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-3.5 text-sm font-medium text-ink hover:bg-surface-alt"
                             >
-                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-white font-display text-xs font-semibold">
-                                    {{ $userInitials }}
-                                </span>
+                                <x-avatar :initials="$userInitials" class="h-8 w-8" />
                                 <span class="hidden xl:inline max-w-[100px] truncate">{{ explode(' ', $currentUser['name'])[0] }}</span>
                             </button>
 
@@ -86,25 +92,17 @@
                                 role="menu"
                                 class="absolute right-0 mt-2 w-56 rounded-2xl bg-canvas p-2 shadow-[0_14px_36px_rgba(24,24,27,0.14),0_0_0_1px_rgba(24,24,27,0.06)]"
                             >
-                                <div class="px-3 py-2.5 border-b border-line/70">
-                                    <p class="text-sm font-semibold text-ink truncate">{{ $currentUser['name'] }}</p>
-                                    <p class="text-xs text-ink-muted truncate">{{ $currentUser['email'] }}</p>
-                                </div>
+                                <x-user-summary :user="$currentUser" class="px-3 py-2.5 border-b border-line/70" />
                                 <div class="pt-1.5 space-y-0.5">
-                                    @if ($currentUser['role'] === 'owner')
-                                        <a href="{{ route('owner.dashboard') }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
-                                            <x-icon name="package" class="w-4 h-4 text-ink-muted" />
-                                            <span>Dashboard Owner</span>
-                                        </a>
-                                    @else
-                                        <a href="{{ route('account.orders.index') }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
-                                            <x-icon name="receipt" class="w-4 h-4 text-ink-muted" />
-                                            <span>Pesanan Saya</span>
+                                    @if ($accountLink)
+                                        <a href="{{ $accountLink['href'] }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
+                                            <x-icon :name="$role === 'owner' ? 'package' : 'receipt'" class="w-4 h-4 text-ink-muted" />
+                                            <span>{{ $accountLink['label'] }}</span>
                                         </a>
                                     @endif
                                     <form action="{{ route('logout') }}" method="POST">
                                         @csrf
-                                        <button type="submit" role="menuitem" class="flex w-full min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]/60">
+                                        <button type="submit" role="menuitem" class="flex w-full min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-danger hover:bg-danger-soft/60">
                                             <x-icon name="logout" class="w-4 h-4" />
                                             <span>Keluar</span>
                                         </button>
@@ -113,9 +111,9 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="btn-press hidden sm:inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-[#27272A]">
-                            Masuk
-                        </a>
+                        <div class="hidden sm:contents">
+                            <x-button :href="route('login')">Masuk</x-button>
+                        </div>
                     @endif
 
                     <button
@@ -135,25 +133,9 @@
         <div id="header-search-bar" x-show="searchOpen" x-cloak x-transition.opacity.duration.150ms class="border-t border-line/60 bg-canvas">
             <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4">
                 <form action="{{ route('catalog.index') }}" method="GET" role="search" class="flex items-center gap-2">
-                    <label for="global-search-input" class="sr-only">Cari bahan bangunan</label>
-                    <div class="relative flex-1">
-                        <x-icon name="search" class="w-4 h-4 text-ink-muted absolute left-4 top-3.5 pointer-events-none" />
-                        <input
-                            id="global-search-input"
-                            x-ref="searchInput"
-                            type="search"
-                            name="q"
-                            value="{{ request('q') }}"
-                            placeholder="Cari semen, bata ringan, besi, cat, granit..."
-                            class="w-full h-11 rounded-full bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:bg-canvas focus:ring-2 focus:ring-ink focus:outline-none"
-                        >
-                    </div>
-                    <button type="submit" class="btn-press min-h-11 rounded-full bg-ink px-5 text-sm font-medium text-white hover:bg-[#27272A]">
-                        Cari
-                    </button>
-                    <button type="button" @click="closeSearch()" aria-label="Tutup pencarian" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-alt">
-                        <x-icon name="x" class="w-4 h-4" />
-                    </button>
+                    <x-search-input id="global-search-input" label="Cari bahan bangunan" :value="request('q')" placeholder="Cari semen, bata ringan, besi, cat, granit..." variant="filled" inputRef="searchInput" />
+                    <x-button type="submit">Cari</x-button>
+                    <x-icon-button icon="x" label="Tutup pencarian" x-on:click="closeSearch()" />
                 </form>
             </div>
         </div>
@@ -164,68 +146,39 @@
         <div x-transition class="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col bg-canvas p-5 shadow-2xl overflow-y-auto" data-lenis-prevent>
             <div class="flex items-center justify-between pb-4 border-b border-line">
                 <span class="font-display text-base font-semibold text-ink">{{ $storeSettings['store_name'] }}</span>
-                <button type="button" @click="closeDrawer()" aria-label="Tutup menu" class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-alt">
-                    <x-icon name="x" class="w-5 h-5" />
-                </button>
+                <x-icon-button icon="x" label="Tutup menu" x-on:click="closeDrawer()" />
             </div>
 
             <form action="{{ route('catalog.index') }}" method="GET" role="search" class="mt-4 flex items-center gap-2 sm:hidden">
-                <label for="drawer-search-input" class="sr-only">Cari bahan bangunan</label>
-                <div class="relative flex-1">
-                    <x-icon name="search" class="w-4 h-4 text-ink-muted absolute left-4 top-3.5 pointer-events-none" />
-                    <input
-                        id="drawer-search-input"
-                        type="search"
-                        name="q"
-                        value="{{ request('q') }}"
-                        placeholder="Cari semen, besi, cat..."
-                        class="w-full h-11 rounded-full bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:bg-canvas focus:ring-2 focus:ring-ink focus:outline-none"
-                    >
-                </div>
-                <button type="submit" class="btn-press min-h-11 rounded-full bg-ink px-4 text-sm font-medium text-white hover:bg-[#27272A]">
-                    Cari
-                </button>
+                <x-search-input id="drawer-search-input" label="Cari bahan bangunan" :value="request('q')" placeholder="Cari semen, besi, cat..." variant="filled" />
+                <x-button type="submit">Cari</x-button>
             </form>
 
             <nav aria-label="Navigasi seluler" class="mt-4 flex flex-col gap-1">
-                <a href="{{ route('home') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('home') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Beranda</a>
-                <a href="{{ route('catalog.index') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('catalog.*') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Katalog</a>
-                <a href="{{ route('cart.index') }}" class="flex min-h-11 items-center justify-between rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('cart.*') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">
-                    <span>Keranjang</span>
-                    <span data-cart-badge-text class="tabular-nums font-semibold">{{ $cartCount }}</span>
-                </a>
-                @if ($currentUser && $currentUser['role'] === 'buyer')
-                    <a href="{{ route('account.orders.index') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('account.orders.*') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Pesanan Saya</a>
-                @elseif ($currentUser && $currentUser['role'] === 'owner')
-                    <a href="{{ route('owner.dashboard') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('owner.*') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Dashboard Owner</a>
-                @endif
-                <a href="{{ route('contact') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('contact') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Pengiriman & Kontak</a>
-                <a href="{{ route('privacy') }}" class="flex min-h-11 items-center rounded-xl px-3.5 text-sm font-medium {{ request()->routeIs('privacy') ? 'bg-surface text-ink font-semibold' : 'text-ink-muted hover:bg-surface hover:text-ink' }}">Privasi</a>
+                @foreach ($drawerLinks as $link)
+                    <a href="{{ $link['href'] }}" @class(['flex min-h-11 items-center justify-between rounded-xl px-3.5 text-sm font-medium', 'bg-surface text-ink font-semibold' => $link['active'], 'text-ink-muted hover:bg-surface hover:text-ink' => ! $link['active']])>
+                        <span>{{ $link['label'] }}</span>
+                        @if ($link['badge'] ?? false)
+                            <span data-cart-badge-text class="tabular-nums font-semibold">{{ $cartCount }}</span>
+                        @endif
+                    </a>
+                @endforeach
             </nav>
 
             <div class="mt-auto pt-5 border-t border-line">
                 @if ($currentUser)
                     <div class="flex items-center gap-3 mb-3">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-white font-display text-xs font-semibold">{{ $userInitials }}</span>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-ink truncate">{{ $currentUser['name'] }}</p>
-                            <p class="text-xs text-ink-muted truncate">{{ $currentUser['email'] }}</p>
-                        </div>
+                        <x-avatar :initials="$userInitials" class="h-9 w-9" />
+                        <x-user-summary :user="$currentUser" />
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <button type="submit" class="w-full min-h-11 rounded-full bg-surface text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]/70">
-                            Keluar
-                        </button>
+                        <x-button type="submit" variant="danger-soft" class="w-full">Keluar</x-button>
                     </form>
                 @else
                     <div class="flex flex-col gap-2">
-                        <a href="{{ route('login') }}" class="flex min-h-11 items-center justify-center rounded-full bg-ink text-sm font-medium text-white hover:bg-[#27272A]">
-                            Masuk
-                        </a>
-                        <a href="{{ route('register') }}" class="flex min-h-11 items-center justify-center rounded-full bg-surface text-sm font-medium text-ink hover:bg-surface-alt">
-                            Daftar
-                        </a>
+                        <x-button :href="route('login')">Masuk</x-button>
+                        <x-button variant="soft" :href="route('register')">Daftar</x-button>
                     </div>
                 @endif
             </div>

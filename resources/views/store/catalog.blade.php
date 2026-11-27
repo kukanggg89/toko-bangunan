@@ -5,33 +5,24 @@
         ['value' => 'termahal', 'label' => 'Termahal'],
         ['value' => 'stok', 'label' => 'Stok terbanyak'],
     ];
+    $catalogUrl = fn (?string $category = null): string => route('catalog.index', array_filter([
+        'kategori' => $category,
+        'q' => $search,
+        'urut' => $sort !== 'terbaru' ? $sort : null,
+    ]));
 @endphp
 
 <x-layouts.store :title="'Katalog Produk'" :metaDescription="'Cari dan filter katalog bahan bangunan di '.$storeSettings['store_name'].'.'">
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <x-page>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6">
-            <div>
-                <h1 class="font-display text-[clamp(1.85rem,3vw,2.6rem)] font-medium tracking-tight text-ink">
-                    {{ $selectedCategory ? $selectedCategory['name'] : 'Katalog' }}
-                </h1>
-            </div>
+            <h1 class="heading-page">{{ $selectedCategory ? $selectedCategory['name'] : 'Katalog' }}</h1>
 
             <form action="{{ route('catalog.index') }}" method="GET" class="flex items-center gap-2 sm:gap-2.5 w-full md:w-auto">
                 @if ($selectedCategory)
                     <input type="hidden" name="kategori" value="{{ $selectedCategory['slug'] }}">
                 @endif
-                <div class="relative flex-1 min-w-0 sm:w-64">
-                    <label for="catalog-search" class="sr-only">Cari nama produk</label>
-                    <x-icon name="search" class="w-4 h-4 text-ink-muted absolute left-4 top-3.5 pointer-events-none" />
-                    <input
-                        id="catalog-search"
-                        type="search"
-                        name="q"
-                        value="{{ $search }}"
-                        placeholder="Cari material..."
-                        class="w-full h-11 rounded-full border border-ink/20 bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-                    >
-                </div>
+
+                <x-search-input id="catalog-search" label="Cari nama produk" :value="$search" placeholder="Cari material..." class="min-w-0 sm:w-64" />
 
                 <div class="w-40 shrink-0 sm:w-48">
                     <label for="catalog-sort" class="sr-only">Urutkan produk</label>
@@ -46,51 +37,38 @@
                     />
                 </div>
 
-                <button type="submit" class="btn-press hidden sm:inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-sm font-medium text-white hover:bg-[#27272A]">
-                    Cari
-                </button>
+                <div class="hidden sm:contents">
+                    <x-button type="submit">Cari</x-button>
+                </div>
             </form>
         </div>
 
-        <div class="no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 flex items-center gap-2 overflow-x-auto pb-2" role="navigation" aria-label="Kategori katalog">
-            <a
-                href="{{ route('catalog.index', array_filter(['q' => $search, 'urut' => $sort !== 'terbaru' ? $sort : null])) }}"
-                class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ $selectedCategory === null ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink hover:bg-surface' }}"
-            >
-                Semua
-            </a>
+        <x-chip-row role="navigation" aria-label="Kategori katalog">
+            <x-chip :href="$catalogUrl()" :active="$selectedCategory === null">Semua</x-chip>
             @foreach ($categories as $category)
-                <a
-                    href="{{ route('catalog.index', array_filter(['kategori' => $category['slug'], 'q' => $search, 'urut' => $sort !== 'terbaru' ? $sort : null])) }}"
-                    class="btn-press inline-flex min-h-11 shrink-0 items-center rounded-full border px-5 text-sm font-medium {{ ($selectedCategory['slug'] ?? '') === $category['slug'] ? 'bg-ink text-white border-ink' : 'bg-canvas text-ink border-ink/25 hover:border-ink hover:bg-surface' }}"
-                >
-                    {{ $category['name'] }}
-                </a>
+                <x-chip :href="$catalogUrl($category['slug'])" :active="($selectedCategory['slug'] ?? '') === $category['slug']">{{ $category['name'] }}</x-chip>
             @endforeach
 
             @if ($search !== '' || $selectedCategory !== null)
-                <a href="{{ route('catalog.index') }}" class="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-accent hover:underline">
-                    Reset
-                </a>
+                <a href="{{ route('catalog.index') }}" class="inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-accent hover:underline">Reset</a>
             @endif
-        </div>
+        </x-chip-row>
 
         @if ($products === [])
-            <div class="mt-10">
-                <x-empty-state
-                    icon="search"
-                    title="Produk tidak ditemukan"
-                    description="Coba kata kunci lain atau lihat semua produk."
-                    actionLabel="Tampilkan Semua Produk"
-                    :actionHref="route('catalog.index')"
-                />
-            </div>
+            <x-empty-state
+                class="mt-10"
+                icon="search"
+                title="Produk tidak ditemukan"
+                description="Coba kata kunci lain atau lihat semua produk."
+                actionLabel="Tampilkan Semua Produk"
+                :actionHref="route('catalog.index')"
+            />
         @else
-            <div class="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-7 sm:gap-y-10">
+            <x-product-grid class="mt-9">
                 @foreach ($products as $idx => $product)
                     <x-product-card :product="$product" :lazy="$idx >= 3" />
                 @endforeach
-            </div>
+            </x-product-grid>
         @endif
-    </section>
+    </x-page>
 </x-layouts.store>

@@ -32,10 +32,10 @@
                 {{ $title }}
             </h3>
             <p class="mt-1 font-display text-sm sm:text-base font-semibold text-ink tabular-nums">
-                Rp {{ number_format($minPrice, 0, ',', '.') }}<span class="text-xs font-normal text-ink-muted">/{{ $product['unit'] }}</span>
+                @rupiah($minPrice)<span class="text-xs font-normal text-ink-muted">/{{ $product['unit'] }}</span>
             </p>
             @if ($isOut)
-                <p class="mt-0.5 text-xs font-medium text-[#991B1B]">Stok habis</p>
+                <p class="mt-0.5 text-xs font-medium text-danger">Stok habis</p>
             @endif
         </div>
     </a>

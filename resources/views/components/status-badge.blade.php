@@ -6,10 +6,10 @@
 @php
     $state = OrderStatus::tryFrom((string) $status) ?? PaymentStatus::tryFrom((string) $status);
     $tone = match ($state) {
-        OrderStatus::AwaitingPayment, PaymentStatus::Rejected => 'bg-[#FBE9E1] text-[#9A3412]',
-        OrderStatus::AwaitingConfirmation, PaymentStatus::Pending => 'bg-[#FEF3C7] text-[#92400E]',
-        OrderStatus::Processing, OrderStatus::Shipped => 'bg-[#DBEAFE] text-[#1E40AF]',
-        OrderStatus::Completed, PaymentStatus::Confirmed => 'bg-[#DCFCE7] text-[#166534]',
+        OrderStatus::AwaitingPayment, PaymentStatus::Rejected => 'bg-accent-soft text-accent-hover',
+        OrderStatus::AwaitingConfirmation, PaymentStatus::Pending => 'bg-warning-soft text-warning',
+        OrderStatus::Processing, OrderStatus::Shipped => 'bg-info-soft text-info',
+        OrderStatus::Completed, PaymentStatus::Confirmed => 'bg-success-soft text-success',
         default => 'bg-surface text-ink-muted',
     };
 @endphp
