@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Data\DemoStore;
 use App\Services\AuthService;
+use App\Services\CartService;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,25 +17,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::composer('*', function ($view): void {
-            $store = app(DemoStore::class);
-            $auth = app(AuthService::class);
-            $data = $store->read();
-            $user = $auth->currentUser();
-
-            $cartCount = 0;
-            if ($user !== null) {
-                foreach ($data['cart_items'] as $item) {
-                    if ((int) $item['user_id'] === (int) $user['id']) {
-                        $cartCount += (int) $item['quantity'];
-                    }
-                }
-            }
+        View::composer(['components.layouts.*', 'store.*', 'errors.*'], function ($view): void {
+            $data = app(DemoStore::class)->read();
+            $user = app(AuthService::class)->currentUser();
 
             $view->with([
                 'storeSettings' => $data['settings'],
                 'currentUser' => $user,
-                'cartCount' => $cartCount,
+                'cartCount' => $user === null ? 0 : app(CartService::class)->countFor((int) $user['id']),
                 'globalCategories' => $data['categories'],
             ]);
         });

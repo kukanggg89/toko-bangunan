@@ -13,13 +13,13 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function __construct(private AuthService $auth) {}
+    public function __construct(private AuthService $authService) {}
 
     public function showLogin(): View|RedirectResponse
     {
-        $user = $this->auth->currentUser();
+        $user = $this->authService->currentUser();
         if ($user !== null) {
-            return redirect()->route($user['role'] === 'owner' ? 'owner.dashboard' : 'catalog.index');
+            return redirect()->route($this->authService->isOwner($user) ? 'owner.dashboard' : 'catalog.index');
         }
 
         return view('store.auth.login');
@@ -36,7 +36,7 @@ class AuthController extends Controller
                 ->withErrors(['identifier' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."]);
         }
 
-        $user = $this->auth->attemptLogin(
+        $user = $this->authService->attemptLogin(
             (string) $request->validated('identifier'),
             (string) $request->validated('password'),
         );
@@ -51,7 +51,7 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        if ($user['role'] === 'owner') {
+        if ($this->authService->isOwner($user)) {
             $request->session()->forget('url.intended');
 
             return redirect()->route('owner.dashboard');
@@ -67,7 +67,7 @@ class AuthController extends Controller
 
     public function showRegister(): View|RedirectResponse
     {
-        if ($this->auth->currentUser() !== null) {
+        if ($this->authService->currentUser() !== null) {
             return redirect()->route('catalog.index');
         }
 
@@ -86,7 +86,7 @@ class AuthController extends Controller
         }
 
         RateLimiter::hit($throttleKey, 60);
-        $result = $this->auth->registerBuyer($request->validated());
+        $result = $this->authService->registerBuyer($request->validated());
 
         if (isset($result['error'])) {
             return back()
@@ -104,7 +104,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $this->auth->logout();
+        $this->authService->logout();
 
         return redirect()->route('home')->with('success', 'Anda telah keluar dari akun.');
     }

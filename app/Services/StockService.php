@@ -12,10 +12,7 @@ class StockService
 
     public function findShortages(array $products, array $cartItems): array
     {
-        $byId = [];
-        foreach ($products as $product) {
-            $byId[(int) $product['id']] = $product;
-        }
+        $byId = array_column($products, null, 'id');
 
         $shortages = [];
         foreach ($cartItems as $item) {
@@ -28,6 +25,7 @@ class StockService
                     'requested' => (int) $item['quantity'],
                     'available' => 0,
                 ];
+
                 continue;
             }
 

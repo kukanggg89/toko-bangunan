@@ -13,7 +13,7 @@
     $confirmClass = $danger ? 'bg-[#991B1B] hover:bg-[#7F1D1D]' : 'bg-ink hover:bg-[#27272A]';
 @endphp
 
-<div x-data="cancelModal" @keydown.escape.window="open && hide()">
+<div x-data="confirmDialog" @keydown.escape.window="open && hide()">
     <button type="button" @click="show()" class="{{ $triggerClass }}">
         {{ $label }}
     </button>

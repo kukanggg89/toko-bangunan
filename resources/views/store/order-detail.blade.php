@@ -1,29 +1,31 @@
+@use('App\Enums\OrderStatus')
+
 @php
     $jakarta = fn (?string $time) => $time ? \Carbon\Carbon::parse($time)->timezone('Asia/Jakarta') : null;
     $rupiah = fn ($amount) => 'Rp '.number_format((int) $amount, 0, ',', '.');
-    $status = $order['status'];
+    $status = OrderStatus::from($order['status']);
     $created = $jakarta($order['created_at']);
     $due = $jakarta($order['payment_due_at']);
 
-    $steps = ['menunggu_pembayaran', 'menunggu_konfirmasi', 'diproses', 'dikirim', 'selesai'];
+    $steps = [OrderStatus::AwaitingPayment, OrderStatus::AwaitingConfirmation, OrderStatus::Processing, OrderStatus::Shipped, OrderStatus::Completed];
     $stepIndex = array_search($status, $steps, true);
     $stepNumber = $stepIndex === false ? null : $stepIndex + 1;
 
     $headline = match ($status) {
-        'menunggu_pembayaran' => 'Selesaikan transfer agar pesanan diproses',
-        'menunggu_konfirmasi' => 'Bukti transfer sedang dicek toko',
-        'diproses' => 'Barang sedang disiapkan di gudang',
-        'dikirim' => 'Pesanan sedang diantar armada toko',
-        'selesai' => 'Pesanan sudah diterima',
+        OrderStatus::AwaitingPayment => 'Selesaikan transfer agar pesanan diproses',
+        OrderStatus::AwaitingConfirmation => 'Bukti transfer sedang dicek toko',
+        OrderStatus::Processing => 'Barang sedang disiapkan di gudang',
+        OrderStatus::Shipped => 'Pesanan sedang diantar armada toko',
+        OrderStatus::Completed => 'Pesanan sudah diterima',
         default => 'Pesanan dibatalkan',
     };
 
     $finishedAt = $jakarta($order['completed_at'] ?? ($shipment['delivered_at'] ?? null)) ?? $jakarta($order['updated_at']);
     $statusTile = match (true) {
-        $status === 'menunggu_pembayaran' => ['clock', 'Batas bayar', $due->format('d M, H:i').' WIB'],
-        $status === 'dikirim' && ! empty($shipment['estimated_arrival']) => ['truck', 'Estimasi tiba', \Carbon\Carbon::parse($shipment['estimated_arrival'])->format('d M Y')],
-        $status === 'selesai' => ['check', 'Diterima', $finishedAt->format('d M Y')],
-        $status === 'dibatalkan' => ['x', 'Dibatalkan', ($jakarta($order['cancelled_at']) ?? $jakarta($order['updated_at']))->format('d M Y')],
+        $status === OrderStatus::AwaitingPayment => ['clock', 'Batas bayar', $due->format('d M, H:i').' WIB'],
+        $status === OrderStatus::Shipped && ! empty($shipment['estimated_arrival']) => ['truck', 'Estimasi tiba', \Carbon\Carbon::parse($shipment['estimated_arrival'])->format('d M Y')],
+        $status === OrderStatus::Completed => ['check', 'Diterima', $finishedAt->format('d M Y')],
+        $status === OrderStatus::Cancelled => ['x', 'Dibatalkan', ($jakarta($order['cancelled_at']) ?? $jakarta($order['updated_at']))->format('d M Y')],
         default => ['package', 'Jumlah barang', count($items).' produk'],
     };
 @endphp
@@ -44,7 +46,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                @if ($status === 'menunggu_pembayaran')
+                @if ($status === OrderStatus::AwaitingPayment)
                     <a href="{{ route('orders.payment', $order['order_number']) }}" class="btn-press inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-white hover:bg-accent-hover">
                         Bayar & Unggah Bukti
                     </a>
@@ -57,7 +59,7 @@
                         :danger="true"
                         triggerClass="btn-press inline-flex min-h-11 items-center rounded-full border border-[#991B1B]/30 bg-canvas px-5 text-sm font-medium text-[#991B1B] hover:border-[#991B1B] hover:bg-[#FEE2E2]/50"
                     />
-                @elseif ($status === 'dikirim')
+                @elseif ($status === OrderStatus::Shipped)
                     <x-confirm-action
                         :action="route('account.orders.receive', $order['order_number'])"
                         label="Pesanan Diterima"
@@ -65,7 +67,7 @@
                         description="Pesanan ini akan ditandai selesai. Pastikan semua barang sudah Anda terima dan cek kondisinya."
                         confirmLabel="Ya, Sudah Diterima"
                     />
-                @elseif ($status === 'selesai')
+                @elseif ($status === OrderStatus::Completed)
                     <form action="{{ route('account.orders.reorder', $order['order_number']) }}" method="POST">
                         @csrf
                         <button type="submit" class="btn-press inline-flex min-h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-white hover:bg-[#27272A]">
@@ -78,7 +80,7 @@
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="col-span-2 rounded-3xl bg-surface p-5 sm:p-6">
-                <x-status-badge :status="$status" />
+                <x-status-badge :status="$status->value" />
                 <p class="mt-4 font-display text-lg sm:text-xl font-medium text-ink">{{ $headline }}</p>
 
                 <div class="mt-4 flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3 text-sm">
@@ -138,7 +140,7 @@
                                 @unless ($loop->last)
                                     <span class="absolute left-[4.5px] top-5 bottom-0.5 w-px bg-line" aria-hidden="true"></span>
                                 @endunless
-                                <p class="font-medium {{ $loop->first ? 'text-ink' : 'text-ink-muted' }}">{{ \App\Services\OrderStatusService::label($log['to_status']) }}</p>
+                                <p class="font-medium {{ $loop->first ? 'text-ink' : 'text-ink-muted' }}">{{ OrderStatus::from($log['to_status'])->label() }}</p>
                                 @if (! empty($log['note']))
                                     <p class="mt-0.5 text-ink-muted leading-relaxed">{{ $log['note'] }}</p>
                                 @endif
@@ -253,7 +255,7 @@
                                     @endif
                                     @if (! empty($payment['proof_path']))
                                         <a
-                                            href="{{ route('orders.payment.proof', ['nomor' => $order['order_number'], 'paymentId' => $payment['id']]) }}"
+                                            href="{{ route('orders.payment.proof', ['orderNumber' => $order['order_number'], 'paymentId' => $payment['id']]) }}"
                                             target="_blank"
                                             rel="noopener"
                                             class="inline-flex min-h-10 items-center font-medium text-accent hover:underline"

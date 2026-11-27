@@ -29,6 +29,11 @@ class AuthService
         return null;
     }
 
+    public function currentUserId(): int
+    {
+        return (int) ($this->currentUser()['id'] ?? 0);
+    }
+
     public function attemptLogin(string $identifier, string $password): ?array
     {
         $needle = mb_strtolower(trim($identifier));

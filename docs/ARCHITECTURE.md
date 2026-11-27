@@ -18,13 +18,25 @@ docs/
 
 app/
 ├── Data/
-│   └── DemoStore.php             # Penyimpanan JSON lokal, data dummy awal, reset demo
+│   ├── DemoStore.php             # Baca/tulis JSON lokal dengan file lock, reset demo
+│   └── DemoSeedData.php          # Data awal demo (akun, produk, pesanan contoh)
+├── Enums/
+│   ├── OrderStatus.php           # Status pesanan, label, dan transisi yang diizinkan
+│   └── PaymentStatus.php         # Status bukti transfer dan labelnya
 ├── Services/
+│   ├── AuthService.php           # Login, register, logout, user aktif
+│   ├── CatalogService.php        # Produk aktif, pencarian, varian, produk terkait, zona kirim
+│   ├── CartService.php           # Ringkasan, tambah, ubah jumlah, hapus item keranjang
+│   ├── CheckoutService.php       # Siapkan data checkout dan cek stok
+│   ├── OrderService.php          # Buat pesanan, batal, terima, pesan ulang, auto-expired
+│   ├── OrderQueryService.php     # Daftar dan detail pesanan untuk halaman akun
+│   ├── OrderStatusService.php    # Pindah status satu pintu & log status
 │   ├── StockService.php          # Mutasi stok, anti-minus, pencatatan stock_movements
-│   ├── OrderService.php          # Pembuatan pesanan, potong stok, pembatalan, auto-expired
-│   ├── OrderStatusService.php    # Validasi transisi status satu pintu & log status
-│   └── PaymentService.php        # Unggah bukti, konfirmasi, dan penolakan pembayaran
+│   └── PaymentService.php        # Unggah bukti transfer
 └── Http/
+    ├── Middleware/
+    │   ├── EnsureUserIsLoggedIn.php  # Arahkan tamu ke login
+    │   └── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request
     ├── Controllers/
     │   ├── Store/
     │   │   ├── HomeController.php
@@ -57,11 +69,14 @@ app/
 resources/
 ├── css/
 │   └── app.css                   # Token tema, cursor pointer base layer, focus-visible
+├── js/
+│   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
+│   ├── components/               # Komponen Alpine (header, select, kalkulator, varian, dialog)
+│   ├── features/                 # Perilaku halaman (keranjang, checkout, pembayaran, animasi, toast)
+│   └── lib/                      # Helper kecil (format rupiah, request JSON, kunci scroll)
 └── views/
-    ├── layouts/
-    │   ├── store.blade.php       # Layout publik & pembeli
-    │   └── owner.blade.php       # Layout dashboard owner
     ├── components/
+    │   ├── layouts/              # store, store-header, store-footer (owner menyusul)
     │   ├── icon.blade.php        # Inline SVG ikon gaya Phosphor Regular
     │   ├── product-card.blade.php
     │   ├── status-badge.blade.php
@@ -81,10 +96,11 @@ public/
 
 ## 3. Aturan Modularitas & Konvensi
 
-1. **Controller tipis:** Controller hanya menerima input tervalidasi (Form Request), memanggil Service/DemoStore, lalu mengembalikan view atau redirect dengan flash message.
+1. **Controller tipis:** Controller hanya menerima input tervalidasi (Form Request), memanggil Service, lalu mengembalikan view atau redirect dengan flash message. Controller tidak membaca `DemoStore` langsung.
 2. **Aturan bisnis terpusat di Services:**
    - Semua perubahan stok wajib lewat `StockService` (validasi tidak boleh minus, catat `stock_movements` append-only).
    - Semua perubahan status pesanan wajib lewat `OrderStatusService` (aturan perpindahan status sesuai `docs/PRD.md` bagian 9.3, catat `order_status_logs`).
-   - Cek pesanan kedaluwarsa (`payment_due_at`) dipanggil otomatis saat halaman terkait dibuka agar stok tidak tersangkut selama demo maupun tanpa cron.
+   - Cek pesanan kedaluwarsa (`payment_due_at`) berjalan lewat middleware `ExpireOverdueOrders` di setiap request toko agar stok tidak tersangkut tanpa cron.
+   - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas.
 3. **Kode bersih tanpa komentar:** Penamaan class, method, dan variabel harus jelas serta fungsi dibuat kecil dan fokus.
 4. **Pemetaan rute:** Mengikuti daftar halaman pada `docs/PRD.md` bagian 10 dalam Bahasa Indonesia (`/produk`, `/keranjang`, `/checkout`, `/akun/pesanan`, `/owner/*`).
