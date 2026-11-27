@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Store;
 
-use App\Data\DemoStore;
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\UploadPaymentRequest;
 use App\Services\AuthService;
+use App\Services\OrderQueryService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -17,149 +18,86 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class AccountOrderController extends Controller
 {
     public function __construct(
-        private DemoStore $store,
-        private AuthService $auth,
+        private AuthService $authService,
+        private OrderQueryService $orderQueryService,
         private OrderService $orderService,
         private PaymentService $paymentService,
     ) {}
 
     public function index(Request $request): View
     {
-        $this->orderService->expireOverdueOrders();
-        $user = $this->auth->currentUser();
-        $data = $this->store->read();
-
         $statusFilter = trim((string) $request->query('status', ''));
-        $productsById = [];
-        foreach ($data['products'] as $product) {
-            $productsById[(int) $product['id']] = $product;
-        }
-
-        $itemsByOrder = [];
-        foreach ($data['order_items'] as $item) {
-            $item['image'] = $productsById[(int) $item['product_id']]['image'] ?? null;
-            $itemsByOrder[(int) $item['order_id']][] = $item;
-        }
-
-        $orders = [];
-        foreach ($data['orders'] as $order) {
-            if ((int) $order['user_id'] !== (int) $user['id']) {
-                continue;
-            }
-            if ($statusFilter !== '' && $order['status'] !== $statusFilter) {
-                continue;
-            }
-            $order['items'] = $itemsByOrder[(int) $order['id']] ?? [];
-            $orders[] = $order;
-        }
-
-        usort($orders, fn (array $a, array $b): int => strcmp((string) $b['created_at'], (string) $a['created_at']));
 
         return view('store.orders', [
-            'orders' => $orders,
+            'orders' => $this->orderQueryService->listForUser($this->authService->currentUserId(), $statusFilter),
             'statusFilter' => $statusFilter,
         ]);
     }
 
-    public function show(string $nomor): View
+    public function show(string $orderNumber): View
     {
-        $this->orderService->expireOverdueOrders();
-        $bundle = $this->loadAuthorizedOrder($nomor);
-
-        return view('store.order-detail', $bundle);
+        return view('store.order-detail', $this->authorizedDetail($orderNumber));
     }
 
-    public function payment(string $nomor): View|RedirectResponse
+    public function payment(string $orderNumber): View|RedirectResponse
     {
-        $this->orderService->expireOverdueOrders();
-        $bundle = $this->loadAuthorizedOrder($nomor);
+        $detail = $this->authorizedDetail($orderNumber);
 
-        if ($bundle['order']['status'] !== 'menunggu_pembayaran') {
+        if ($detail['order']['status'] !== OrderStatus::AwaitingPayment->value) {
             return redirect()
-                ->route('account.orders.show', $nomor)
+                ->route('account.orders.show', $orderNumber)
                 ->with('info', 'Status pesanan saat ini bukan Menunggu Pembayaran.');
         }
 
-        return view('store.payment', $bundle);
+        return view('store.payment', $detail);
     }
 
-    public function uploadPayment(UploadPaymentRequest $request, string $nomor): RedirectResponse
+    public function uploadPayment(UploadPaymentRequest $request, string $orderNumber): RedirectResponse
     {
-        $user = $this->auth->currentUser();
         $result = $this->paymentService->uploadProof(
-            $nomor,
-            (int) $user['id'],
+            $orderNumber,
+            $this->authService->currentUserId(),
             (string) $request->validated('sender_name'),
             $request->file('proof'),
         );
 
-        if (isset($result['error'])) {
-            return redirect()->route('account.orders.show', $nomor)->with('error', $result['error']);
-        }
-
-        return redirect()
-            ->route('account.orders.show', $nomor)
-            ->with('success', 'Bukti transfer berhasil diunggah. Pesanan menunggu konfirmasi pemilik toko.');
+        return $this->backToOrder($orderNumber, $result, 'Bukti transfer berhasil diunggah. Pesanan menunggu konfirmasi pemilik toko.');
     }
 
-    public function viewProof(string $nomor, int $paymentId): BinaryFileResponse
+    public function viewProof(string $orderNumber, int $paymentId): BinaryFileResponse
     {
-        $bundle = $this->loadAuthorizedOrder($nomor);
+        $payment = collect($this->authorizedDetail($orderNumber)['payments'])->firstWhere('id', $paymentId);
+        $proofPath = $payment['proof_path'] ?? null;
 
-        $payment = null;
-        foreach ($bundle['payments'] as $candidate) {
-            if ((int) $candidate['id'] === $paymentId) {
-                $payment = $candidate;
-                break;
-            }
-        }
+        abort_if(empty($proofPath) || ! Storage::disk('local')->exists($proofPath), 404);
 
-        if ($payment === null || empty($payment['proof_path']) || ! Storage::disk('local')->exists($payment['proof_path'])) {
-            abort(404);
-        }
-
-        return response()->file(Storage::disk('local')->path($payment['proof_path']));
+        return response()->file(Storage::disk('local')->path($proofPath));
     }
 
-    public function cancel(string $nomor): RedirectResponse
+    public function cancel(string $orderNumber): RedirectResponse
     {
-        $user = $this->auth->currentUser();
-        $result = $this->orderService->cancelByBuyer($nomor, (int) $user['id']);
+        $result = $this->orderService->cancelByBuyer($orderNumber, $this->authService->currentUserId());
 
-        if (isset($result['error'])) {
-            return redirect()->route('account.orders.show', $nomor)->with('error', $result['error']);
-        }
-
-        return redirect()
-            ->route('account.orders.show', $nomor)
-            ->with('success', 'Pesanan dibatalkan dan stok produk sudah dikembalikan otomatis.');
+        return $this->backToOrder($orderNumber, $result, 'Pesanan dibatalkan dan stok produk sudah dikembalikan otomatis.');
     }
 
-    public function confirmReceived(string $nomor): RedirectResponse
+    public function confirmReceived(string $orderNumber): RedirectResponse
     {
-        $user = $this->auth->currentUser();
-        $result = $this->orderService->confirmReceivedByBuyer($nomor, (int) $user['id']);
+        $result = $this->orderService->confirmReceivedByBuyer($orderNumber, $this->authService->currentUserId());
 
-        if (isset($result['error'])) {
-            return redirect()->route('account.orders.show', $nomor)->with('error', $result['error']);
-        }
-
-        return redirect()
-            ->route('account.orders.show', $nomor)
-            ->with('success', 'Terima kasih. Pesanan ditandai selesai.');
+        return $this->backToOrder($orderNumber, $result, 'Terima kasih. Pesanan ditandai selesai.');
     }
 
-    public function reorder(string $nomor): RedirectResponse
+    public function reorder(string $orderNumber): RedirectResponse
     {
-        $user = $this->auth->currentUser();
-        $result = $this->orderService->reorderToCart($nomor, (int) $user['id']);
+        $result = $this->orderService->reorderToCart($orderNumber, $this->authService->currentUserId());
 
         if (isset($result['error'])) {
             return redirect()->route('account.orders.index')->with('error', $result['error']);
         }
 
         if ($result['added'] < 1) {
-            return redirect()->route('account.orders.show', $nomor)->with('error', 'Semua produk pada pesanan tersebut sedang habis atau nonaktif.');
+            return redirect()->route('account.orders.show', $orderNumber)->with('error', 'Semua produk pada pesanan tersebut sedang habis atau nonaktif.');
         }
 
         $message = "{$result['added']} produk dimasukkan kembali ke keranjang.";
@@ -170,70 +108,25 @@ class AccountOrderController extends Controller
         return redirect()->route('cart.index')->with('success', $message);
     }
 
-    private function loadAuthorizedOrder(string $nomor): array
+    private function authorizedDetail(string $orderNumber): array
     {
-        $user = $this->auth->currentUser();
-        $data = $this->store->read();
+        $detail = $this->orderQueryService->findDetail($orderNumber) ?? abort(404);
+        $user = $this->authService->currentUser();
 
-        $order = null;
-        foreach ($data['orders'] as $candidate) {
-            if ($candidate['order_number'] === $nomor) {
-                $order = $candidate;
-                break;
-            }
-        }
+        abort_unless(
+            $this->authService->isOwner($user) || (int) $detail['order']['user_id'] === (int) $user['id'],
+            403,
+        );
 
-        if ($order === null) {
-            abort(404);
-        }
+        return $detail;
+    }
 
-        $isOwner = ($user['role'] ?? null) === 'owner';
-        if (! $isOwner && (int) $order['user_id'] !== (int) $user['id']) {
-            abort(403);
-        }
+    private function backToOrder(string $orderNumber, array $result, string $successMessage): RedirectResponse
+    {
+        $redirect = redirect()->route('account.orders.show', $orderNumber);
 
-        $orderId = (int) $order['id'];
-        $items = array_values(array_filter(
-            $data['order_items'],
-            fn (array $item): bool => (int) $item['order_id'] === $orderId,
-        ));
-
-        $productsById = [];
-        foreach ($data['products'] as $product) {
-            $productsById[(int) $product['id']] = $product;
-        }
-        foreach ($items as &$item) {
-            $item['image'] = $productsById[(int) $item['product_id']]['image'] ?? null;
-            $item['slug'] = $productsById[(int) $item['product_id']]['slug'] ?? null;
-        }
-        unset($item);
-
-        $payments = array_values(array_filter(
-            $data['payments'],
-            fn (array $p): bool => (int) $p['order_id'] === $orderId,
-        ));
-        usort($payments, fn (array $a, array $b): int => strcmp((string) $b['created_at'], (string) $a['created_at']));
-
-        $shipment = null;
-        foreach ($data['shipments'] as $candidate) {
-            if ((int) $candidate['order_id'] === $orderId) {
-                $shipment = $candidate;
-                break;
-            }
-        }
-
-        $logs = array_values(array_filter(
-            $data['order_status_logs'],
-            fn (array $log): bool => (int) $log['order_id'] === $orderId,
-        ));
-        usort($logs, fn (array $a, array $b): int => strcmp((string) $b['created_at'], (string) $a['created_at']));
-
-        return [
-            'order' => $order,
-            'items' => $items,
-            'payments' => $payments,
-            'shipment' => $shipment,
-            'logs' => $logs,
-        ];
+        return isset($result['error'])
+            ? $redirect->with('error', $result['error'])
+            : $redirect->with('success', $successMessage);
     }
 }

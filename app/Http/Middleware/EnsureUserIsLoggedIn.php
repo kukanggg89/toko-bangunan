@@ -7,13 +7,13 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsureDemoBuyer
+class EnsureUserIsLoggedIn
 {
-    public function __construct(private AuthService $auth) {}
+    public function __construct(private AuthService $authService) {}
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->auth->currentUser() === null) {
+        if ($this->authService->currentUser() === null) {
             if ($request->isMethod('GET')) {
                 $request->session()->put('url.intended', $request->fullUrl());
             } elseif ($request->headers->get('referer')) {

@@ -1,12 +1,14 @@
+@use('App\Enums\OrderStatus')
+
 @php
     $tabs = [
         '' => 'Semua',
-        'menunggu_pembayaran' => 'Menunggu Bayar',
-        'menunggu_konfirmasi' => 'Konfirmasi',
-        'diproses' => 'Diproses',
-        'dikirim' => 'Dikirim',
-        'selesai' => 'Selesai',
-        'dibatalkan' => 'Dibatalkan',
+        OrderStatus::AwaitingPayment->value => 'Menunggu Bayar',
+        OrderStatus::AwaitingConfirmation->value => 'Konfirmasi',
+        OrderStatus::Processing->value => 'Diproses',
+        OrderStatus::Shipped->value => 'Dikirim',
+        OrderStatus::Completed->value => 'Selesai',
+        OrderStatus::Cancelled->value => 'Dibatalkan',
     ];
 @endphp
 
@@ -95,11 +97,11 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if ($order['status'] === 'menunggu_pembayaran')
+                                    @if ($order['status'] === OrderStatus::AwaitingPayment->value)
                                         <a href="{{ route('orders.payment', $order['order_number']) }}" class="btn-press inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-white hover:bg-accent-hover">
                                             Bayar
                                         </a>
-                                    @elseif ($order['status'] === 'dikirim')
+                                    @elseif ($order['status'] === OrderStatus::Shipped->value)
                                         <x-confirm-action
                                             :action="route('account.orders.receive', $order['order_number'])"
                                             label="Pesanan Diterima"
@@ -107,7 +109,7 @@
                                             description="Pesanan ini akan ditandai selesai. Pastikan semua barang sudah Anda terima dan cek kondisinya."
                                             confirmLabel="Ya, Sudah Diterima"
                                         />
-                                    @elseif ($order['status'] === 'selesai')
+                                    @elseif ($order['status'] === OrderStatus::Completed->value)
                                         <form action="{{ route('account.orders.reorder', $order['order_number']) }}" method="POST">
                                             @csrf
                                             <button type="submit" class="btn-press inline-flex min-h-11 items-center rounded-full border border-ink/25 bg-canvas px-5 text-sm font-medium text-ink hover:border-ink hover:bg-surface">

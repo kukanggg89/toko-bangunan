@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Data\DemoStore;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -17,27 +19,17 @@ class PaymentService
 
     public function uploadProof(string $orderNumber, int $userId, string $senderName, UploadedFile $file): array
     {
-        $this->orderService->expireOverdueOrders();
-
-        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
-        $filename = Str::random(32).'.'.$extension;
-        $storedPath = $file->storeAs('payment_proofs', $filename, 'local');
+        $storedPath = $this->storeProofFile($file);
+        $senderName = trim($senderName);
 
         return $this->store->transaction(function (array &$data) use ($orderNumber, $userId, $senderName, $storedPath): array {
-            $orderIndex = null;
-            foreach ($data['orders'] as $index => $order) {
-                if ($order['order_number'] === $orderNumber && (int) $order['user_id'] === $userId) {
-                    $orderIndex = $index;
-                    break;
-                }
-            }
-
+            $orderIndex = $this->orderService->findBuyerOrderIndex($data['orders'], $orderNumber, $userId);
             if ($orderIndex === null) {
                 return ['error' => 'Pesanan tidak ditemukan.'];
             }
 
             $order = $data['orders'][$orderIndex];
-            if ($order['status'] !== 'menunggu_pembayaran') {
+            if ($order['status'] !== OrderStatus::AwaitingPayment->value) {
                 return ['error' => 'Bukti transfer tidak dapat diunggah untuk status pesanan saat ini.'];
             }
 
@@ -52,8 +44,8 @@ class PaymentService
                 'amount' => (int) $order['total'],
                 'method' => 'transfer_manual',
                 'proof_path' => $storedPath,
-                'sender_name' => trim($senderName),
-                'status' => 'menunggu',
+                'sender_name' => $senderName,
+                'status' => PaymentStatus::Pending->value,
                 'owner_note' => null,
                 'verified_by' => null,
                 'verified_at' => null,
@@ -63,12 +55,19 @@ class PaymentService
             $this->statusService->transition(
                 $data,
                 $orderIndex,
-                'menunggu_konfirmasi',
+                OrderStatus::AwaitingConfirmation,
                 $userId,
-                'Pembeli mengunggah bukti transfer atas nama '.trim($senderName).'.',
+                'Pembeli mengunggah bukti transfer atas nama '.$senderName.'.',
             );
 
             return ['ok' => true];
         });
+    }
+
+    private function storeProofFile(UploadedFile $file): string
+    {
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
+
+        return $file->storeAs('payment_proofs', Str::random(32).'.'.$extension, 'local');
     }
 }
