@@ -1,11 +1,11 @@
 # PRD: Website Toko Bahan Bangunan
 
-Draft v1.4 · 28 November 2026 · Tugas kuliah website dinamis (Laravel), tim 4 orang.
+Draft v1.5 · 28 November 2026 · Tugas kuliah website dinamis (Laravel), tim 4 orang.
 Dokumen terkait: [DESIGN.md](DESIGN.md) (UI/UX, visual, aset) dan [ARCHITECTURE.md](ARCHITECTURE.md) (struktur folder, lapisan kode).
 
 ## 1. Ringkasan & Masalah
 
-Website e-commerce untuk **satu toko bahan bangunan perorangan di satu kota**. Owner mengelola katalog, stok, dan pesanan lewat dashboard; pembeli dapat mendaftar, memesan, membayar via transfer manual, dan menerima pengiriman dari armada toko.
+Website e-commerce untuk **satu toko bahan bangunan perorangan di satu kota**. Owner mengelola katalog, stok, dan pesanan lewat dashboard; pembeli dapat mendaftar, memesan, membayar via transfer manual, lalu menerima kiriman armada toko atau mengambil sendiri di toko.
 
 Masalah utama yang diselesaikan:
 - Belum ada kanal penjualan online; promosi masih konvensional.
@@ -28,8 +28,8 @@ Masalah utama yang diselesaikan:
 
 ## 4. Ruang Lingkup
 
-- **Termasuk:** Satu toko, satu kota, dua peran (`owner` dari seeder, `buyer` lewat register), dashboard owner, halaman Akun Saya ringan untuk pembeli (bukan dashboard), katalog, kalkulator material, stok, keranjang (bisa dibagikan ke tukang), checkout, simulasi transfer manual, dan pengiriman armada toko dengan ongkir per jarak dari titik peta.
-- **Tidak termasuk (versi ini):** Marketplace multi-toko, payment gateway nyata, API ekspedisi, hitung rute jalan, aplikasi mobile native, cakupan luar kota, harga grosir, voucher/promo, verifikasi email/2FA, refund otomatis, chat internal, dan notifikasi WA/email.
+- **Termasuk:** Satu toko, satu kota, dua peran (`owner` dari seeder, `buyer` lewat register), dashboard owner, halaman Akun Saya ringan untuk pembeli (bukan dashboard) dengan profil dan alamat tersimpan, katalog, kalkulator material, stok, keranjang (bisa dibagikan ke tukang), checkout, simulasi transfer manual, pengiriman armada toko dengan ongkir per jarak dari titik peta, dan ambil di toko.
+- **Tidak termasuk (versi ini):** Marketplace multi-toko, payment gateway nyata, API ekspedisi, hitung rute jalan, aplikasi mobile native, cakupan luar kota, harga grosir, voucher/promo, verifikasi email/2FA, refund otomatis, chat internal, login dengan nomor HP/OTP, dan notifikasi WA/email.
 
 ## 5. Aturan Bisnis Inti
 
@@ -57,7 +57,7 @@ Masalah utama yang diselesaikan:
 - Alamat ditandai dengan pin di peta (Leaflet + OpenStreetMap). Pembeli mengetik nama jalan, memilih saran dari dropdown (Photon), lalu menggeser pin ke titik rumah.
 - Ongkir dihitung server dari jarak garis lurus (haversine) antara titik toko dan pin alamat. Owner mengatur titik toko serta tarif per batas jarak (contoh: sampai 5 km gratis, sampai 10 km Rp20.000) beserta estimasi hari kirim. Tarif yang dipakai adalah batas jarak terkecil yang tidak kurang dari jarak alamat.
 - Alamat yang lebih jauh dari batas jarak terbesar tidak dapat checkout. Jarak garis lurus lebih pendek dari rute jalan, jadi owner menyesuaikan batas tarifnya.
-- Checkout tertutup selama owner belum mengisi titik toko dan minimal satu tarif.
+- Opsi kirim tertutup selama owner belum mengisi titik toko dan minimal satu tarif; ambil di toko tetap bisa dipilih, dan tombol Petunjuk Arah baru muncul setelah titik toko diisi.
 - Owner memperbarui status menjadi `shipped` beserta estimasi tiba. Pembeli menekan **Pesanan Diterima** untuk menyelesaikan; jika pembeli lupa, owner dapat menandai `completed`.
 
 ### 5.5 Status Pesanan & Transisi
@@ -66,44 +66,61 @@ Masalah utama yang diselesaikan:
 | --- | --- | --- | --- | --- |
 | `awaiting_payment` | Menunggu Pembayaran | Sistem (checkout) | Berkurang | Awal pesanan; pembeli bisa batal di status ini |
 | `awaiting_confirmation` | Menunggu Konfirmasi | Pembeli (unggah bukti) | Tetap | Jika bukti ditolak -> kembali ke `awaiting_payment` |
-| `processing` | Diproses | Owner (konfirmasi) | Tetap | Owner masih bisa batal sebelum dikirim (wajib alasan) |
-| `shipped` | Dikirim | Owner | Tetap | Tidak dapat mundur atau dibatalkan |
+| `processing` | Diproses | Owner (konfirmasi) | Tetap | Owner masih bisa batal (wajib alasan); lanjut ke `shipped` atau `ready_for_pickup` sesuai cara ambil |
+| `shipped` | Dikirim | Owner | Tetap | Khusus pesanan kirim; tidak dapat mundur atau dibatalkan |
+| `ready_for_pickup` | Siap Diambil | Owner | Tetap | Khusus ambil di toko; owner bisa batal beralasan jika barang tidak diambil |
 | `completed` | Selesai | Pembeli atau owner | Tetap | Final |
 | `cancelled` | Dibatalkan | Pembeli, owner, atau sistem | Kembali otomatis | Final; pelaku dan alasan tercatat |
 
-Setiap perubahan status dicatat di `order_status_logs`. Kode status di database memakai bahasa Inggris; tampilan memakai label UI.
+Setiap perubahan status dicatat di `order_status_logs`. Kode status di database memakai bahasa Inggris; tampilan memakai label UI. `OrderStatusService` menolak status yang tidak cocok dengan cara ambil pesanan (`shipped` untuk ambil di toko, `ready_for_pickup` untuk kirim).
 
 ### 5.6 Keranjang Bersama (Pembeli & Tukang)
 - Pembeli membuat tautan keranjang dari halaman keranjang lalu mengirimkannya ke tukang atau kontraktor. Satu pembeli punya satu tautan aktif yang berlaku 7 hari; membuat ulang mengganti tautan lama, dan pembeli bisa mematikannya kapan saja. Tautan ikut tidak berlaku jika akun pembeli dinonaktifkan.
 - Tukang membuka tautan tanpa login dan hanya bisa menambah barang atau mengubah jumlah, dengan validasi stok yang sama. Halaman tautan hanya menampilkan isi keranjang, tanpa nama, alamat, atau telepon pembeli.
 - Barang yang ditambah atau diubah lewat tautan ditandai "Dari tukang" di keranjang pembeli. Tanda hilang saat pembeli mengubah barang itu. Checkout tetap hanya oleh pembeli yang login.
 
+### 5.7 Ambil di Toko
+- Saat checkout pembeli memilih **Kirim** atau **Ambil di Toko**. Ambil di toko tidak memakai alamat, peta, maupun ongkir (ongkir 0), dan pembayaran tetap transfer di muka.
+- Pembeli mengisi nama dan nomor HP pengambil (terisi otomatis dari profil, bisa diganti jika yang mengambil tukang atau sopir). Halaman checkout dan detail pesanan menampilkan alamat toko, jam buka, dan tombol Petunjuk Arah.
+- Setelah pembayaran dikonfirmasi dan barang disiapkan, owner mengubah status ke `ready_for_pickup`. Saat barang diserahkan, owner mencocokkan nomor pesanan dan nama pengambil lalu menandai `completed`; pembeli juga bisa menekan **Pesanan Diterima**.
+- Batas waktu ambil tertulis di aturan pembatalan halaman kontak. Jika barang tidak diambil sampai batas itu, owner membatalkan pesanan dengan alasan dan stok kembali. Refund ditangani manual seperti bagian 5.3.
+
+### 5.8 Akun, Profil, & Alamat
+- Pembeli mengubah nama, email, telepon, dan password di profil. Mengubah email atau password wajib memasukkan password saat ini. Owner mengganti password sendiri di pengaturan toko.
+- Pembeli menyimpan maksimal 10 alamat dan memilih satu sebagai alamat utama yang terpilih otomatis saat checkout. Alamat pertama otomatis menjadi utama; jika alamat utama dihapus, alamat terbaru menjadi utama. Alamat baru yang diisi saat checkout ikut tersimpan; jika sudah 10, pembeli diminta menghapus salah satu di profil. Menghapus alamat tidak mengubah pesanan lama karena pesanan menyimpan salinan alamat.
+- Pembeli yang lupa password menghubungi toko. Owner mencocokkan nomor HP yang terdaftar, lalu menekan **Reset Password** di halaman pembeli. Sistem membuat password sementara acak yang tampil sekali untuk dikirim owner ke pembeli, mengakhiri sesi lama pembeli, dan menandai `must_change_password`.
+- Akun bertanda `must_change_password` diarahkan ke form ganti password (pembeli di `/akun/profil`, owner di `/owner/pengaturan`, hanya form itu yang tampil) dan tidak bisa membuka halaman lain selain logout sampai password diganti. Akun owner dari seeder juga diberi tanda ini.
+- Owner yang lupa password di-reset pengembang lewat SSH hosting (`php artisan tinker`), lalu diberi tanda `must_change_password`.
+- Owner bisa menonaktifkan akun pembeli (`is_active`); akun nonaktif tidak bisa login dan sesinya diakhiri. Pesanan yang sudah ada tetap diproses owner seperti biasa.
+
 ## 6. User Story & Prioritas Fitur
 
-### 6.1 Wajib MVP (10 Fitur)
+### 6.1 Wajib MVP (12 Fitur)
 
 | No | Fitur | Ringkasan kebutuhan | User story utama |
 | --- | --- | --- | --- |
-| 1 | Akun & login berperan | Register pembeli, login, logout; akun owner dari seeder; batasan akses per peran. | Pembeli daftar/login dengan email & password untuk memesan. |
+| 1 | Akun & login berperan | Register pembeli, login, logout dengan email; akun owner dari seeder; batasan akses per peran; owner reset password dan nonaktifkan akun pembeli. | Pembeli daftar/login dengan email & password untuk memesan. |
 | 2 | Katalog produk publik | Daftar produk, cari nama, filter kategori, detail (deskripsi, varian, satuan, harga, stok). | Pembeli menilai toko dan mencari bahan tanpa harus login dulu. |
 | 3 | Kelola produk & stok (owner) | CRUD produk, varian, dan kategori; nonaktifkan produk atau varian; barang masuk, koreksi stok beralasan, dan riwayat stok per varian. | Owner menjaga katalog dan stok akurat sesuai gudang. |
-| 4 | Keranjang & checkout | Validasi stok, pilih/isi alamat dengan pin peta, hitung ongkir per jarak, potong stok saat buat pesanan. | Pembeli melihat total termasuk ongkir sebelum membayar. |
-| 5 | Pembayaran transfer manual | Instruksi bayar (nominal, rekening, batas waktu), unggah bukti, konfirmasi/tolak owner. | Pembeli unggah bukti; owner verifikasi sebelum kirim. |
-| 6 | Pengiriman & status pesanan | Owner update `processing`/`shipped` + estimasi tiba; pembeli pantau, tandai diterima, lihat riwayat. | Transparansi status agar pembeli percaya dan pesan ulang. |
+| 4 | Keranjang & checkout | Validasi stok, pilih kirim (alamat dengan pin peta, ongkir per jarak) atau ambil di toko, potong stok saat buat pesanan. | Pembeli melihat total termasuk ongkir sebelum membayar. |
+| 5 | Pembayaran transfer manual | Instruksi bayar (nominal, rekening, batas waktu), unggah bukti, konfirmasi/tolak owner. | Pembeli unggah bukti; owner verifikasi sebelum barang dikirim atau diserahkan. |
+| 6 | Pengiriman & status pesanan | Owner update `processing`, lalu `shipped` + estimasi tiba atau `ready_for_pickup`; pembeli pantau, tandai diterima, lihat riwayat. | Transparansi status agar pembeli percaya dan pesan ulang. |
 | 7 | Pembatalan & balik stok | Pembeli batal sebelum bayar, sistem batal otomatis saat expired, owner batal beralasan, stok balik. | Stok tidak tersangkut di pesanan yang batal/mati. |
 | 8 | Dashboard owner | Ringkasan pesanan baru, tunggu konfirmasi, diproses, penjualan bulan ini, stok menipis dengan perkiraan hari sampai habis. | Owner langsung tahu pesanan mana yang perlu ditangani dan stok mana yang perlu diisi. |
 | 9 | Kalkulator material | Hitung jumlah bahan dari luas (m²) memakai daya cakup varian, tampilkan harga dan stok terkini, masukkan hasil ke keranjang. | Pembeli tahu berapa banyak bahan yang perlu dibeli tanpa menghitung sendiri. |
 | 10 | Keranjang bersama tukang | Tautan keranjang tanpa login untuk tukang, tukang menambah barang atau mengubah jumlah, pembeli meninjau lalu checkout. | Tukang memilih bahan, pemilik rumah tinggal membayar. |
+| 11 | Profil & alamat tersimpan | Ubah nama, email, telepon, dan password; simpan sampai 10 alamat dengan satu alamat utama. | Pembeli tidak mengetik ulang alamat proyek yang sering dipakai. |
+| 12 | Ambil di toko | Pilihan ambil sendiri tanpa ongkir, data pengambil, status Siap Diambil. | Pembeli yang punya kendaraan mengangkut bahan sendiri tanpa menunggu kiriman. |
 
 ### 6.2 Bagus Kalau Ada (Pasca-MVP)
-- Lupa password lewat email, opsi ambil di toko, ubah profil & multi-alamat tersimpan, laporan penjualan sederhana, notifikasi status dalam web.
+- Lupa password lewat email (butuh SMTP hosting).
 
 ## 7. Alur Pengguna Singkat
 
-- **Pembeli:** Beranda -> Katalog (cari/filter) -> Detail Produk atau Kalkulator Material -> Tambah ke Keranjang (redirect login jika tamu) -> Keranjang (cek stok, bisa dibagikan ke tukang) -> Checkout (alamat dengan pin peta + ongkir per jarak) -> Buat Pesanan (stok terpotong) -> Instruksi Bayar & Unggah Bukti -> Pantau di Pesanan Saya -> Tekan Pesanan Diterima -> Pesan ulang dari riwayat.
-- **Owner:** Login -> Dashboard -> Pengaturan Toko awal (rekening, batas bayar, titik toko, tarif per jarak) -> Kelola Kategori & Produk -> Cek Pesanan Baru & Bukti Transfer -> Konfirmasi/Tolak -> Ubah `shipped` + estimasi tiba -> Tandai `completed` (jika perlu) -> Pantau stok menipis -> Kelola barang masuk & koreksi stok.
+- **Pembeli:** Beranda -> Katalog (cari/filter) -> Detail Produk atau Kalkulator Material -> Tambah ke Keranjang (redirect login jika tamu) -> Keranjang (cek stok, bisa dibagikan ke tukang) -> Checkout (Kirim: alamat dengan pin peta + ongkir per jarak; Ambil di Toko: data pengambil, ongkir 0) -> Buat Pesanan (stok terpotong) -> Instruksi Bayar & Unggah Bukti -> Pantau di Pesanan Saya -> Terima kiriman atau datang ke toko saat Siap Diambil -> Tekan Pesanan Diterima -> Pesan ulang dari riwayat.
+- **Owner:** Login (ganti password awal) -> Dashboard -> Pengaturan Toko awal (rekening, batas bayar, titik toko, tarif per jarak) -> Kelola Kategori & Produk -> Cek Pesanan Baru & Bukti Transfer -> Konfirmasi/Tolak -> Ubah `shipped` + estimasi tiba, atau `ready_for_pickup` -> Tandai `completed` (saat serah terima di toko atau jika pembeli lupa) -> Pantau stok menipis -> Kelola barang masuk & koreksi stok -> Reset password pembeli jika diminta.
 
-## 8. Daftar Halaman & Rute (22 Halaman)
+## 8. Daftar Halaman & Rute (23 Halaman)
 
 Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 
@@ -111,7 +128,7 @@ Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 - `/` : Beranda (hero dengan angka toko, marquee merek, produk pilihan dengan filter kategori, kalkulator material dengan tombol Masukkan ke Keranjang, alasan memilih toko, banner penutup)
 - `/produk` : Katalog (grid produk, pencarian, filter kategori, paginasi)
 - `/produk/{slug}` : Detail Produk (foto, deskripsi, pilihan varian, satuan, harga, stok, jumlah, Tambah ke Keranjang)
-- `/kontak` : Kontak & Tentang Toko (alamat, peta toko dengan tombol Petunjuk Arah ke Google Maps, jam buka, kontak, tarif ongkir per jarak, aturan pembatalan)
+- `/kontak` : Kontak & Tentang Toko (alamat, peta toko dengan tombol Petunjuk Arah ke Google Maps, jam buka, kontak, tarif ongkir per jarak, aturan pembatalan dan batas waktu ambil)
 - `/privasi` : Kebijakan Privasi (data yang disimpan, tujuan, akses, penghapusan/anonimisasi akun)
 - `/register` : Pendaftaran pembeli (nama, email, telepon, password, konfirmasi)
 - `/login` : Login pembeli dan owner
@@ -119,21 +136,22 @@ Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 
 ### Pembeli (6)
 - `/keranjang` : Daftar item dengan tanda "Dari tukang", peringatan stok, total sementara, tombol Bagikan ke Tukang, tombol Checkout
-- `/checkout` : Alamat dengan pin peta, jarak & ongkir, catatan pesanan, ringkasan subtotal + ongkir + total, Buat Pesanan
+- `/checkout` : Pilihan Kirim atau Ambil di Toko, alamat tersimpan atau baru dengan pin peta, jarak & ongkir (kirim), nama & HP pengambil serta alamat toko (ambil), catatan pesanan, ringkasan subtotal + ongkir + total, Buat Pesanan
 - `/pesanan/{nomor}/bayar` : Instruksi bayar, rekening, hitung mundur batas bayar, unggah bukti
 - `/akun/pesanan` : Daftar pesanan dengan filter status
-- `/akun/pesanan/{nomor}` : Detail pesanan, jejak status, bukti bayar, estimasi tiba, tombol Batalkan / Pesanan Diterima
-- `/akun/profil` : Profil & alamat tersimpan *(bagus kalau ada)*
+- `/akun/pesanan/{nomor}` : Detail pesanan, jejak status, bukti bayar, estimasi tiba (kirim) atau alamat toko, jam buka, dan Petunjuk Arah (ambil), tombol Batalkan / Pesanan Diterima
+- `/akun/profil` : Ubah nama, email, telepon, dan password; kelola alamat tersimpan (tambah, ubah, hapus, jadikan utama)
 
-### Owner (8)
+### Owner (9)
 - `/owner` : Dashboard ringkasan pesanan, penjualan bulan ini, dan stok menipis dengan perkiraan hari sampai habis
 - `/owner/produk` : Daftar produk, pencarian, status aktif
 - `/owner/produk/buat` & `/owner/produk/{id}/ubah` : Form tambah/ubah produk beserta varian (merek, ukuran, satuan, harga, stok minimum, daya cakup kalkulator)
 - `/owner/kategori` : Kelola kategori (hapus hanya jika kosong)
 - `/owner/stok` : Form barang masuk dan penyesuaian stok (penyesuaian wajib alasan), riwayat stok per varian
-- `/owner/pesanan` : Daftar pesanan dengan filter status, tanggal, dan pencarian
-- `/owner/pesanan/{nomor}` : Detail pesanan, cek bukti bayar, konfirmasi/tolak, peta pin alamat dengan tombol Buka di Google Maps, update kirim, batal beralasan, log status
-- `/owner/pengaturan` : Identitas toko, titik toko di peta, rekening, batas bayar, kelola tarif ongkir per jarak
+- `/owner/pesanan` : Daftar pesanan dengan filter status, cara ambil, tanggal, dan pencarian
+- `/owner/pesanan/{nomor}` : Detail pesanan, cek bukti bayar, konfirmasi/tolak, peta pin alamat dengan tombol Buka di Google Maps (kirim) atau nama & HP pengambil (ambil), update kirim atau tandai siap diambil, tandai selesai, batal beralasan, log status
+- `/owner/pembeli` : Daftar pembeli (nama, email, telepon, status aktif), pencarian, reset password, nonaktifkan/aktifkan akun
+- `/owner/pengaturan` : Identitas toko, titik toko di peta, rekening, batas bayar, kelola tarif ongkir per jarak, ganti password owner
 
 ## 9. Rancangan Database Target (MariaDB, InnoDB, utf8mb4_unicode_ci)
 
@@ -142,7 +160,7 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 - Semua `id` dan FK bertipe `BIGINT UNSIGNED`.
 - Collation `utf8mb4_unicode_ci` membuat unique `users.email` tidak peka huruf besar-kecil, jadi `Rina@mail.com` dan `rina@mail.com` dianggap sama.
 - Semua tabel punya `created_at` dan `updated_at`, kecuali `order_status_logs` dan `stock_movements` (hanya `created_at`). Shared hosting tidak mengizinkan trigger, jadi sifat append-only keduanya dijaga aplikasi: model menolak `update` dan `delete` lewat event Eloquent, tidak ada rute untuk mengubah atau menghapus riwayat, dan query massal `update`/`delete` ke kedua tabel dilarang (event model tidak berjalan pada query massal).
-- Tabel bawaan Laravel (`password_reset_tokens`, `sessions`, `cache`, `jobs`, `failed_jobs`, `migrations`) dipakai sesuai standar dan tidak digambar.
+- Tabel bawaan Laravel (`password_reset_tokens`, `sessions`, `cache`, `jobs`, `failed_jobs`, `migrations`) mengikuti migrasi standar dan tidak digambar; `password_reset_tokens` baru terpakai saat lupa password lewat email (bagian 6.2).
 - FK dari data transaksi ke data master memakai `restrict`, jadi data master yang sudah dipakai pesanan tidak bisa terhapus.
 
 **Nilai turunan dihitung, tidak disimpan:**
@@ -152,19 +170,20 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 - Batas bawah tiap tarif jarak = `max_distance_km` tarif sebelumnya, jadi rentang tarif tidak bisa tumpang tindih atau bolong.
 - Perkiraan hari sampai stok habis (rumus di bagian 5.1).
 
-**Salinan (snapshot)** di `orders` (penerima, alamat, titik pin, jarak, ongkir, batas bayar) dan `order_items` (nama produk, label varian, satuan, harga) sengaja disimpan agar pesanan lama tetap menampilkan data saat transaksi, walau data master atau pengaturan toko berubah. Ini bukan redundansi.
+**Salinan (snapshot)** di `orders` (penerima atau pengambil, alamat, titik pin, jarak, ongkir, batas bayar) dan `order_items` (nama produk, label varian, satuan, harga) sengaja disimpan agar pesanan lama tetap menampilkan data saat transaksi, walau data master atau pengaturan toko berubah. Ini bukan redundansi.
 
 **Enum:**
 - `user_role`: `owner`, `buyer`
-- `order_status`: `awaiting_payment`, `awaiting_confirmation`, `processing`, `shipped`, `completed`, `cancelled`
+- `order_status`: `awaiting_payment`, `awaiting_confirmation`, `processing`, `shipped`, `ready_for_pickup`, `completed`, `cancelled`
+- `fulfillment_method`: `delivery`, `pickup`
 - `payment_status`: `pending`, `confirmed`, `rejected`
 - `stock_movement_type`: `stock_in`, `adjustment`, `order`, `cancellation`
 
-**Relasi utama:** `users` 1:N (`addresses`, `orders`) · `users` 1:1 `cart_shares` (opsional) · `categories` 1:N `products` · `products` 1:N (`product_images`, `product_variants`) · `brands` dan `units` 1:N `product_variants` · `product_variants` 1:N `stock_movements` · `orders` 1:N (`payments`, `order_status_logs`, `stock_movements`) · `orders` 1:1 `shipments` · `users` M:N `product_variants` lewat `cart_items` · `orders` M:N `product_variants` lewat `order_items` · `users` 1:N (`payments.verified_by`, `order_status_logs.changed_by`, `stock_movements.user_id`) sebagai pelaku. `shipping_rates` berdiri sendiri tanpa FK karena dicocokkan lewat jarak, bukan relasi.
+**Relasi utama:** `users` 1:N (`addresses`, `orders`) · `users` 1:1 `cart_shares` (opsional) · `categories` 1:N `products` · `products` 1:N (`product_images`, `product_variants`) · `brands` dan `units` 1:N `product_variants` · `product_variants` 1:N `stock_movements` · `orders` 1:N (`payments`, `order_status_logs`, `stock_movements`) · `orders` 1:1 `shipments` (hanya pesanan kirim) · `users` M:N `product_variants` lewat `cart_items` · `orders` M:N `product_variants` lewat `order_items` · `users` 1:N (`payments.verified_by`, `order_status_logs.changed_by`, `stock_movements.user_id`) sebagai pelaku. `shipping_rates` berdiri sendiri tanpa FK karena dicocokkan lewat jarak, bukan relasi.
 
 | Tabel | Kolom utama & constraint |
 | --- | --- |
-| `users` | `id`, `name(100)`, `email(150, unique)`, `phone(20)`, `password(255)`, `role user_role default 'buyer' idx`, `is_active bool default true`, `remember_token(100, null)` |
+| `users` | `id`, `name(100)`, `email(150, unique)`, `phone(20)`, `password(255)`, `role user_role default 'buyer' idx`, `is_active bool default true`, `must_change_password bool default false`, `remember_token(100, null)` |
 | `shipping_rates` | `id`, `max_distance_km decimal(5,2) unique`, `fee uint`, `estimated_days utinyint default 1` |
 | `addresses` | `id`, `user_id FK cascade idx`, `label(50)`, `recipient_name(100)`, `phone(20)`, `street text`, `latitude decimal(9,6)`, `longitude decimal(9,6)`, `postal_code(10, null)`, `notes(255, null)`, `is_default bool default false` · satu alamat utama per user lewat kolom generated `default_flag` + unique(`user_id`, `default_flag`) |
 | `categories` | `id`, `name(100, unique)`, `slug(120, unique)` |
@@ -175,7 +194,7 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | `product_variants` | `id`, `product_id FK restrict`, `brand_id FK restrict`, `unit_id FK restrict`, `size(50) default ''`, `price uint`, `min_stock uint default 0`, `coverage_sqm decimal(7,3) null`, `waste_percent utinyint default 0`, `is_active bool default true idx` · unique(`product_id`, `brand_id`, `size`) |
 | `cart_items` | `id`, `user_id FK cascade`, `product_variant_id FK cascade`, `quantity uint`, `edited_via_share bool default false` · unique(`user_id`, `product_variant_id`) |
 | `cart_shares` | `id`, `user_id FK cascade unique`, `token_hash char(64) unique` (SHA-256 dari token acak 40 karakter), `expires_at datetime` |
-| `orders` | `id`, `order_number(30, unique, ex: TB-20261120-0001)`, `user_id FK restrict idx`, salinan (`recipient_name(100)`, `recipient_phone(20)`, `shipping_address text`, `shipping_latitude decimal(9,6)`, `shipping_longitude decimal(9,6)`, `shipping_distance_km decimal(5,2)`, `shipping_fee uint`, `payment_due_at datetime idx`), `note(255, null)` |
+| `orders` | `id`, `order_number(30, unique, ex: TB-20261120-0001)`, `user_id FK restrict idx`, `fulfillment_method fulfillment_method default 'delivery'`, salinan (`recipient_name(100)`, `recipient_phone(20)`, `shipping_address text null`, `shipping_latitude decimal(9,6) null`, `shipping_longitude decimal(9,6) null`, `shipping_distance_km decimal(5,2) null`, `shipping_fee uint`, `payment_due_at datetime idx`), `note(255, null)` |
 | `order_items` | `id`, `order_id FK restrict`, `product_variant_id FK restrict`, salinan (`product_name(150)`, `variant_label(100, null)`, `unit(20)`, `price uint`), `quantity uint` · unique(`order_id`, `product_variant_id`) |
 | `payments` | `id`, `order_id FK restrict idx`, `proof_path(255, privat)`, `sender_name(100, null)`, `status payment_status default 'pending'`, `owner_note(255, null)`, `verified_by FK users null`, `verified_at datetime null` · satu pembayaran aktif per pesanan lewat kolom generated `active_flag` + unique(`order_id`, `active_flag`) |
 | `shipments` | `id`, `order_id FK restrict unique`, `driver_name(100, null)`, `vehicle_note(100, null)`, `estimated_arrival date null`, `notes(255, null)` |
@@ -183,31 +202,32 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | `stock_movements` | `id`, `product_variant_id FK restrict`, `order_id FK null`, `user_id FK null`, `type stock_movement_type`, `quantity int (positif masuk, negatif keluar)`, `note(255, null)`, `created_at` · idx(`product_variant_id`, `created_at`) · unique(`order_id`, `product_variant_id`, `type`) |
 | `store_settings` | `id`, `name(50, unique)`, `value text` (`store_name`, `store_phone`, `store_address`, `store_latitude`, `store_longitude`, `opening_hours`, `bank_name`, `bank_account_number`, `bank_account_holder`, `payment_deadline_hours`) |
 
-CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`, `cart_items.quantity`, `order_items.price`, `order_items.quantity`), `shipping_rates.max_distance_km > 0`, `shipping_rates.estimated_days >= 1`, `product_variants.coverage_sqm > 0` jika diisi, `product_variants.waste_percent <= 50`, koordinat dalam rentang valid (lintang -90 sampai 90, bujur -180 sampai 180), serta aturan status dan pelaku di `payments` dan `stock_movements`. Rinciannya ada di PDM. Batasan yang butuh data peran (misalnya `verified_by` harus owner) dijaga di aplikasi lewat middleware dan policy.
+CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`, `cart_items.quantity`, `order_items.price`, `order_items.quantity`), `shipping_rates.max_distance_km > 0`, `shipping_rates.estimated_days >= 1`, `product_variants.coverage_sqm > 0` jika diisi, `product_variants.waste_percent <= 50`, koordinat dalam rentang valid (lintang -90 sampai 90, bujur -180 sampai 180), alamat, pin, dan jarak `orders` wajib terisi untuk `delivery` dan kosong dengan ongkir 0 untuk `pickup`, serta aturan status dan pelaku di `payments` dan `stock_movements`. Rinciannya ada di PDM. Batasan yang melibatkan tabel lain dijaga di aplikasi lewat middleware, policy, dan service: `verified_by` harus owner, `shipments` hanya untuk pesanan `delivery`, dan status harus cocok dengan cara ambil (bagian 5.5).
 
 ## 10. Keamanan, Privasi, & Operasional
 
 - **Keamanan:** Hash password Laravel, CSRF, escape Blade (anti XSS), query berparameter (anti SQLi), `$fillable` ketat tanpa input `role`, middleware peran owner, policy kepemilikan pesanan (cegah IDOR lewat nomor pesanan).
 - **Tautan Keranjang Bersama:** Token acak 40 karakter, database hanya menyimpan hash SHA-256-nya. Akses tautan dibatasi rate limit, dan keranjang maksimal 50 jenis barang. Jika tautan bocor, orang lain hanya bisa menambah barang yang terlihat bertanda "Dari tukang"; mereka tidak bisa checkout atau melihat data pribadi.
+- **Reset Password oleh Owner:** Password sementara acak 12 karakter, disimpan sebagai hash seperti password biasa dan tidak dicatat di log. Owner tidak pernah bisa melihat password pembeli. Hanya akun `buyer` yang bisa di-reset dari halaman pembeli. Sesi disimpan di database (`SESSION_DRIVER=database`) agar sesi lama bisa diakhiri saat reset atau nonaktif.
 - **Unggahan & Privasi Bukti:** Foto produk di storage publik (`storage:link`); bukti transfer di storage privat yang hanya bisa diunduh lewat rute terotorisasi (pemilik pesanan atau owner). Validasi isi berkas JPG/PNG/WebP maks 2 MB, nama acak, tolak SVG/eksekusi.
 - **Sesi & Anti-Brute-Force:** Rate limiting login/register, pesan gagal generik, regenerasi sesi pasca-login, cookie `HttpOnly`, `Secure`, `SameSite`. Password owner awal dari `.env` lalu segera diganti. Production wajib `APP_DEBUG=false`, HTTPS aktif, `.env` di luar `public`.
-- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, serta bukti transfer dan nama pengirimnya. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun menganonimkan data pribadi sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
-- **Hosting (shared hosting cPanel):** Pastikan PHP >= 8.3 (untuk Laravel 13), MariaDB, SSH/Composer, document root ke `public`, cron `php artisan schedule:run` (interval 15 menit cukup karena ada pemeriksaan cadangan di setiap request), SMTP untuk email, serta backup DB rutin di lokasi privat.
+- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, nama dan HP pengambil, serta bukti transfer dan nama pengirimnya. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun menganonimkan data pribadi sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
+- **Hosting (shared hosting cPanel):** Pastikan PHP >= 8.3 (untuk Laravel 13), MariaDB, SSH/Composer, document root ke `public`, cron `php artisan schedule:run` (interval 15 menit cukup karena ada pemeriksaan cadangan di setiap request), serta backup DB rutin di lokasi privat. SMTP baru dibutuhkan untuk lupa password lewat email (bagian 6.2).
 
 ## 11. Rencana Tim (4 Orang) & Kriteria Penilaian
 
 - **Target konsul Senin:** Fitur wajib 1 sampai 4 berjalan + early deploy hosting.
-- **Pasca-Senin:** Fitur wajib 5 sampai 10 -> pengujian alur, keamanan, responsif -> fitur bagus kalau ada (bagian 6.2).
+- **Pasca-Senin:** Fitur wajib 5 sampai 12 -> pengujian alur, keamanan, responsif -> fitur bagus kalau ada (bagian 6.2).
 - **Pembagian peran:**
   1. **Fondasi & Keamanan:** Setup Laravel, migrasi/seeder, auth, middleware/policy, deploy hosting.
-  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, pengaturan toko, dashboard owner dengan perkiraan stok habis.
-  3. **Sisi Pembeli:** Katalog, pencarian, detail produk, kalkulator material, keranjang dan keranjang bersama, checkout, Akun Saya.
+  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, pengaturan toko, dashboard owner dengan perkiraan stok habis, halaman pembeli (reset password, nonaktifkan akun).
+  3. **Sisi Pembeli:** Katalog, pencarian, detail produk, kalkulator material, keranjang dan keranjang bersama, checkout kirim atau ambil di toko, Akun Saya (pesanan, profil, alamat).
   4. **Pesanan & Tampilan:** Service status/bayar/kirim/batal otomatis, konsistensi UI responsif.
 - **Pemetaan bobot nilai:** Hosting online (1), Keamanan data (0,4), Responsif (0,4), Keunikan fitur (0,4), Fungsionalitas & interaktivitas (0,3), Kerapian kode (0,25), Desain & tampilan (0,25).
 
 ## 12. Pertanyaan Terbuka Tim
 
 1. Apakah dosen menerima simulasi pembayaran dan pengiriman tanpa gateway/ekspedisi nyata? (Konfirmasi Senin).
-2. Siapa yang menyiapkan titik lokasi toko, tarif ongkir per jarak, dan daya cakup material awal dari owner?
-3. Paket hosting mana yang dipilih, dan apakah sudah dicek PHP >= 8.3, cron job, serta SMTP-nya?
+2. Siapa yang menyiapkan titik lokasi toko, jam buka, batas waktu ambil, tarif ongkir per jarak, dan daya cakup material awal dari owner?
+3. Paket hosting mana yang dipilih, dan apakah sudah dicek PHP >= 8.3, akses SSH, serta cron job-nya?
 4. Apakah toko punya nama, logo, atau warna identitas resmi untuk mengganti data demo?

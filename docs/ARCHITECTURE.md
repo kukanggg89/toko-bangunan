@@ -6,7 +6,7 @@
 
 Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat menyusul: Leaflet dengan tile CARTO Positron dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
 
-Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Login demo menerima email atau username; skema target hanya memakai email, jadi username dihapus saat migrasi. Ongkir demo masih per zona; target diganti tarif per jarak dari pin peta (`docs/PRD.md` bagian 5.4). Kalkulator demo masih memakai data tetap di `material-calculator.js`; target memakai daya cakup varian dari database (bagian 5.2). Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
+Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Login demo menerima email atau username; skema target hanya memakai email, jadi username dihapus saat migrasi. Ongkir demo masih per zona; target diganti tarif per jarak dari pin peta (`docs/PRD.md` bagian 5.4). Kalkulator demo masih memakai data tetap di `material-calculator.js`; target memakai daya cakup varian dari database (bagian 5.2). Ambil di toko, profil & alamat tersimpan, dan reset password oleh owner (bagian 5.7 dan 5.8) belum ada di demo. Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
 
 ## 2. Struktur Folder Modular
 
@@ -41,7 +41,8 @@ app/
 └── Http/
     ├── Middleware/
     │   ├── EnsureUserIsLoggedIn.php  # Arahkan tamu ke login
-    │   └── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request, agar stok tidak tersangkut walau tanpa cron
+    │   ├── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request, agar stok tidak tersangkut walau tanpa cron
+    │   └── (menyusul)                # EnsureUserIsOwner, EnsurePasswordChanged (tahan akun must_change_password di form ganti password)
     ├── Controllers/
     │   ├── Store/
     │   │   ├── HomeController.php
@@ -51,7 +52,7 @@ app/
     │   │   ├── AccountOrderController.php
     │   │   ├── AuthController.php
     │   │   └── PageController.php
-    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, Order, Setting
+    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, Order, Buyer, Setting
     └── Requests/
         ├── Store/
         │   ├── AddToCartRequest.php
@@ -60,7 +61,7 @@ app/
         │   ├── UploadPaymentRequest.php
         │   ├── LoginRequest.php
         │   └── RegisterRequest.php
-        └── Owner/                # Menyusul: produk, stok, status pesanan, pengaturan
+        └── Owner/                # Menyusul: produk, stok, status pesanan, reset password pembeli, pengaturan
 
 resources/
 ├── css/
@@ -81,7 +82,7 @@ resources/
     │   └── icon, product-card, status-badge, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
     ├── errors/                   # Halaman error 403 dan 404
-    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, pesanan, pengaturan
+    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, pesanan, pembeli, pengaturan
 
 routes/
 ├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)
