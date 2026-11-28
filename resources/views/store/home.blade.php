@@ -45,7 +45,7 @@
     <section class="min-h-[calc(100svh-4.5rem)] sm:min-h-[calc(100svh-5rem)] flex flex-col justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
         <div class="text-center max-w-4xl mx-auto">
             <h1 data-hero-title class="font-display text-[clamp(2.25rem,4.6vw,4rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink">
-                Bangunan Lebih Kokoh<br class="hidden sm:inline"> dengan Material Pilihan
+                Bangunan Lebih Ambruk<br class="hidden sm:inline"> dengan Material yang salah
             </h1>
         </div>
 
