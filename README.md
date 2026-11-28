@@ -24,7 +24,7 @@ git --version
 
 ## 2. Jalankan di lokal
 
-Cukup sekali di awal.
+Cukup sekali di awal. Ambil repo lewat `git clone`, jangan **Download ZIP** dari GitHub: folder hasil ZIP (namanya berakhiran `-main`) tidak bisa `git pull` atau push.
 
 ```bash
 git clone https://github.com/kukanggg89/toko-bangunan.git
@@ -34,6 +34,15 @@ php artisan serve
 ```
 
 `composer run setup` meng-install semua paket, membuat `.env`, dan build tampilan. Kalau ditanya mau membuat `database/database.sqlite`, jawab `yes`.
+
+Di VS Code, buka folder `toko-bangunan` lewat **File > Open Folder**, bukan folder induknya, supaya terminal langsung berada di folder repo.
+
+Sebelum commit pertama, kenalkan dirimu ke Git (cukup sekali per laptop). Pakai email akun GitHub, atau alamat noreply dari **GitHub > Settings > Emails** kalau tidak mau email asli terlihat.
+
+```bash
+git config --global user.name "Nama Kamu"
+git config --global user.email "email-github@contoh.com"
+```
 
 Buka http://127.0.0.1:8000, lalu masuk pakai akun demo:
 
@@ -52,35 +61,38 @@ Branch `main` dikunci: perubahan hanya bisa masuk lewat pull request (PR) yang s
 
 Jalankan semua perintah di folder hasil clone.
 
-1. Ambil `main` terbaru, lalu update paket dan tampilan.
+1. Ambil `main` terbaru, lalu samakan paket dan tampilan. Pakai `npm ci`, bukan `npm install`: `npm ci` memasang versi persis dari `package-lock.json` tanpa mengubah file itu.
 
    ```bash
-   git checkout main
+   git switch main
    git pull
    composer install
-   npm install
+   npm ci
    npm run build
    ```
 
-2. Buat branch baru. Awali dengan `fitur/` untuk hal baru atau `perbaikan/` untuk bug.
+2. Buat branch baru. Awali dengan `fitur/` untuk hal baru atau `perbaikan/` untuk bug, lalu sebut isinya dengan huruf kecil dan tanda hubung (`fitur/keranjang-bersama`, bukan `fitur/test`).
 
    ```bash
-   git checkout -b fitur/halaman-admin
+   git switch -c fitur/halaman-admin
    ```
 
-3. Ngoding. Setelah selesai, jalankan tes dan cek tampilannya di browser.
+3. Ngoding. Setelah selesai, rapikan kode PHP, jalankan tes, dan cek tampilannya di browser.
 
    ```bash
+   php vendor/bin/pint --dirty
    php artisan test
    ```
 
-4. Commit. Cek dulu `git status`, jangan sampai `.env` atau file pribadi ikut masuk. Pesan commit pakai Bahasa Indonesia dan diawali kata kerja.
+4. Commit. Cek dulu `git status`: yang muncul harus hanya file yang memang kamu ubah. File yang ikut berubah tanpa sengaja dikembalikan dulu dengan `git restore nama-file` (lihat bagian 4). Pesan commit pakai Bahasa Indonesia, huruf kecil, diawali kata kerja, tanpa titik.
 
    ```bash
    git status
    git add .
-   git commit -m "Tambah halaman daftar pesanan admin"
+   git commit -m "tambah halaman daftar pesanan admin"
    ```
+
+   `package-lock.json` dan `composer.lock` hanya boleh ikut commit kalau kamu memang menambah atau meng-update library.
 
 5. Push branch.
 
@@ -95,20 +107,113 @@ Jalankan semua perintah di folder hasil clone.
 8. Setelah PR di-merge, hapus branch lokalnya dan mulai lagi dari langkah 1 untuk tugas berikutnya.
 
    ```bash
-   git checkout main
+   git switch main
    git pull
    git branch -d fitur/halaman-admin
    ```
 
-### Kalau PR bentrok dengan `main`
+## 4. Masalah umum
+
+### `fatal: not a git repository`
+
+Terminal tidak berada di folder repo. Penyebabnya salah satu dari dua:
+
+- Folder hasil **Download ZIP** (namanya berakhiran `-main`). Clone ulang seperti bagian 2, salin perubahanmu ke folder hasil clone, lalu hapus folder ZIP.
+- Repo ada di dalam subfolder. Cek dengan `dir` (PowerShell) atau `ls`, lalu masuk ke foldernya.
+
+  ```bash
+  cd toko-bangunan
+  ```
+
+### `Author identity unknown` saat commit
+
+Git belum tahu nama dan emailmu. Jalankan dua perintah `git config` di bagian 2, lalu ulangi commit.
+
+### `package-lock.json` muncul di `git status`
+
+Biasanya karena `npm install` dijalankan dengan versi npm yang berbeda. Kalau kamu tidak menambah library, kembalikan lalu pasang ulang:
+
+```bash
+git restore package-lock.json
+npm ci
+```
+
+Kalau sudah terlanjur ikut commit di branch-mu, kembalikan ke versi `main` lalu push:
+
+```bash
+git fetch
+git restore --source=origin/main package-lock.json
+git commit -am "kembalikan package-lock.json ke versi main"
+git push
+```
+
+### Ada file lain yang berubah tanpa sengaja
+
+Lihat isi perubahannya, lalu kembalikan kalau memang tidak disengaja.
+
+```bash
+git diff nama-file
+git restore nama-file
+```
+
+### Terlanjur ngoding atau commit di `main`
+
+`git push` ke `main` akan ditolak karena `main` dikunci. Pindahkan pekerjaanmu ke branch baru (perubahan dan commit ikut pindah), lalu push seperti biasa:
+
+```bash
+git switch -c fitur/nama-fitur
+git push -u origin fitur/nama-fitur
+```
+
+Setelah push berhasil, samakan `main` lokal dengan GitHub. Hati-hati: `reset --hard` membuang perubahan di `main` lokal yang belum di-commit.
+
+```bash
+git switch main
+git reset --hard origin/main
+```
+
+### Tidak bisa pindah branch atau `git pull` ditolak
+
+Ada perubahan yang belum di-commit. Commit dulu, atau simpan sementara lalu kembalikan setelahnya:
+
+```bash
+git stash
+git pull
+git stash pop
+```
+
+### Branch teman belum muncul di laptopmu
+
+Ambil daftar branch terbaru dari GitHub, lalu pindah ke branch itu.
+
+```bash
+git fetch
+git switch fitur/nama-branch
+```
+
+`git branch -a` menampilkan semua branch. Tanda `*` adalah branch yang sedang aktif, `remotes/origin/...` adalah salinan dari GitHub, dan `remotes/origin/HEAD` hanya penunjuk branch utama, bukan branch sungguhan.
+
+### Branch muncul lagi padahal sudah dihapus
+
+`git branch -d` hanya menghapus branch di laptop. Selama branch itu masih ada di GitHub, `git switch` akan membuatnya lagi. Hapus di keduanya:
+
+```bash
+git switch main
+git branch -d fitur/nama-branch
+git push origin --delete fitur/nama-branch
+```
+
+`-d` menolak menghapus branch yang isinya belum aman di tempat lain. `-D` menghapus paksa, jadi pakai hanya untuk branch yang memang mau dibuang.
+
+### PR bentrok dengan `main`
 
 Gabungkan `main` terbaru ke branch kamu.
 
 ```bash
-git checkout main
+git switch main
 git pull
-git checkout fitur/halaman-admin
+git switch fitur/halaman-admin
 git merge main
 ```
 
-Kalau muncul conflict, buka file yang ditandai, pilih bagian yang benar, lalu `git add .`, `git commit`, dan `git push`.
+Kalau muncul conflict, buka file yang ditandai, pilih bagian yang benar, lalu `git add` file itu, `git commit`, dan `git push`.
