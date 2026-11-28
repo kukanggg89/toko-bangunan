@@ -4,9 +4,9 @@
 
 ## 1. Ringkasan Arsitektur
 
-Aplikasi memakai **Laravel + Blade + Tailwind CSS** dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
+Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat menyusul: Leaflet dengan tile CARTO Positron dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
 
-Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Login demo menerima email atau username; skema target hanya memakai email, jadi username dihapus saat migrasi. Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
+Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) berjalan nyata memakai Laravel session dengan akun uji bawaan `user`/`user` (pembeli) dan `admin`/`admin` (owner). Login demo menerima email atau username; skema target hanya memakai email, jadi username dihapus saat migrasi. Ongkir demo masih per zona; target diganti tarif per jarak dari pin peta (`docs/PRD.md` bagian 5.4). Kalkulator demo masih memakai data tetap di `material-calculator.js`; target memakai daya cakup varian dari database (bagian 5.2). Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
 
 ## 2. Struktur Folder Modular
 
@@ -15,8 +15,8 @@ docs/
 ├── PRD.md                        # Kebutuhan produk, aturan bisnis, alur, skema DB target
 ├── DESIGN.md                     # Arah visual, palet, tipografi, ikon, komponen, aset foto
 ├── ARCHITECTURE.md               # Dokumen ini
-├── ERD.drawio                    # ERD notasi Chen (15 entitas, 18 relasi)
-└── PDM.drawio                    # PDM 17 tabel: tipe, FK, index, CHECK, trigger
+├── ERD.drawio                    # ERD notasi Chen (16 entitas, 18 relasi)
+└── PDM.drawio                    # PDM 18 tabel: tipe, FK, index, CHECK
 
 app/
 ├── Data/
@@ -97,6 +97,7 @@ public/
 1. **Controller tipis:** Controller hanya menerima input tervalidasi (Form Request), memanggil Service, lalu mengembalikan view atau redirect dengan flash message. Controller tidak membaca `DemoStore` langsung.
 2. **Aturan bisnis terpusat di Services:**
    - Semua perubahan stok wajib lewat `StockService`.
+   - `stock_movements` dan `order_status_logs` append-only, dengan cara menjaganya di `docs/PRD.md` bagian 9.
    - Semua perubahan status pesanan wajib lewat `OrderStatusService`, mengikuti transisi di `docs/PRD.md` bagian 5.5.
    - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas. Nilainya masih bahasa Indonesia (`menunggu_pembayaran`) dan diganti ke kode bahasa Inggris di `docs/PRD.md` bagian 9 saat migrasi ke MariaDB.
 3. **Kode bersih tanpa komentar:** Penamaan class, method, dan variabel harus jelas serta fungsi dibuat kecil dan fokus.
