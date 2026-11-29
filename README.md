@@ -57,7 +57,7 @@ Untuk mengembalikan data ke kondisi awal, hapus `storage/app/demo_data.json` lal
 
 ## 3. Alur ngoding
 
-Branch `main` dikunci: perubahan hanya bisa masuk lewat pull request (PR) yang sudah di-approve. Setiap merge ke `main` langsung ter-deploy ke Render.
+Branch `main` dikunci: perubahan hanya bisa masuk lewat pull request (PR) yang sudah di-approve.
 
 Jalankan semua perintah di folder hasil clone.
 
