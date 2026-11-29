@@ -1,6 +1,6 @@
 # PRD: Website Toko Bahan Bangunan
 
-Draft v1.5 · 28 November 2026 · Tugas kuliah website dinamis (Laravel), tim 4 orang.
+Draft v1.6 · 29 November 2026 · Tugas kuliah website dinamis (Laravel), tim 4 orang.
 Dokumen terkait: [DESIGN.md](DESIGN.md) (UI/UX, visual, aset) dan [ARCHITECTURE.md](ARCHITECTURE.md) (struktur folder, lapisan kode).
 
 ## 1. Ringkasan & Masalah
@@ -34,7 +34,7 @@ Masalah utama yang diselesaikan:
 ## 5. Aturan Bisnis Inti
 
 ### 5.1 Stok & Anti-Konflik
-- Batas bayar bawaan **24 jam** (dapat diubah owner di pengaturan toko). Pembatalan otomatis dijalankan Laravel scheduler (cron), dengan pemeriksaan cadangan di setiap request.
+- Batas bayar bawaan **24 jam** (dapat diubah owner di pengaturan toko). Pesanan `awaiting_payment` yang lewat batas bayar dibatalkan otomatis oleh Laravel scheduler (cron), dengan pemeriksaan cadangan di setiap request; pesanan yang buktinya sedang menunggu konfirmasi tidak ikut dibatalkan.
 - Pengurangan dan pengembalian stok wajib dalam satu transaksi database dengan `lockForUpdate` pada baris varian agar tidak oversell. Tombol Buat Pesanan dinonaktifkan setelah diklik dan server menolak kiriman ganda.
 - Stok divalidasi ulang saat checkout; jika tidak cukup, pesanan tidak dibuat dan sistem menampilkan produk serta sisa stoknya.
 - Setiap perubahan stok dicatat append-only (tidak dapat diubah/dihapus) di `stock_movements`. Koreksi manual owner wajib menyertakan alasan dan tidak boleh membuat stok minus.
@@ -45,7 +45,7 @@ Masalah utama yang diselesaikan:
 - Satu produk punya satu atau lebih varian. Varian dibedakan oleh merek dan nama varian (ukuran, tipe, atau warna, contoh `50 kg`, `Kaca Bulat`, `Putih`), dan masing-masing punya satuan (contoh `sak`, `batang`, `kaleng`, `botol`, `buah`, `colt`), harga, serta stok sendiri. Barang yang jenisnya berbeda (contoh hollow dan kanal C) menjadi produk sendiri, bukan varian. Barang tanpa merek memakai merek "Tanpa Merek" yang tidak ditampilkan ke pembeli. Halaman produk menampilkan pilihan Merek hanya jika ada lebih dari satu merek, dan pilihan Varian hanya jika ada lebih dari satu varian.
 - Harga selalu per satu satuan (contoh: `Rp 65.000 / sak`) dalam bilangan bulat rupiah. Jumlah pesanan selalu bilangan bulat.
 - Produk dan varian tidak dihapus, cukup dinonaktifkan (`is_active`). Riwayat pesanan tetap utuh karena memakai salinan data saat checkout (lihat bagian 9).
-- Kalkulator material memakai data per varian yang diisi owner: `calculator_basis` (cara hitung: luas m², panjang m, atau volume m³), `capacity_per_unit` (isi per satuan, contoh m² per kaleng untuk 2 lapis cat, m per batang, m³ per colt), dan `waste_percent` (cadangan potong atau tercecer). Jumlah = pembulatan ke atas dari kebutuhan × (1 + cadangan) ÷ isi per satuan. Hanya varian aktif yang punya cara hitung yang muncul; jika belum ada, kalkulator disembunyikan. Hasil ditandai sebagai perkiraan. Harga dan stok diambil dari katalog, dan hasilnya bisa langsung dimasukkan ke keranjang.
+- Kalkulator material memakai data per varian yang diisi owner: `calculator_basis` (cara hitung: luas m², panjang m, atau volume m³), `capacity_per_unit` (isi per satuan, contoh m² per kaleng untuk 2 lapis cat, m per batang, m³ per colt), dan `waste_percent` (cadangan potong atau tercecer). Jumlah = pembulatan ke atas dari kebutuhan × (1 + cadangan) ÷ isi per satuan. Hanya varian aktif dari produk aktif yang punya cara hitung yang muncul; jika belum ada, kalkulator disembunyikan. Hasil ditandai sebagai perkiraan. Harga dan stok diambil dari katalog, dan hasilnya bisa langsung dimasukkan ke keranjang.
 
 ### 5.3 Pembayaran (Simulasi Transfer Manual)
 - Metode tunggal: transfer ke rekening toko (diatur owner di pengaturan toko).
@@ -93,6 +93,7 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 - Akun bertanda `must_change_password` diarahkan ke form ganti password (pembeli di `/akun/profil`, owner di `/owner/pengaturan`, hanya form itu yang tampil) dan tidak bisa membuka halaman lain selain logout sampai password diganti.
 - Owner yang lupa password di-reset pengembang lewat SSH hosting (`php artisan tinker`), lalu diberi tanda `must_change_password`.
 - Owner bisa menonaktifkan akun pembeli (`is_active`); akun nonaktif tidak bisa login dan sesinya diakhiri. Pesanan yang sudah ada tetap diproses owner seperti biasa.
+- Pembeli yang ingin menghapus akun menghubungi toko. Owner menekan **Hapus Akun** di halaman pembeli lalu mengonfirmasi; tombol hanya aktif jika pembeli tidak punya pesanan yang masih berjalan (selain `completed` dan `cancelled`). Sistem menganonimkan nama, email, dan telepon, menghapus alamat tersimpan, keranjang, dan tautan keranjang bersama, mengakhiri sesinya, lalu mengisi `deleted_at`. Pesanan lama tetap tersimpan untuk pembukuan, dan email tersebut bisa dipakai mendaftar lagi.
 
 ## 6. User Story & Prioritas Fitur
 
@@ -100,7 +101,7 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 
 | No | Fitur | Ringkasan kebutuhan | User story utama |
 | --- | --- | --- | --- |
-| 1 | Akun & login berperan | Register pembeli, login, logout dengan email; akun owner dari seeder; batasan akses per peran; owner reset password dan nonaktifkan akun pembeli. | Pembeli daftar/login dengan email & password untuk memesan. |
+| 1 | Akun & login berperan | Register pembeli, login, logout dengan email; akun owner dari seeder; batasan akses per peran; owner reset password, nonaktifkan, dan hapus akun pembeli. | Pembeli daftar/login dengan email & password untuk memesan. |
 | 2 | Katalog produk publik | Daftar produk, cari nama, filter kategori, detail (deskripsi, varian, satuan, harga, stok). | Pembeli menilai toko dan mencari bahan tanpa harus login dulu. |
 | 3 | Kelola produk & stok (owner) | CRUD produk, varian, dan kategori; nonaktifkan produk atau varian; barang masuk, koreksi stok beralasan, dan riwayat stok per varian. | Owner menjaga katalog dan stok akurat sesuai gudang. |
 | 4 | Keranjang & checkout | Validasi stok, pilih kirim (alamat dengan pin peta, ongkir per jarak) atau ambil di toko, potong stok saat buat pesanan. | Pembeli melihat total termasuk ongkir sebelum membayar. |
@@ -150,8 +151,8 @@ Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 - `/owner/kategori` : Kelola kategori (hapus hanya jika kosong)
 - `/owner/stok` : Form barang masuk dan penyesuaian stok (penyesuaian wajib alasan), riwayat stok per varian
 - `/owner/pesanan` : Daftar pesanan dengan filter status, cara ambil, tanggal, dan pencarian
-- `/owner/pesanan/{nomor}` : Detail pesanan, cek bukti bayar, konfirmasi/tolak, peta pin alamat dengan tombol Buka di Google Maps (kirim) atau nama & HP pengambil, tanggal ambil, dan tanda lewat tanggal (ambil), update kirim atau tandai siap diambil, tandai selesai, batal beralasan, log status
-- `/owner/pembeli` : Daftar pembeli (nama, email, telepon, status aktif), pencarian, reset password, nonaktifkan/aktifkan akun
+- `/owner/pesanan/{nomor}` : Detail pesanan, cek bukti bayar, konfirmasi/tolak, peta pin alamat dengan tombol Buka di Google Maps (kirim) atau nama & HP pengambil, tanggal ambil yang bisa diubah, dan tanda lewat tanggal (ambil), update kirim atau tandai siap diambil, tandai selesai, batal beralasan, log status
+- `/owner/pembeli` : Daftar pembeli (nama, email, telepon, status aktif), pencarian, reset password, nonaktifkan/aktifkan akun, hapus akun
 - `/owner/pengaturan` : Identitas toko, titik toko di peta, rekening, batas bayar, hari tutup, kelola tarif ongkir per jarak, ganti password owner
 
 ## 9. Rancangan Database Target (MariaDB, InnoDB, utf8mb4_unicode_ci)
@@ -161,7 +162,7 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 - Semua `id` dan FK bertipe `BIGINT UNSIGNED`.
 - Collation `utf8mb4_unicode_ci` membuat unique `users.email` tidak peka huruf besar-kecil, jadi `Rina@mail.com` dan `rina@mail.com` dianggap sama.
 - Semua tabel punya `created_at` dan `updated_at`, kecuali `order_status_logs` dan `stock_movements` (hanya `created_at`). Shared hosting tidak mengizinkan trigger, jadi sifat append-only keduanya dijaga aplikasi: model menolak `update` dan `delete` lewat event Eloquent, tidak ada rute untuk mengubah atau menghapus riwayat, dan query massal `update`/`delete` ke kedua tabel dilarang (event model tidak berjalan pada query massal).
-- Tabel bawaan Laravel (`password_reset_tokens`, `sessions`, `cache`, `jobs`, `failed_jobs`, `migrations`) mengikuti migrasi standar dan tidak digambar; `password_reset_tokens` baru terpakai saat lupa password lewat email (bagian 6.2).
+- Tabel bawaan Laravel (`password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`) mengikuti migrasi standar dan tidak digambar; `password_reset_tokens` baru terpakai saat lupa password lewat email (bagian 6.2).
 - FK dari data transaksi ke data master memakai `restrict`, jadi data master yang sudah dipakai pesanan tidak bisa terhapus.
 
 **Nilai turunan dihitung, tidak disimpan:**
@@ -185,7 +186,7 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 
 | Tabel | Kolom utama & constraint |
 | --- | --- |
-| `users` | `id`, `name(100)`, `email(150, unique)`, `phone(20)`, `password(255)`, `role user_role default 'buyer' idx`, `is_active bool default true`, `must_change_password bool default false`, `remember_token(100, null)` |
+| `users` | `id`, `name(100)`, `email(150, unique)`, `phone(20)`, `password(255)`, `role user_role default 'buyer' idx`, `is_active bool default true`, `must_change_password bool default false`, `remember_token(100, null)`, `deleted_at timestamp null` (akun dihapus dan dianonimkan) |
 | `shipping_rates` | `id`, `max_distance_km decimal(5,2) unique`, `fee uint`, `estimated_days utinyint default 1` |
 | `addresses` | `id`, `user_id FK cascade`, `label(50)`, `recipient_name(100)`, `recipient_phone(20)`, `street text`, `latitude decimal(9,6)`, `longitude decimal(9,6)`, `postal_code(10, null)`, `note(255, null)`, `is_default bool default false` · satu alamat utama per user lewat kolom generated `default_flag` + unique(`user_id`, `default_flag`) |
 | `categories` | `id`, `name(100, unique)`, `slug(120, unique)` |
@@ -197,12 +198,12 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | `cart_items` | `id`, `user_id FK cascade`, `product_variant_id FK cascade`, `quantity uint`, `edited_via_share bool default false` · unique(`user_id`, `product_variant_id`) |
 | `cart_shares` | `id`, `user_id FK cascade unique`, `token_hash char(64) unique` (SHA-256 dari token acak 40 karakter), `expires_at datetime` |
 | `orders` | `id`, `order_number(30, unique, ex: TB-20261120-0001)`, `user_id FK restrict idx`, `fulfillment_method fulfillment_method default 'delivery'`, salinan (`recipient_name(100)`, `recipient_phone(20)`, `shipping_address text null`, `shipping_latitude decimal(9,6) null`, `shipping_longitude decimal(9,6) null`, `shipping_distance_km decimal(5,2) null`, `shipping_fee uint`, `payment_due_at datetime idx`), `pickup_date date null`, `note(255, null)` |
-| `order_items` | `id`, `order_id FK restrict`, `product_variant_id FK restrict`, salinan (`product_name(150)`, `variant_label(100, null)`, `unit_name(20)`, `price uint`), `quantity uint` · unique(`order_id`, `product_variant_id`) |
+| `order_items` | `id`, `order_id FK restrict`, `product_variant_id FK restrict`, salinan (`product_name(150)`, `variant_label(160, null)` (merek / nama varian), `unit_name(20)`, `price uint`), `quantity uint` · unique(`order_id`, `product_variant_id`) |
 | `payments` | `id`, `order_id FK restrict`, `proof_path(255, privat)`, `sender_name(100, null)`, `status payment_status default 'pending'`, `owner_note(255, null)`, `verified_by FK users null`, `verified_at datetime null` · satu pembayaran aktif per pesanan lewat kolom generated `active_flag` + unique(`order_id`, `active_flag`) |
 | `shipments` | `id`, `order_id FK restrict unique`, `driver_name(100, null)`, `vehicle_note(100, null)`, `estimated_arrival date null`, `note(255, null)` |
 | `order_status_logs` | `id`, `order_id FK restrict idx`, `status order_status`, `changed_by FK users null (null = sistem)`, `note(255, null)`, `created_at` |
 | `stock_movements` | `id`, `product_variant_id FK restrict`, `order_id FK null`, `created_by FK users null`, `type stock_movement_type`, `quantity int (positif masuk, negatif keluar)`, `note(255, null)`, `created_at` · idx(`product_variant_id`, `created_at`) · unique(`order_id`, `product_variant_id`, `type`) |
-| `store_settings` | `id`, `name(50, unique)`, `value text` (`store_name`, `store_phone`, `store_address`, `store_latitude`, `store_longitude`, `opening_hours`, `closed_days` (contoh `0` = Minggu), `bank_name`, `bank_account_number`, `bank_account_holder`, `payment_deadline_hours`) |
+| `store_settings` | `id`, `name(50, unique)`, `value text` (`store_name`, `store_phone`, `store_address`, `store_latitude`, `store_longitude`, `opening_hours`, `closed_days` (nomor hari dipisah koma, `0` = Minggu sampai `6` = Sabtu, kosong = buka setiap hari), `bank_name`, `bank_account_number`, `bank_account_holder`, `payment_deadline_hours`) |
 
 CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`, `cart_items.quantity`, `order_items.price`, `order_items.quantity`), `shipping_rates.max_distance_km > 0`, `shipping_rates.estimated_days >= 1`, `product_variants.calculator_basis` dan `capacity_per_unit` terisi atau kosong bersamaan dengan `capacity_per_unit > 0`, `product_variants.waste_percent <= 50`, koordinat dalam rentang valid (lintang -90 sampai 90, bujur -180 sampai 180), alamat, pin, dan jarak `orders` wajib terisi dan `pickup_date` kosong untuk `delivery`, sebaliknya untuk `pickup` dengan ongkir 0, serta aturan status dan pelaku di `payments` dan `stock_movements`. Rinciannya ada di PDM. Batasan yang melibatkan tabel lain dijaga di aplikasi lewat middleware, policy, dan service: `verified_by` harus owner, `shipments` hanya untuk pesanan `delivery`, dan status harus cocok dengan cara ambil (bagian 5.5).
 
@@ -212,8 +213,8 @@ CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`
 - **Tautan Keranjang Bersama:** Token acak 40 karakter, database hanya menyimpan hash SHA-256-nya. Akses tautan dibatasi rate limit, dan keranjang maksimal 50 jenis barang. Jika tautan bocor, orang lain hanya bisa menambah barang yang terlihat bertanda "Dari tukang"; mereka tidak bisa checkout atau melihat data pribadi.
 - **Reset Password oleh Owner:** Password sementara acak 12 karakter, disimpan sebagai hash seperti password biasa dan tidak dicatat di log. Owner tidak pernah bisa melihat password pembeli. Hanya akun `buyer` yang bisa di-reset dari halaman pembeli. Sesi disimpan di database (`SESSION_DRIVER=database`) agar sesi lama bisa diakhiri saat reset atau nonaktif.
 - **Unggahan & Privasi Bukti:** Foto produk di storage publik (`storage:link`); bukti transfer di storage privat yang hanya bisa diunduh lewat rute terotorisasi (pemilik pesanan atau owner). Validasi isi berkas JPG/PNG/WebP maks 2 MB, nama acak, tolak SVG/eksekusi.
-- **Sesi & Anti-Brute-Force:** Rate limiting login/register, pesan gagal generik, regenerasi sesi pasca-login, cookie `HttpOnly`, `Secure`, `SameSite`. Password akun baru minimal 8 karakter dengan huruf besar, huruf kecil, dan simbol. Password owner awal dari seeder sebaiknya segera diganti. Production wajib `APP_DEBUG=false`, HTTPS aktif, `.env` di luar `public`.
-- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, nama dan HP pengambil, serta bukti transfer dan nama pengirimnya. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun menganonimkan data pribadi sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
+- **Sesi & Anti-Brute-Force:** Rate limiting login/register, pesan gagal generik, regenerasi sesi pasca-login, cookie `HttpOnly`, `Secure`, `SameSite`. Password baru saat daftar maupun ganti password minimal 8 karakter dengan huruf besar, huruf kecil, dan simbol. Password owner awal dari seeder sebaiknya segera diganti. Production wajib `APP_DEBUG=false`, HTTPS aktif, `.env` di luar `public`.
+- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, nama dan HP pengambil, serta bukti transfer dan nama pengirimnya. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun oleh owner atas permintaan pembeli menganonimkan data pribadi (bagian 5.8) sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
 - **Hosting (shared hosting cPanel):** Pastikan PHP >= 8.3 (untuk Laravel 13), MariaDB, SSH/Composer, document root ke `public`, cron `php artisan schedule:run` (interval 15 menit cukup karena ada pemeriksaan cadangan di setiap request), serta backup DB rutin di lokasi privat. SMTP baru dibutuhkan untuk lupa password lewat email (bagian 6.2).
 
 ## 11. Rencana Tim (4 Orang) & Kriteria Penilaian
@@ -222,7 +223,7 @@ CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`
 - **Pasca-Senin:** Fitur wajib 5 sampai 12 -> pengujian alur, keamanan, responsif -> fitur bagus kalau ada (bagian 6.2).
 - **Pembagian peran:**
   1. **Fondasi & Keamanan:** Setup Laravel, migrasi/seeder, auth, middleware/policy, deploy hosting.
-  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, pengaturan toko, dashboard owner dengan perkiraan stok habis, halaman pembeli (reset password, nonaktifkan akun).
+  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, pengaturan toko, dashboard owner dengan perkiraan stok habis, halaman pembeli (reset password, nonaktifkan akun, hapus akun).
   3. **Sisi Pembeli:** Katalog, pencarian, detail produk, kalkulator material, keranjang dan keranjang bersama, checkout kirim atau ambil di toko, Akun Saya (pesanan, profil, alamat).
   4. **Pesanan & Tampilan:** Service status/bayar/kirim/batal otomatis, konsistensi UI responsif.
 - **Pemetaan bobot nilai:** Hosting online (1), Keamanan data (0,4), Responsif (0,4), Keunikan fitur (0,4), Fungsionalitas & interaktivitas (0,3), Kerapian kode (0,25), Desain & tampilan (0,25).

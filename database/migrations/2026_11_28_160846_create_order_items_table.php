@@ -21,7 +21,7 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->string('product_name', 150);
-            $table->string('variant_label', 100)->nullable();
+            $table->string('variant_label', 160)->nullable();
             $table->string('unit_name', 20);
             $table->unsignedInteger('price');
             $table->unsignedInteger('quantity');

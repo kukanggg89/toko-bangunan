@@ -61,7 +61,7 @@ return new class extends Migration
                 (
                     type IN ('order', 'cancellation')
                 ) = (
-                    order_id IS NOT NULL AND created_by IS NULL
+                    order_id IS NOT NULL
                 )
             )
         ");
@@ -70,7 +70,7 @@ return new class extends Migration
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_reference_required_check
             CHECK (
-                order_id IS NOT NULL OR created_by IS NOT NULL
+                (order_id IS NULL) = (created_by IS NOT NULL)
             )
         ');
 
