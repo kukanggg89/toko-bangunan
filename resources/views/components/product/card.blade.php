@@ -39,7 +39,7 @@
                 @rupiah($minPrice)<span class="text-xs font-normal text-ink-muted">/{{ $product['unit'] }}</span>
             </p>
             @if ($isOut)
-                <p class="mt-0.5 text-xs font-medium text-danger">Stok habis</p>
+                <p class="mt-0.5 error-text">Stok habis</p>
             @endif
         </div>
     </a>

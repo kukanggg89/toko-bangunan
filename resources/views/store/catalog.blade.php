@@ -45,7 +45,7 @@
 
         <x-chip-row role="navigation" aria-label="Kategori katalog">
             <x-chip :href="$catalogUrl()" :active="$selectedCategory === null">Semua</x-chip>
-            @foreach ($categories as $category)
+            @foreach ($globalCategories as $category)
                 <x-chip :href="$catalogUrl($category['slug'])" :active="($selectedCategory['slug'] ?? '') === $category['slug']">{{ $category['name'] }}</x-chip>
             @endforeach
 
@@ -64,11 +64,11 @@
                 :actionHref="route('catalog.index')"
             />
         @else
-            <x-product-grid class="mt-9">
-                @foreach ($products as $idx => $product)
-                    <x-product-card :product="$product" :lazy="$idx >= 3" />
+            <x-product.grid class="mt-9">
+                @foreach ($products as $index => $product)
+                    <x-product.card :product="$product" :lazy="$index >= 3" />
                 @endforeach
-            </x-product-grid>
+            </x-product.grid>
         @endif
     </x-page>
 </x-layouts.store>

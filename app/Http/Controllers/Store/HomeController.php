@@ -13,7 +13,6 @@ class HomeController extends Controller
     public function index(): View
     {
         return view('store.home', [
-            'categories' => $this->catalogService->categories(),
             'products' => $this->catalogService->cards(),
             'stats' => $this->catalogService->stats(),
         ]);

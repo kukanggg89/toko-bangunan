@@ -6,22 +6,12 @@
     'placeholder' => 'Pilih opsi',
     'variant' => 'field',
     'autoSubmit' => false,
-    'selectAttr' => '',
     'required' => false,
-    'hasError' => false,
 ])
 
 @php
-    $selectedLabel = $placeholder;
-    foreach ($options as $opt) {
-        if ((string) ($opt['value'] ?? '') === (string) $selected) {
-            $selectedLabel = $opt['label'];
-            break;
-        }
-    }
-    $triggerClasses = $variant === 'pill'
-        ? 'h-11 rounded-full border border-ink/20 bg-canvas px-4 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface'
-        : 'h-11 rounded-xl border '.($hasError ? 'border-danger' : 'border-ink/20').' bg-canvas px-3.5 pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface';
+    $selectedLabel = collect($options)->first(fn (array $option): bool => (string) $option['value'] === (string) $selected)['label'] ?? $placeholder;
+    $triggerShape = $variant === 'pill' ? 'rounded-full px-4' : 'rounded-xl px-3.5';
 @endphp
 
 <div
@@ -35,7 +25,7 @@
         id="{{ $id }}"
         name="{{ $name }}"
         @if($required) required @endif
-        {!! $selectAttr !!}
+        @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror
         class="peer sr-only"
         tabindex="-1"
         aria-hidden="true"
@@ -47,8 +37,6 @@
             <option
                 value="{{ $opt['value'] }}"
                 @selected((string) $selected === (string) $opt['value'])
-                @if(isset($opt['fee'])) data-fee="{{ $opt['fee'] }}" @endif
-                @if(isset($opt['days'])) data-days="{{ $opt['days'] }}" @endif
             >
                 {{ $opt['label'] }}
             </option>
@@ -61,7 +49,7 @@
         aria-haspopup="listbox"
         :aria-expanded="open"
         aria-controls="{{ $id }}-listbox"
-        class="btn-press relative flex w-full items-center justify-between text-left transition-colors {{ $triggerClasses }} peer-aria-[invalid=true]:border-danger"
+        class="transition-control relative flex w-full items-center justify-between text-left h-11 border border-ink/20 bg-canvas pr-10 text-sm font-medium text-ink hover:border-ink hover:bg-surface {{ $triggerShape }} peer-aria-[invalid=true]:border-danger"
     >
         <span class="truncate" :class="value === '' && @js($placeholder !== '') ? 'text-ink-muted' : 'text-ink'" x-text="label">
             {{ $selectedLabel }}
@@ -76,8 +64,8 @@
         x-transition.opacity.duration.120ms
         role="listbox"
         tabindex="-1"
-        data-lenis-prevent
-        class="absolute left-0 right-0 z-40 mt-2 max-h-64 overflow-y-auto rounded-2xl bg-canvas p-1.5 shadow-[0_14px_36px_rgba(24,24,27,0.14),0_0_0_1px_rgba(24,24,27,0.06)]"
+       
+        class="absolute left-0 right-0 z-40 mt-2 max-h-64 overflow-y-auto rounded-2xl bg-canvas p-1.5 shadow-overlay"
     >
         @foreach ($options as $opt)
             <li role="presentation">

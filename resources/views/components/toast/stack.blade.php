@@ -11,7 +11,7 @@
                     @csrf
                     <input type="hidden" name="variant_id" value="{{ session('cart_removed.variant_id') }}">
                     <input type="hidden" name="quantity" value="{{ session('cart_removed.quantity') }}">
-                    <x-toast-action>Urungkan</x-toast-action>
+                    <x-toast.action>Urungkan</x-toast.action>
                 </form>
             </x-slot:action>
         </x-toast>
@@ -29,7 +29,7 @@
 <template data-toast-template="success">
     <x-toast tone="success" icon="check" :duration="3000">
         <x-slot:action>
-            <x-toast-action href="" data-toast-action hidden></x-toast-action>
+            <x-toast.action href="" data-toast-action hidden></x-toast.action>
         </x-slot:action>
     </x-toast>
 </template>

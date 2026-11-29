@@ -34,6 +34,21 @@ enum OrderStatus: string
         };
     }
 
+    public function headline(string $fulfillmentMethod): string
+    {
+        $isPickup = $fulfillmentMethod === 'pickup';
+
+        return match ($this) {
+            self::AwaitingPayment => 'Selesaikan transfer agar pesanan diproses',
+            self::AwaitingConfirmation => 'Bukti transfer sedang dicek toko',
+            self::Processing => $isPickup ? 'Barang sedang disiapkan untuk diambil' : 'Barang sedang disiapkan untuk dikirim',
+            self::Shipped => 'Pesanan sedang diantar ke alamat Anda',
+            self::ReadyForPickup => 'Barang siap diambil di toko',
+            self::Completed => $isPickup ? 'Pesanan sudah diambil' : 'Pesanan sudah diterima',
+            self::Cancelled => 'Pesanan dibatalkan',
+        };
+    }
+
     public static function progressSteps(string $fulfillmentMethod): array
     {
         $handover = $fulfillmentMethod === 'pickup' ? self::ReadyForPickup : self::Shipped;

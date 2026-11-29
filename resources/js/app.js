@@ -2,7 +2,7 @@ import Alpine from 'alpinejs';
 import checkoutForm from './components/checkout-form';
 import confirmDialog from './components/confirm-dialog';
 import customSelect from './components/custom-select';
-import faqAccordion from './components/faq-accordion';
+import accordion from './components/accordion';
 import headerNav from './components/header-nav';
 import homeCatalog from './components/home-catalog';
 import materialCalculator from './components/material-calculator';
@@ -21,7 +21,7 @@ Alpine.data('customSelect', customSelect);
 Alpine.data('homeCatalog', homeCatalog);
 Alpine.data('materialCalculator', materialCalculator);
 Alpine.data('productVariants', productVariants);
-Alpine.data('faqAccordion', faqAccordion);
+Alpine.data('accordion', accordion);
 Alpine.data('confirmDialog', confirmDialog);
 Alpine.data('checkoutForm', checkoutForm);
 

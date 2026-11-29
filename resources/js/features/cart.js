@@ -8,8 +8,8 @@ function updateCartBadges(count) {
         badge.classList.toggle('hidden', count <= 0);
         badge.classList.toggle('inline-flex', count > 0);
     });
-    document.querySelectorAll('[data-cart-badge-text]').forEach((el) => {
-        el.textContent = String(count);
+    document.querySelectorAll('[data-cart-badge-text]').forEach((badgeText) => {
+        badgeText.textContent = String(count);
     });
 }
 
@@ -18,8 +18,8 @@ export function initAjaxAddToCart() {
         form.addEventListener('submit', async (event) => {
             if (event.submitter?.hasAttribute('formaction')) return;
             event.preventDefault();
-            const btn = event.submitter || form.querySelector('button[type="submit"]');
-            if (btn) btn.disabled = true;
+            const submitButton = event.submitter || form.querySelector('button[type="submit"]');
+            if (submitButton) submitButton.disabled = true;
 
             try {
                 const { response, payload } = await postFormAsJson(form.action, new FormData(form));
@@ -38,12 +38,12 @@ export function initAjaxAddToCart() {
                 }
                 showToast(payload.message || 'Masuk ke keranjang.', 'success', {
                     label: 'Lihat keranjang',
-                    href: document.querySelector('a[aria-label="Keranjang belanja"]')?.href || '/keranjang',
+                    href: document.querySelector('[data-cart-link]')?.href ?? '/keranjang',
                 });
             } catch {
                 form.submit();
             } finally {
-                if (btn) btn.disabled = false;
+                if (submitButton) submitButton.disabled = false;
             }
         });
     });
@@ -78,8 +78,8 @@ export function initCartAutoUpdate() {
                         lineSubtotalEl.textContent = formatRupiah(payload.line_subtotal);
                     }
                     if (typeof payload.subtotal === 'number') {
-                        document.querySelectorAll('[data-cart-subtotal]').forEach((el) => {
-                            el.textContent = formatRupiah(payload.subtotal);
+                        document.querySelectorAll('[data-cart-subtotal]').forEach((subtotal) => {
+                            subtotal.textContent = formatRupiah(payload.subtotal);
                         });
                     }
                     if (typeof payload.cart_count === 'number') {

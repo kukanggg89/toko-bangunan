@@ -1,7 +1,6 @@
 @use('App\Enums\PaymentStatus')
 
 @php
-    $dueAt = $order->payment_due_at->copy()->timezone('Asia/Jakarta');
     $windowMs = max(1, (int) $order->created_at->diffInMilliseconds($order->payment_due_at));
     $latestPayment = $order->payments->first();
     $rejectedNote = $latestPayment?->status === PaymentStatus::Rejected ? $latestPayment->owner_note : null;
@@ -14,13 +13,13 @@
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
                     <span class="font-medium text-ink tabular-nums">{{ $order->order_number }}</span>
                     <span aria-hidden="true" class="text-ink-muted">·</span>
-                    <x-status-badge :status="$order->status" />
+                    <x-order.status-badge :status="$order->status" />
                 </p>
             </x-slot:meta>
             <x-subtle-link :href="route('account.orders.show', $order->order_number)" trailingIcon="arrow-up-right">Detail pesanan</x-subtle-link>
         </x-page-header>
 
-        <x-checkout-steps :current="3" class="mb-8" />
+        <x-checkout.steps :current="3" class="mb-8" />
 
         @if ($rejectedNote)
             <x-notice class="mb-6">
@@ -43,15 +42,15 @@
 
                 <div class="mt-6">
                     <div class="flex items-baseline justify-between gap-3 text-sm">
-                        <p class="text-ink-muted tabular-nums">Batas {{ $dueAt->format('d M, H:i') }} WIB</p>
+                        <p class="text-ink-muted tabular-nums">Batas {{ $order->payment_due_at->format('d M, H:i') }} WIB</p>
                         <p class="font-medium text-accent tabular-nums">
                             <span class="sr-only">Sisa waktu</span>
-                            <span data-countdown-iso="{{ $dueAt->toIso8601String() }}">--:--:--</span>
+                            <span data-countdown-iso="{{ $order->payment_due_at->toIso8601String() }}">--:--:--</span>
                         </p>
                     </div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden="true">
                         <div
-                            data-countdown-progress="{{ $dueAt->toIso8601String() }}"
+                            data-countdown-progress="{{ $order->payment_due_at->toIso8601String() }}"
                             data-window-ms="{{ $windowMs }}"
                             class="h-full w-full rounded-full bg-accent"
                         ></div>
@@ -71,7 +70,7 @@
             </x-panel>
 
             <x-card title="Unggah bukti" class="lg:col-span-7 flex flex-col">
-                <form action="{{ route('orders.payment.upload', $order->order_number) }}" method="POST" enctype="multipart/form-data" data-prevent-double class="flex flex-1 flex-col gap-5">
+                <form action="{{ route('orders.payment.store', $order->order_number) }}" method="POST" enctype="multipart/form-data" data-prevent-double class="flex flex-1 flex-col gap-5">
                     @csrf
 
                     <x-form.field label="Nama pengirim" for="sender_name">
@@ -82,7 +81,7 @@
                         <label
                             for="proof"
                             data-proof-drop
-                            class="relative flex flex-1 min-h-40 flex-col items-center justify-center rounded-2xl border-2 border-dashed {{ $errors->has('proof') ? 'border-danger/60' : 'border-ink/20' }} bg-surface/50 p-5 text-center hover:border-ink/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent transition-colors"
+                            class="relative flex flex-1 min-h-40 flex-col items-center justify-center rounded-2xl border-2 border-dashed {{ $errors->has('proof') ? 'border-danger/60' : 'border-ink/20' }} bg-surface/50 p-5 text-center hover:border-ink/40 focus-ring-within transition-colors"
                         >
                             <input
                                 id="proof"
@@ -117,7 +116,7 @@
         </div>
 
         <div class="mt-6">
-            <x-cancel-order :orderNumber="$order->order_number" label="Batalkan pesanan" triggerVariant="danger-text" triggerSize="bare" />
+            <x-order.cancel-button :orderNumber="$order->order_number" label="Batalkan pesanan" triggerVariant="danger-text" triggerSize="bare" />
         </div>
     </x-page>
 </x-layouts.store>

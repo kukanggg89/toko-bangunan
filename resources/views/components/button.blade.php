@@ -1,4 +1,4 @@
-@props(['href' => null, 'variant' => 'primary', 'size' => 'md', 'type' => 'button'])
+@props(['href' => null, 'variant' => 'primary', 'size' => 'md', 'type' => 'button', 'trailingIcon' => null])
 
 @php
     $variants = [
@@ -18,11 +18,13 @@
         'lg' => 'min-h-12 px-6 text-sm',
         'bare' => 'min-h-11 text-sm',
     ];
-    $classes = 'btn-press inline-flex items-center justify-center gap-2 rounded-full font-medium '.$sizes[$size].' '.$variants[$variant];
+    $tag = $href ? 'a' : 'button';
+    $classes = 'transition-control inline-flex items-center justify-center gap-2 rounded-full font-medium '.$sizes[$size].' '.$variants[$variant];
 @endphp
 
-@if ($href)
-    <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</a>
-@else
-    <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}>{{ $slot }}</button>
-@endif
+<{{ $tag }} @if ($href) href="{{ $href }}" @else type="{{ $type }}" @endif {{ $attributes->merge(['class' => $classes]) }}>
+    {{ $slot }}
+    @if ($trailingIcon)
+        <x-icon :name="$trailingIcon" @class(['w-3.5 h-3.5' => $size === 'sm', 'w-4 h-4' => $size !== 'sm']) />
+    @endif
+</{{ $tag }}>

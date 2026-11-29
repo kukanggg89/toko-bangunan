@@ -1,0 +1,43 @@
+@theme {
+    --font-display:
+        "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+    --color-canvas: #ffffff;
+    --color-surface: #f4f4f5;
+    --color-surface-alt: #e4e4e7;
+    --color-line: #e4e4e7;
+    --color-control: #71717a;
+    --color-ink: #18181b;
+    --color-ink-muted: #52525b;
+    --color-ink-hover: #27272a;
+    --color-accent: #b84214;
+    --color-accent-hover: #9a3412;
+    --color-accent-soft: #fbe9e1;
+    --color-danger: #991b1b;
+    --color-danger-hover: #7f1d1d;
+    --color-danger-soft: #fee2e2;
+    --color-success: #166534;
+    --color-success-soft: #dcfce7;
+    --color-warning: #92400e;
+    --color-warning-soft: #fef3c7;
+    --color-info: #1e40af;
+    --color-info-soft: #dbeafe;
+    --color-notice: #fdba74;
+    --color-night: #141416;
+    --color-night-ink: #d4d4d8;
+    --color-night-muted: #a1a1aa;
+
+    --text-md: 0.9375rem;
+    --text-title: 1.75rem;
+    --text-page-title: clamp(1.85rem, 3vw, 2.6rem);
+
+    --shadow-float:
+        0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px rgb(24 24 27 / 0.04);
+    --shadow-overlay:
+        0 14px 36px rgb(24 24 27 / 0.14), 0 0 0 1px rgb(24 24 27 / 0.06);
+    --shadow-dialog: 0 12px 32px rgb(24 24 27 / 0.22);
+
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+}

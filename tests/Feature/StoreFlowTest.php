@@ -18,6 +18,7 @@ use App\Services\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
@@ -153,7 +154,7 @@ class StoreFlowTest extends TestCase
             'fulfillment_method' => 'pickup',
             'pickup_name' => 'Rina Kusuma',
             'pickup_phone' => '0813-8821-4402',
-            'pickup_date' => Carbon::today(FulfillmentService::TIMEZONE)->next(Carbon::SUNDAY)->toDateString(),
+            'pickup_date' => Carbon::today()->next(Carbon::SUNDAY)->toDateString(),
             'idempotency_key' => 'test-sunday-001',
         ])->assertSessionHasErrors('pickup_date');
 
@@ -386,7 +387,9 @@ class StoreFlowTest extends TestCase
 
         $this->post('/logout')->assertRedirect('/');
         $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');
-        $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
+        $this->get('/owner')->assertOk()->assertSee('Halo, Pak Hendra');
+        $this->get('/login')->assertRedirect('/owner');
+        $this->get($orderUrl)->assertOk();
         $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
     }
 
@@ -411,6 +414,33 @@ class StoreFlowTest extends TestCase
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])
             ->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    public function test_login_locks_after_too_many_failures_and_guest_pages_redirect_members(): void
+    {
+        foreach (range(1, 10) as $attempt) {
+            $this->post('/login', ['email' => 'user@mail.com', 'password' => 'salah']);
+        }
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertSessionHasErrors('email');
+        $this->assertStringStartsWith('Terlalu banyak percobaan masuk.', session('errors')->first('email'));
+        $this->assertGuest();
+
+        RateLimiter::clear('login:127.0.0.1');
+        $this->loginAsBuyer();
+        $this->get('/login')->assertRedirect('/produk');
+        $this->get('/register')->assertRedirect('/produk');
+    }
+
+    public function test_phone_number_rule_rejects_letters(): void
+    {
+        $this->post('/register', [
+            'name' => 'Sari',
+            'email' => 'sari@contoh.example',
+            'phone' => 'nomor-saya',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ])->assertSessionHasErrors(['phone' => 'Nomor HP belum benar. Contoh: 0812 3456 7890.']);
     }
 
     public function test_register_requires_strong_password_and_unique_email(): void

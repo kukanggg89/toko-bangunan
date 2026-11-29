@@ -29,7 +29,7 @@ class CartService
             ->sum('quantity');
     }
 
-    public function itemsFor(int $userId): array
+    public function sellableQuantitiesFor(int $userId): array
     {
         return $this->itemsQuery($userId)
             ->get()

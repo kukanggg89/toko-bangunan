@@ -17,10 +17,10 @@
             @endphp
             <li @if ($isCurrent) aria-current="step" @endif class="relative flex flex-col items-center gap-2.5 text-center">
                 @unless ($loop->first)
-                    <span @class(['absolute top-[7px] left-0 right-1/2 h-0.5', 'bg-accent' => $index <= $currentIndex, 'bg-line' => $index > $currentIndex]) aria-hidden="true"></span>
+                    <span @class(['absolute top-1.75 left-0 right-1/2 h-0.5', 'bg-accent' => $index <= $currentIndex, 'bg-line' => $index > $currentIndex]) aria-hidden="true"></span>
                 @endunless
                 @unless ($loop->last)
-                    <span @class(['absolute top-[7px] left-1/2 right-0 h-0.5', 'bg-accent' => $index < $currentIndex, 'bg-line' => $index >= $currentIndex]) aria-hidden="true"></span>
+                    <span @class(['absolute top-1.75 left-1/2 right-0 h-0.5', 'bg-accent' => $index < $currentIndex, 'bg-line' => $index >= $currentIndex]) aria-hidden="true"></span>
                 @endunless
 
                 <span @class([

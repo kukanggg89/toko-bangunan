@@ -15,8 +15,8 @@ export default () => ({
     },
 
     get units() {
-        const val = Math.max(1, Number(this.area) || 1);
-        return Math.max(1, Math.ceil(val * this.preset.perSqm * this.preset.factor));
+        const area = Math.max(1, Number(this.area) || 1);
+        return Math.max(1, Math.ceil(area * this.preset.perSqm * this.preset.factor));
     },
 
     get formattedQty() {

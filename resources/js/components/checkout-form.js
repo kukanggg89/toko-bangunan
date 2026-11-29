@@ -1,39 +1,9 @@
-import { formatRupiah } from '../lib/format';
+import { formatKm, formatRupiah } from '../lib/format';
+import { distanceKm } from '../lib/geo';
+import { scrollBehavior } from '../lib/motion';
+import { searchPlaces } from '../lib/place-search';
 
-const EARTH_RADIUS_KM = 6371;
-const SEARCH_AREA_DEG = 0.3;
 const MIN_QUERY_LENGTH = 3;
-const PHOTON_URL = 'https://photon.komoot.io/api/';
-
-const kmFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
-
-function distanceKm(from, to) {
-    const toRad = (deg) => (deg * Math.PI) / 180;
-    const latDelta = toRad(to.lat - from.lat);
-    const lngDelta = toRad(to.lng - from.lng);
-    const a = Math.sin(latDelta / 2) ** 2 + Math.cos(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.sin(lngDelta / 2) ** 2;
-
-    return Math.round(2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a)) * 100) / 100;
-}
-
-function toSuggestion(feature) {
-    const place = feature.properties;
-    const [lng, lat] = feature.geometry.coordinates;
-    const road = [place.street, place.housenumber].filter(Boolean).join(' ');
-    const title = place.name || road || place.district || place.city;
-    const detail = [...new Set([place.name ? road : '', place.district, place.city || place.county].filter(Boolean))]
-        .filter((part) => part !== title)
-        .join(', ');
-
-    return {
-        id: `${place.osm_type}${place.osm_id}`,
-        title,
-        detail,
-        full: [title, detail].filter(Boolean).join(', '),
-        lat,
-        lng,
-    };
-}
 
 export default (config) => {
     let pinMap = null;
@@ -100,8 +70,8 @@ export default (config) => {
             const quote = this.quote;
             if (!this.pin || !quote) return 'Klik peta atau geser pin ke titik rumah.';
 
-            const distance = `${kmFormatter.format(quote.distance)} km dari toko`;
-            if (quote.outOfRange) return `${distance}, di luar jangkauan kirim (maksimal ${kmFormatter.format(config.maxKm)} km).`;
+            const distance = `${formatKm(quote.distance)} km dari toko`;
+            if (quote.outOfRange) return `${distance}, di luar jangkauan kirim (maksimal ${formatKm(config.maxKm)} km).`;
 
             return `${distance} · Ongkir ${quote.fee === 0 ? 'gratis' : formatRupiah(quote.fee)}`;
         },
@@ -133,21 +103,8 @@ export default (config) => {
             this.searchState = 'loading';
             this.searchOpen = true;
 
-            const { lat, lng } = config.store;
-            const params = new URLSearchParams({
-                q: query,
-                limit: '5',
-                lang: 'default',
-                lat: String(lat),
-                lon: String(lng),
-                bbox: [lng - SEARCH_AREA_DEG, lat - SEARCH_AREA_DEG, lng + SEARCH_AREA_DEG, lat + SEARCH_AREA_DEG].join(','),
-            });
-
             try {
-                const response = await fetch(`${PHOTON_URL}?${params}`, { signal: searchController.signal });
-                if (!response.ok) throw new Error(`Photon ${response.status}`);
-                const data = await response.json();
-                this.suggestions = data.features.map(toSuggestion).filter((suggestion) => suggestion.title);
+                this.suggestions = await searchPlaces(query, config.store, searchController.signal);
                 this.activeSuggestion = -1;
                 this.searchState = this.suggestions.length > 0 ? 'idle' : 'empty';
             } catch (error) {
@@ -191,13 +148,13 @@ export default (config) => {
             if (!this.pin) {
                 this.pinError = 'Tandai titik alamat di peta.';
             } else if (this.quote?.outOfRange) {
-                this.pinError = `Titik ini di luar jangkauan kirim (maksimal ${kmFormatter.format(config.maxKm)} km dari toko).`;
+                this.pinError = `Titik ini di luar jangkauan kirim (maksimal ${formatKm(config.maxKm)} km dari toko).`;
             } else {
                 return;
             }
 
             event.preventDefault();
-            this.$refs.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            this.$refs.map.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
         },
     };
 };

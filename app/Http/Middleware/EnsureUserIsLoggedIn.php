@@ -13,27 +13,23 @@ class EnsureUserIsLoggedIn
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($this->authService->currentUser() === null) {
-            if ($request->isMethod('GET')) {
-                $request->session()->put('url.intended', $request->fullUrl());
-            } elseif ($request->headers->get('referer')) {
-                $request->session()->put('url.intended', $request->headers->get('referer'));
-            }
-
-            if ($request->expectsJson()) {
-                $request->session()->flash('info', 'Masuk dulu untuk menambahkan produk ke keranjang.');
-
-                return response()->json([
-                    'redirect' => route('login'),
-                    'message' => 'Masuk terlebih dahulu untuk melanjutkan.',
-                ], 401);
-            }
-
-            return redirect()
-                ->route('login')
-                ->with('info', 'Masuk dulu untuk menambahkan produk ke keranjang.');
+        if ($this->authService->currentUser() !== null) {
+            return $next($request);
         }
 
-        return $next($request);
+        $intendedUrl = $request->isMethod('GET') ? $request->fullUrl() : $request->headers->get('referer');
+        if ($intendedUrl !== null) {
+            $request->session()->put('url.intended', $intendedUrl);
+        }
+
+        $message = 'Masuk dulu untuk melanjutkan.';
+
+        if ($request->expectsJson()) {
+            $request->session()->flash('info', 'Masuk dulu untuk menambahkan produk ke keranjang.');
+
+            return response()->json(['redirect' => route('login'), 'message' => $message], 401);
+        }
+
+        return redirect()->route('login')->with('info', $message);
     }
 }

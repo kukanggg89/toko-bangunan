@@ -1,7 +1,7 @@
 @props(['icon' => 'package', 'title', 'description', 'actionLabel' => null, 'actionHref' => null])
 
 <div {{ $attributes->merge(['class' => 'rounded-3xl bg-surface px-6 py-12 text-center']) }}>
-    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-canvas text-ink-muted shadow-[0_2px_8px_rgba(24,24,27,0.06)]">
+    <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-canvas text-ink-muted shadow-float">
         <x-icon :name="$icon" class="w-6 h-6" />
     </div>
     <h2 class="heading-section">{{ $title }}</h2>

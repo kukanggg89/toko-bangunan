@@ -5,6 +5,10 @@ function dismissToast(toast) {
     window.setTimeout(() => toast.remove(), 200);
 }
 
+const ACTION_EXTRA_MS = 2000;
+
+const durationOf = (toast) => Number(toast.dataset.toastMs);
+
 function bindToast(toast, durationMs) {
     toast.querySelector('[data-toast-close]')?.addEventListener('click', () => dismissToast(toast));
     if (durationMs > 0) window.setTimeout(() => dismissToast(toast), durationMs);
@@ -34,14 +38,14 @@ export function showToast(message, type = 'success', action = null) {
     const toast = buildToast(type === 'error' ? 'error' : 'success', message, action);
     if (!root || !toast) return;
 
-    root.querySelectorAll('[data-toast-dynamic]').forEach((el) => el.remove());
+    root.querySelectorAll('[data-toast-dynamic]').forEach((previous) => previous.remove());
     toast.setAttribute('data-toast-dynamic', '');
     root.appendChild(toast);
-    bindToast(toast, type === 'error' ? 4600 : action ? 5000 : 3000);
+    bindToast(toast, durationOf(toast) + (action ? ACTION_EXTRA_MS : 0));
 }
 
 export function initToasts() {
     document.querySelectorAll('#toast-root [data-toast]').forEach((toast) => {
-        bindToast(toast, parseInt(toast.dataset.toastMs || '3200', 10));
+        bindToast(toast, durationOf(toast));
     });
 }

@@ -20,7 +20,7 @@
         <x-layouts.store-header />
     @endunless
 
-    <x-alert />
+    <x-toast.stack />
 
     <main id="main-content" class="flex-1">
         {{ $slot }}

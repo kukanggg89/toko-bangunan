@@ -8,8 +8,6 @@ use Illuminate\Support\Carbon;
 
 class FulfillmentService
 {
-    public const TIMEZONE = 'Asia/Jakarta';
-
     private const EARTH_RADIUS_KM = 6371;
 
     private const PICKUP_WINDOW_DAYS = 14;
@@ -25,6 +23,15 @@ class FulfillmentService
         }
 
         return ['lat' => (float) $latitude, 'lng' => (float) $longitude];
+    }
+
+    public function directionsUrl(): ?string
+    {
+        $store = $this->storePoint();
+
+        return $store === null
+            ? null
+            : 'https://www.google.com/maps/dir/?api=1&destination='.$store['lat'].','.$store['lng'];
     }
 
     public function rates(): array
@@ -44,7 +51,7 @@ class FulfillmentService
         return last($this->rates())['max_km'] ?? null;
     }
 
-    public function deliveryOpen(): bool
+    public function isDeliveryOpen(): bool
     {
         return $this->storePoint() !== null && $this->rates() !== [];
     }
@@ -73,13 +80,13 @@ class FulfillmentService
             explode(',', StoreSetting::values()['closed_days'] ?? ''),
             fn (string $day): bool => trim($day) !== '',
         ));
-        $today = Carbon::today(self::TIMEZONE);
+        $today = Carbon::today();
         $dates = [];
 
         for ($offset = 1; $offset <= self::PICKUP_WINDOW_DAYS; $offset++) {
             $day = $today->copy()->addDays($offset);
             if (! in_array($day->dayOfWeek, $closedDays, true)) {
-                $dates[$day->toDateString()] = $day->locale('id')->translatedFormat('l, j M');
+                $dates[$day->toDateString()] = $day->translatedFormat('l, j M');
             }
         }
 

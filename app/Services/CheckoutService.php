@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
-use App\Models\Address;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -11,18 +10,18 @@ use App\Models\StoreSetting;
 use App\Models\User;
 use App\Support\Kilometer;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CheckoutService
 {
-    public const MAX_ADDRESSES = 10;
+    public const EMPTY_ERROR = 'Tambahkan minimal satu produk sebelum checkout.';
 
     public function __construct(
         private CartService $cartService,
         private FulfillmentService $fulfillment,
+        private AddressService $addressService,
     ) {}
 
     public function prepare(User $user, ?array $directItem): array
@@ -39,20 +38,16 @@ class CheckoutService
         }
 
         $lines = $this->lines($requested, $variants);
-        $addresses = $user->addresses()
-            ->orderByDesc('is_default')
-            ->latest('id')
-            ->get()
-            ->map($this->toAddressOption(...))
-            ->all();
+        $addresses = $this->addressService->optionsFor($user);
 
         return [
             'items' => $lines,
             'subtotal' => array_sum(array_column($lines, 'subtotal')),
             'addresses' => $addresses,
-            'canAddAddress' => count($addresses) < self::MAX_ADDRESSES,
-            'deliveryOpen' => $this->fulfillment->deliveryOpen(),
+            'canAddAddress' => count($addresses) < AddressService::MAX_PER_USER,
+            'isDeliveryOpen' => $this->fulfillment->isDeliveryOpen(),
             'storePoint' => $this->fulfillment->storePoint(),
+            'directionsUrl' => $this->fulfillment->directionsUrl(),
             'rates' => $this->fulfillment->rates(),
             'maxDistanceKm' => $this->fulfillment->maxDistanceKm(),
             'pickupDates' => $this->fulfillment->pickupDates(),
@@ -83,6 +78,11 @@ class CheckoutService
         }
     }
 
+    public static function shortageError(array $shortages): string
+    {
+        return 'Stok tidak mencukupi: '.self::describeShortages($shortages).'.';
+    }
+
     public static function describeShortages(array $shortages): string
     {
         return implode(', ', array_map(
@@ -95,13 +95,13 @@ class CheckoutService
     {
         $requested = $this->requestedItems($user->id, $directItem);
         if ($requested === []) {
-            return ['error' => 'Tambahkan minimal satu produk sebelum checkout.'];
+            return ['error' => self::EMPTY_ERROR];
         }
 
         $variants = $this->variantsFor(array_keys($requested), lock: true);
         $shortages = $this->shortages($requested, $variants);
         if ($shortages !== []) {
-            return ['error' => 'Stok tidak mencukupi: '.self::describeShortages($shortages).'.'];
+            return ['error' => self::shortageError($shortages)];
         }
 
         $fulfillment = $input['fulfillment_method'] === 'pickup'
@@ -145,17 +145,17 @@ class CheckoutService
 
     private function deliveryDetails(User $user, array $input): array
     {
-        if (! $this->fulfillment->deliveryOpen()) {
+        if (! $this->fulfillment->isDeliveryOpen()) {
             return ['error' => 'Pengiriman belum tersedia. Pilih Ambil di Toko.'];
         }
 
         $isNew = $input['saved_address_id'] === 'new';
-        if ($isNew && $user->addresses()->count() >= self::MAX_ADDRESSES) {
-            return ['error' => 'Alamat tersimpan sudah '.self::MAX_ADDRESSES.'. Hapus salah satu di profil dulu.'];
+        if ($isNew && ! $this->addressService->canAdd($user)) {
+            return ['error' => 'Alamat tersimpan sudah '.AddressService::MAX_PER_USER.'. Hapus salah satu di profil dulu.'];
         }
 
         $address = $isNew
-            ? $this->newAddress($user, $input)
+            ? $this->addressService->makeFor($user, $input)
             : $user->addresses()->find((int) $input['saved_address_id']);
 
         if ($address === null) {
@@ -183,22 +183,6 @@ class CheckoutService
         ];
     }
 
-    private function newAddress(User $user, array $input): Address
-    {
-        $count = $user->addresses()->count();
-
-        return $user->addresses()->make([
-            'label' => filled($input['address_label'] ?? null) ? $input['address_label'] : 'Alamat '.($count + 1),
-            'recipient_name' => $input['recipient_name'],
-            'recipient_phone' => $input['recipient_phone'],
-            'street' => $input['street'],
-            'latitude' => $input['latitude'],
-            'longitude' => $input['longitude'],
-            'note' => $input['address_note'] ?? null,
-            'is_default' => $count === 0,
-        ]);
-    }
-
     private function pickupDetails(array $input): array
     {
         return [
@@ -212,7 +196,7 @@ class CheckoutService
 
     private function nextOrderNumber(): string
     {
-        $prefix = 'TB-'.Carbon::now(FulfillmentService::TIMEZONE)->format('Ymd').'-';
+        $prefix = 'TB-'.now()->format('Ymd').'-';
         $last = Order::where('order_number', 'like', $prefix.'%')->max('order_number');
         $sequence = $last === null ? 1 : (int) substr($last, -4) + 1;
 
@@ -225,7 +209,7 @@ class CheckoutService
             return [(int) $directItem['variant_id'] => (int) $directItem['quantity']];
         }
 
-        return $this->cartService->itemsFor($userId);
+        return $this->cartService->sellableQuantitiesFor($userId);
     }
 
     private function variantsFor(array $variantIds, bool $lock = false): Collection
@@ -283,20 +267,5 @@ class CheckoutService
         }
 
         return $lines;
-    }
-
-    private function toAddressOption(Address $address): array
-    {
-        $quote = $this->fulfillment->quote((float) $address->latitude, (float) $address->longitude);
-
-        return [
-            'id' => $address->id,
-            'label' => $address->label,
-            'recipient_name' => $address->recipient_name,
-            'recipient_phone' => $address->recipient_phone,
-            'street' => $address->street,
-            'note' => $address->note,
-            'quote' => $quote,
-        ];
     }
 }

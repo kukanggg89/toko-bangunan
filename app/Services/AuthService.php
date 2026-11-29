@@ -21,11 +21,6 @@ class AuthService
         return $user;
     }
 
-    public function currentUserId(): int
-    {
-        return (int) $this->currentUser()?->id;
-    }
-
     public function attemptLogin(string $email, string $password, bool $remember): ?User
     {
         $credentials = [
@@ -63,10 +58,5 @@ class AuthService
         Auth::logout();
         Session::invalidate();
         Session::regenerateToken();
-    }
-
-    public function isOwner(?User $user = null): bool
-    {
-        return ($user ?? $this->currentUser())?->role === 'owner';
     }
 }

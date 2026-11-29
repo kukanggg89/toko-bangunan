@@ -45,7 +45,7 @@
                     </p>
 
                     @if ($product['description'] !== '')
-                        <p class="mt-5 text-sm sm:text-[15px] leading-relaxed text-ink-muted">
+                        <p class="mt-5 text-sm sm:text-md leading-relaxed text-ink-muted">
                             {{ $product['description'] }}
                         </p>
                     @endif
@@ -134,16 +134,13 @@
                 <div class="mt-16 sm:mt-20">
                     <div class="flex items-center justify-between gap-4">
                         <h2 class="heading-subpage">Material Lainnya</h2>
-                        <x-button variant="outline" :href="route('catalog.index')">
-                            <span>Lihat semua</span>
-                            <x-icon name="arrow-up-right" class="w-3.5 h-3.5" />
-                        </x-button>
+                        <x-button variant="outline" :href="route('catalog.index')" trailingIcon="arrow-up-right">Lihat semua</x-button>
                     </div>
-                    <x-product-grid class="mt-7">
+                    <x-product.grid class="mt-7">
                         @foreach ($relatedProducts as $related)
-                            <x-product-card :product="$related" />
+                            <x-product.card :product="$related" />
                         @endforeach
-                    </x-product-grid>
+                    </x-product.grid>
                 </div>
             @endif
         </div>

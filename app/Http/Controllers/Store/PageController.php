@@ -18,7 +18,7 @@ class PageController extends Controller
     public function contact(): View
     {
         return view('store.contact', [
-            'rates' => $this->fulfillment->deliveryOpen() ? $this->fulfillment->rates() : [],
+            'rates' => $this->fulfillment->isDeliveryOpen() ? $this->fulfillment->rates() : [],
         ]);
     }
 
@@ -29,7 +29,7 @@ class PageController extends Controller
 
     public function ownerPlaceholder(): View|RedirectResponse
     {
-        if (! $this->authService->isOwner()) {
+        if (! $this->authService->currentUser()?->isOwner()) {
             return redirect()->route('login')->with('info', 'Masuk menggunakan akun pemilik toko untuk mengakses halaman owner.');
         }
 

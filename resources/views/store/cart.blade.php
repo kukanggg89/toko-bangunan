@@ -14,7 +14,7 @@
                 :actionHref="route('catalog.index')"
             />
         @else
-            <x-checkout-steps :current="1" class="mb-8" />
+            <x-checkout.steps :current="1" class="mb-8" />
 
             @if ($hasStockIssue)
                 <x-notice class="mb-6">
@@ -42,12 +42,12 @@
                                             <p class="mt-0.5 text-sm text-ink-muted">{{ $product['label'] }}</p>
                                         @endif
                                         @if ($item['unavailable'])
-                                            <p class="mt-1.5 text-xs font-medium text-danger">Tidak tersedia. Barang ini tidak dihitung dan tidak ikut checkout.</p>
+                                            <p class="mt-1.5 error-text">Tidak tersedia. Barang ini tidak dihitung dan tidak ikut checkout.</p>
                                         @else
                                             <p class="mt-0.5 text-sm text-ink-muted tabular-nums">@rupiah($product['price']) / {{ $product['unit'] }}</p>
                                         @endif
                                         @if ($item['exceeds'])
-                                            <p class="mt-1.5 text-xs font-medium text-danger">Stok tersisa {{ $item['available'] }} {{ $product['unit'] }}.</p>
+                                            <p class="mt-1.5 error-text">Stok tersisa {{ $item['available'] }} {{ $product['unit'] }}.</p>
                                         @endif
                                     </div>
 
@@ -55,7 +55,7 @@
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" aria-label="Hapus {{ $product['name'] }} dari keranjang" class="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:text-danger hover:bg-danger-soft/70 transition-colors">
-                                            <x-icon name="trash" class="w-[18px] h-[18px]" />
+                                            <x-icon name="trash" class="w-4.5 h-4.5" />
                                         </button>
                                     </form>
                                 </div>
@@ -93,10 +93,7 @@
                     @elseif (! $hasSellable)
                         <x-button disabled class="mt-6 w-full">Belum Ada Barang Tersedia</x-button>
                     @else
-                        <x-button :href="route('checkout.index')" class="mt-6 w-full">
-                            <span>Lanjut Checkout</span>
-                            <x-icon name="arrow-right" class="w-4 h-4" />
-                        </x-button>
+                        <x-button :href="route('checkout.index')" trailingIcon="arrow-right" class="mt-6 w-full">Lanjut Checkout</x-button>
                     @endif
                 </x-panel>
             </div>

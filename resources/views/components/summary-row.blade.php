@@ -1,7 +1,7 @@
 @props(['label', 'total' => false])
 
 <div class="flex items-baseline justify-between gap-2">
-    <dt class="{{ $total ? 'text-base font-medium text-ink' : 'text-[15px] text-ink-muted' }}">
+    <dt class="{{ $total ? 'text-base font-medium text-ink' : 'text-md text-ink-muted' }}">
         {{ $label }}
         @isset($hint)
             <span {{ $hint->attributes->class('mt-0.5 block text-xs text-ink-muted') }}>{{ $hint }}</span>

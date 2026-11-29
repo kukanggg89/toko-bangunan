@@ -1,4 +1,6 @@
-const ERROR_CLASS = 'mt-1.5 text-xs font-medium text-danger';
+import { scrollBehavior } from '../lib/motion';
+
+const ERROR_CLASS = 'mt-1.5 error-text';
 
 function fieldLabel(field) {
     const label = field.id ? document.querySelector(`label[for="${field.id}"]`) : null;
@@ -85,7 +87,7 @@ export function initFormValidation() {
             queueMicrotask(() => {
                 const target = firstInvalid.closest('[data-field]')?.querySelector('button, input:not(.sr-only), textarea') || firstInvalid;
                 target.focus({ preventScroll: true });
-                target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                target.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
                 firstInvalid = null;
             });
         }

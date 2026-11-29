@@ -1,11 +1,5 @@
 @php
-    $userInitials = '';
-    if ($currentUser) {
-        $parts = preg_split('/\s+/', trim((string) $currentUser['name'])) ?: [];
-        $userInitials = mb_strtoupper(mb_substr($parts[0] ?? 'U', 0, 1).mb_substr($parts[1] ?? '', 0, 1));
-    }
-
-    $role = $currentUser['role'] ?? null;
+    $role = $currentUser?->role;
     $link = fn (string $label, string $route, string $pattern, ?string $short = null, bool $badge = false): array => [
         'label' => $label,
         'short' => $short ?? $label,
@@ -18,25 +12,23 @@
         'buyer' => $link('Pesanan Saya', 'account.orders.index', 'account.orders.*', 'Pesanan'),
         default => null,
     };
-    $primaryLinks = array_filter([
-        $link('Beranda', 'home', 'home'),
-        $link('Katalog', 'catalog.index', 'catalog.*'),
-        $accountLink,
-        $link('Pengiriman & Kontak', 'contact', 'contact'),
-    ]);
+    $homeLink = $link('Beranda', 'home', 'home');
+    $catalogLink = $link('Katalog', 'catalog.index', 'catalog.*');
+    $contactLink = $link('Pengiriman & Kontak', 'contact', 'contact');
+    $primaryLinks = array_filter([$homeLink, $catalogLink, $accountLink, $contactLink]);
     $drawerLinks = array_filter([
-        $link('Beranda', 'home', 'home'),
-        $link('Katalog', 'catalog.index', 'catalog.*'),
+        $homeLink,
+        $catalogLink,
         $link('Keranjang', 'cart.index', 'cart.*', badge: true),
         $accountLink,
-        $link('Pengiriman & Kontak', 'contact', 'contact'),
+        $contactLink,
         $link('Privasi', 'privacy', 'privacy'),
     ]);
 @endphp
 
 <div x-data="headerNav" @keydown.escape.window="closeAll()">
     <header class="site-header scroll-bleed sticky top-0 z-40 bg-canvas border-b border-line/60">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="page-gutter max-w-7xl">
             <div class="flex items-center justify-between h-18 sm:h-20 gap-3 lg:grid lg:grid-cols-12">
                 <div class="col-span-6 lg:col-span-3 flex items-center">
                     <x-brand-logo :name="$storeSettings['store_name']" />
@@ -55,7 +47,7 @@
                         :aria-expanded="searchOpen"
                         aria-controls="header-search-bar"
                         aria-label="Cari produk"
-                        class="btn-press hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
+                        class="transition-control hidden sm:inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
                     >
                         <x-icon name="search" class="w-5 h-5" />
                     </button>
@@ -63,10 +55,11 @@
                     <a
                         href="{{ route('cart.index') }}"
                         aria-label="Keranjang belanja"
-                        class="btn-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
+                        data-cart-link
+                        class="transition-control relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
                     >
                         <x-icon name="bag" class="w-5 h-5" />
-                        <span data-cart-badge class="{{ $cartCount > 0 ? 'inline-flex' : 'hidden' }} absolute right-1 top-1 min-w-[18px] h-[18px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular-nums">
+                        <span data-cart-badge class="{{ $cartCount > 0 ? 'inline-flex' : 'hidden' }} absolute right-1 top-1 min-w-4.5 h-4.5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white tabular-nums">
                             {{ $cartCount }}
                         </span>
                     </a>
@@ -78,11 +71,11 @@
                                 @click="toggleAccount()"
                                 :aria-expanded="accountOpen"
                                 aria-haspopup="menu"
-                                aria-label="Menu akun {{ $currentUser['name'] }}"
-                                class="btn-press inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-3.5 text-sm font-medium text-ink hover:bg-surface-alt"
+                                aria-label="Menu akun {{ $currentUser->name }}"
+                                class="transition-control inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-3.5 text-sm font-medium text-ink hover:bg-surface-alt"
                             >
-                                <x-avatar :initials="$userInitials" class="h-8 w-8" />
-                                <span class="hidden xl:inline max-w-[100px] truncate">{{ explode(' ', $currentUser['name'])[0] }}</span>
+                                <x-avatar :initials="$currentUser->initials" class="h-8 w-8" />
+                                <span class="hidden xl:inline max-w-[100px] truncate">{{ $currentUser->first_name }}</span>
                             </button>
 
                             <div
@@ -90,7 +83,7 @@
                                 x-cloak
                                 x-transition.opacity.duration.150ms
                                 role="menu"
-                                class="absolute right-0 mt-2 w-56 rounded-2xl bg-canvas p-2 shadow-[0_14px_36px_rgba(24,24,27,0.14),0_0_0_1px_rgba(24,24,27,0.06)]"
+                                class="absolute right-0 mt-2 w-56 rounded-2xl bg-canvas p-2 shadow-overlay"
                             >
                                 <x-user-summary :user="$currentUser" class="px-3 py-2.5 border-b border-line/70" />
                                 <div class="pt-1.5 space-y-0.5">
@@ -143,7 +136,7 @@
 
     <div id="mobile-nav-drawer" x-show="drawerOpen" x-cloak class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu navigasi">
         <div @click="closeDrawer()" x-transition.opacity class="fixed inset-0 bg-ink/45"></div>
-        <div x-transition class="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col bg-canvas p-5 shadow-2xl overflow-y-auto" data-lenis-prevent>
+        <div x-transition class="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col bg-canvas p-5 shadow-dialog overflow-y-auto">
             <div class="flex items-center justify-between pb-4 border-b border-line">
                 <span class="font-display text-base font-semibold text-ink">{{ $storeSettings['store_name'] }}</span>
                 <x-icon-button icon="x" label="Tutup menu" x-on:click="closeDrawer()" />
@@ -168,7 +161,7 @@
             <div class="mt-auto pt-5 border-t border-line">
                 @if ($currentUser)
                     <div class="flex items-center gap-3 mb-3">
-                        <x-avatar :initials="$userInitials" class="h-9 w-9" />
+                        <x-avatar :initials="$currentUser->initials" class="h-9 w-9" />
                         <x-user-summary :user="$currentUser" />
                     </div>
                     <form action="{{ route('logout') }}" method="POST">

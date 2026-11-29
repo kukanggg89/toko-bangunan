@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\AddToCartRequest;
 use App\Http\Requests\Store\CheckoutRequest;
-use App\Services\AuthService;
 use App\Services\CheckoutService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,16 +13,13 @@ use Illuminate\View\View;
 
 class CheckoutController extends Controller
 {
-    private const DIRECT_CHECKOUT_SESSION_KEY = 'direct_checkout';
+    private const DIRECT_ITEM_SESSION_KEY = 'direct_checkout';
 
-    public function __construct(
-        private AuthService $authService,
-        private CheckoutService $checkoutService,
-    ) {}
+    public function __construct(private CheckoutService $checkoutService) {}
 
     public function direct(AddToCartRequest $request): RedirectResponse
     {
-        session([self::DIRECT_CHECKOUT_SESSION_KEY => [
+        session([self::DIRECT_ITEM_SESSION_KEY => [
             'variant_id' => (int) $request->validated('variant_id'),
             'quantity' => (int) $request->validated('quantity'),
         ]]);
@@ -34,25 +30,25 @@ class CheckoutController extends Controller
     public function index(Request $request): View|RedirectResponse
     {
         $isDirect = $request->boolean('langsung');
-        $directItem = $isDirect ? session(self::DIRECT_CHECKOUT_SESSION_KEY) : null;
+        $directItem = $this->directItem($isDirect);
 
         if ($isDirect && $directItem === null) {
             return redirect()->route('catalog.index');
         }
 
-        $checkout = $this->checkoutService->prepare($this->authService->currentUser(), $directItem);
+        $checkout = $this->checkoutService->prepare($request->user(), $directItem);
 
         if (($checkout['issue'] ?? null) === 'empty') {
-            return redirect()->route('cart.index')->with('error', 'Tambahkan minimal satu produk sebelum checkout.');
+            return redirect()->route('cart.index')->with('error', CheckoutService::EMPTY_ERROR);
         }
 
         if (($checkout['issue'] ?? null) === 'shortage') {
-            return $this->redirectForShortage($checkout['shortages'], $directItem !== null);
+            return $this->redirectForShortage($checkout['shortages'], $isDirect);
         }
 
         return view('store.checkout', $checkout + [
             'idempotencyKey' => Str::uuid()->toString(),
-            'isDirect' => $directItem !== null,
+            'isDirect' => $isDirect,
         ]);
     }
 
@@ -60,13 +56,13 @@ class CheckoutController extends Controller
     {
         $validated = $request->validated();
         $isDirect = ! empty($validated['langsung']);
-        $directItem = $isDirect ? session(self::DIRECT_CHECKOUT_SESSION_KEY) : null;
+        $directItem = $this->directItem($isDirect);
 
         if ($isDirect && $directItem === null) {
             return redirect()->route('catalog.index');
         }
 
-        $result = $this->checkoutService->placeOrder($this->authService->currentUser(), $validated, $directItem);
+        $result = $this->checkoutService->placeOrder($request->user(), $validated, $directItem);
 
         if (isset($result['error'])) {
             return redirect()
@@ -76,22 +72,25 @@ class CheckoutController extends Controller
         }
 
         if ($isDirect) {
-            session()->forget(self::DIRECT_CHECKOUT_SESSION_KEY);
+            session()->forget(self::DIRECT_ITEM_SESSION_KEY);
         }
 
         return redirect()
-            ->route('orders.payment', $result['order_number'])
+            ->route('orders.payment.create', $result['order_number'])
             ->with('success', 'Pesanan '.$result['order_number'].' berhasil dibuat. Stok sudah diamankan untuk Anda.');
+    }
+
+    private function directItem(bool $isDirect): ?array
+    {
+        return $isDirect ? session(self::DIRECT_ITEM_SESSION_KEY) : null;
     }
 
     private function redirectForShortage(array $shortages, bool $isDirect): RedirectResponse
     {
-        $details = CheckoutService::describeShortages($shortages);
-
         if ($isDirect) {
-            return back()->with('error', 'Stok tidak mencukupi: '.$details.'.');
+            return back()->with('error', CheckoutService::shortageError($shortages));
         }
 
-        return redirect()->route('cart.index')->with('error', 'Sesuaikan jumlah di keranjang: '.$details.'.');
+        return redirect()->route('cart.index')->with('error', 'Sesuaikan jumlah di keranjang: '.CheckoutService::describeShortages($shortages).'.');
     }
 }

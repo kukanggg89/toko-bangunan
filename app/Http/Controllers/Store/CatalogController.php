@@ -20,7 +20,6 @@ class CatalogController extends Controller
 
         return view('store.catalog', [
             'products' => $this->catalogService->browse($search, $selectedCategory, $sort),
-            'categories' => $this->catalogService->categories(),
             'selectedCategory' => $selectedCategory,
             'search' => $search,
             'sort' => $sort,

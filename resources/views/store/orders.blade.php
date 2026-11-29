@@ -37,9 +37,9 @@
                         <div class="pb-4 border-b border-line/70 flex items-start justify-between gap-4">
                             <div class="min-w-0">
                                 <a href="{{ $detailUrl }}" class="heading-card hover:text-accent transition-colors tabular-nums">{{ $order->order_number }}</a>
-                                <p class="mt-0.5 text-sm text-ink-muted tabular-nums">{{ $order->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB</p>
+                                <p class="mt-0.5 text-sm text-ink-muted tabular-nums">{{ $order->created_at->format('d M Y, H:i') }} WIB</p>
                             </div>
-                            <x-status-badge :status="$order->status" class="shrink-0 text-right" />
+                            <x-order.status-badge :status="$order->status" class="shrink-0 text-right" />
                         </div>
 
                         <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -68,7 +68,7 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <x-order-actions :order="$order" />
+                                    <x-order.actions :order="$order" />
                                     <x-button variant="outline" :href="$detailUrl">Detail</x-button>
                                 </div>
                             </div>

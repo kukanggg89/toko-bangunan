@@ -1,6 +1,6 @@
 <x-layouts.store :title="'Masuk'" :bare="true">
     <x-auth-card :store-name="$storeSettings['store_name']" title="Selamat datang kembali" subtitle="Masuk untuk lanjut belanja dan cek pesanan.">
-        <form action="{{ route('login.submit') }}" method="POST" class="mt-8" x-data="{ forgotOpen: false }">
+        <form action="{{ route('login.store') }}" method="POST" class="mt-8" x-data="{ forgotOpen: false }">
             @csrf
 
             <div class="space-y-5">

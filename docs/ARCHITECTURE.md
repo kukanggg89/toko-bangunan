@@ -1,10 +1,10 @@
-# ARCHITECTURE.md: Website Toko Bahan Bangunan (Demo)
+# ARCHITECTURE.md: Website Toko Bahan Bangunan
 
 > Status: Living document.
 
 ## 1. Ringkasan Arsitektur
 
-Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
+Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), serta lapisan `Services` untuk aturan bisnis inti.
 
 Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: kalkulator masih memakai data tetap di `material-calculator.js` (target bagian 5.2), keranjang bersama, profil & alamat tersimpan, halaman owner, dan reset password oleh owner (bagian 5.6 sampai 5.8).
 
@@ -19,17 +19,24 @@ docs/
 
 app/
 ├── Enums/
-│   ├── OrderStatus.php           # Status pesanan, label, dan transisi yang diizinkan
+│   ├── OrderStatus.php           # Status pesanan, label, headline, dan transisi yang diizinkan
 │   └── PaymentStatus.php         # Status bukti transfer dan labelnya
 ├── Support/
 │   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
 │   └── Kilometer.php             # Format jarak km gaya Indonesia (12,5)
+├── Models/
+│   └── User.php                  # Termasuk isOwner(), first_name, initials untuk header
+├── Policies/
+│   └── OrderPolicy.php           # view (pembeli atau owner) dan manage (pembeli), selain itu 404
+├── Rules/
+│   └── PhoneNumber.php           # Validasi nomor HP dipakai register dan checkout
 ├── Services/
+│   ├── AddressService.php        # Alamat tersimpan: opsi + ongkir, batas jumlah, buat alamat baru
 │   ├── AuthService.php           # Login, register, logout, user aktif
 │   ├── CatalogService.php        # Produk aktif, pencarian, varian, produk terkait
 │   ├── CartService.php           # Ringkasan, tambah, ubah jumlah, hapus item keranjang
 │   ├── CheckoutService.php       # Siapkan checkout, buat pesanan (kunci stok, salin data, simpan alamat baru)
-│   ├── FulfillmentService.php    # Titik toko, tarif per jarak (haversine), tanggal ambil
+│   ├── FulfillmentService.php    # Titik toko, link petunjuk arah, tarif per jarak (haversine), tanggal ambil
 │   ├── OrderService.php          # Batal (stok kembali), terima, pesan ulang, kedaluwarsa otomatis
 │   ├── OrderQueryService.php     # Daftar dan detail pesanan untuk halaman akun
 │   ├── OrderStatusService.php    # Kunci baris pesanan, cek transisi per cara ambil, catat log status
@@ -45,8 +52,10 @@ app/
     │   │   ├── CatalogController.php
     │   │   ├── CartController.php
     │   │   ├── CheckoutController.php
-    │   │   ├── AccountOrderController.php
-    │   │   ├── AuthController.php
+    │   │   ├── OrderController.php         # Daftar, detail, batal, terima, pesan ulang
+    │   │   ├── OrderPaymentController.php  # Halaman bayar, unggah bukti, lihat bukti
+    │   │   ├── LoginController.php         # Form login, masuk, keluar
+    │   │   ├── RegisterController.php      # Form daftar, simpan akun
     │   │   └── PageController.php
     │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, StoreSale, Order, Buyer, Setting
     └── Requests/
@@ -55,27 +64,35 @@ app/
         │   ├── UpdateCartRequest.php
         │   ├── CheckoutRequest.php
         │   ├── UploadPaymentRequest.php
-        │   ├── LoginRequest.php
-        │   └── RegisterRequest.php
+        │   ├── LoginRequest.php       # Termasuk authenticate() dan batas percobaan
+        │   └── RegisterRequest.php    # Termasuk batas percobaan setelah validasi
         └── Owner/                # Menyusul: produk, stok, nota penjualan, status pesanan, reset password pembeli, pengaturan
 
 resources/
 ├── css/
-│   └── app.css                   # Token warna (@theme), utility judul heading-*, animasi, focus-visible
+│   ├── app.css                   # Titik masuk: import Tailwind dan file di bawah
+│   ├── theme.css                 # Token @theme: warna, ukuran teks, shadow (float, overlay, dialog), easing
+│   ├── base.css                  # Reset dasar, cursor, focus-visible, autofill
+│   ├── utilities.css             # @utility: heading-*, page-gutter, card-float, form-control, error-text, dll.
+│   ├── motion.css                # Keyframe rise-in dan aturan prefers-reduced-motion
+│   └── components/               # Gaya per komponen: hero, brand-marquee, notch, product-card, accordion, range-input, pin-map
 ├── js/
 │   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
 │   ├── components/               # Komponen Alpine (header, select, katalog beranda, kalkulator, varian, accordion, dialog)
 │   ├── features/                 # Perilaku halaman (keranjang, checkout, pembayaran, animasi, toast)
-│   └── lib/                      # Helper kecil (format rupiah, request JSON, kunci scroll)
+│   └── lib/                      # Helper kecil (format, request JSON, kunci scroll, motion, geo, pencarian alamat Photon, peta pin)
 └── views/
     ├── components/
     │   ├── layouts/              # store, store-header, store-footer, footer-link (owner menyusul)
     │   ├── form/                 # field (label + error), input, textarea, error
     │   ├── button, chip, icon-button, arrow-button        # Tombol dengan varian dan ukuran
-    │   ├── page, page-header, card, panel, product-grid   # Kerangka halaman dan kartu
-    │   ├── toast, toast-action, alert, notice             # Notifikasi (toast.js menyalin template x-toast)
-    │   ├── order-actions, cancel-order, confirm-action    # Aksi pesanan yang dipakai daftar dan detail
-    │   └── icon, product-card, status-badge, empty-state, dll.
+    │   ├── page, page-header, card, panel, option-card    # Kerangka halaman dan kartu
+    │   ├── toast/                # toast, action, stack (toast.js menyalin template x-toast)
+    │   ├── order/                # actions, cancel-button, status-badge, progress, status-timeline, fulfillment-details, item-list, totals
+    │   ├── product/              # card, grid
+    │   ├── checkout/             # steps, fulfillment-method, delivery-address, new-address-fields, address-search, pickup-details, order-summary
+    │   ├── home/                 # Bagian beranda: hero, brand-marquee, featured-products, material-calculator, reasons, cta-banner
+    │   └── icon, notice, confirm-action, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
     ├── errors/                   # Halaman error 403 dan 404
     └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
@@ -99,5 +116,5 @@ public/
    - Nilai status pesanan dan pembayaran memakai enum `OrderStatus` dan `PaymentStatus`, bukan string lepas. Kodenya bahasa Inggris sesuai `docs/PRD.md` bagian 9, labelnya bahasa Indonesia.
 3. **Kode bersih tanpa komentar:** Penamaan class, method, dan variabel harus jelas serta fungsi dibuat kecil dan fokus.
 4. **Pemetaan rute:** Mengikuti daftar halaman pada `docs/PRD.md` bagian 8 dalam Bahasa Indonesia (`/produk`, `/keranjang`, `/checkout`, `/akun/pesanan`, `/owner/*`).
-5. **UI lewat komponen:** Pola yang muncul lebih dari sekali (tombol, chip, field form, kartu, judul halaman) dipanggil dari `resources/views/components`, bukan disalin class-nya. Warna memakai token `@theme` di `app.css` (`text-danger`, `bg-ink-hover`, dll.), tidak menulis hex langsung di Blade. Harga ditulis dengan `@rupiah($nilai)`.
+5. **UI lewat komponen:** Pola yang muncul lebih dari sekali (tombol, chip, field form, kartu, judul halaman) dipanggil dari `resources/views/components`, bukan disalin class-nya. Warna, shadow, dan easing memakai token `@theme` di `theme.css` (`text-danger`, `bg-ink-hover`, dll.), tidak menulis hex langsung di Blade. Harga ditulis dengan `@rupiah($nilai)`.
 6. **Kontrak data view:** Data yang dibaca view (key array dari service seperti `$product['name']`, atau atribut Model seperti `$order->status`) adalah kontrak antara backend dan frontend. Perubahan key atau atribut wajib dikabarkan ke frontend dan diubah bersama view serta test-nya dalam PR yang sama. `php artisan test` wajib hijau sebelum merge, dengan feature test di `tests/Feature/` yang membuka tiap halaman.

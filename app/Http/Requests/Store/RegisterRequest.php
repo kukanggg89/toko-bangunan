@@ -2,10 +2,15 @@
 
 namespace App\Http\Requests\Store;
 
+use App\Rules\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 
 class RegisterRequest extends FormRequest
 {
+    private const MAX_ATTEMPTS = 8;
+
     public function authorize(): bool
     {
         return true;
@@ -21,7 +26,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{8,20}$/'],
+            'phone' => ['required', 'string', new PhoneNumber],
             'password' => [
                 'required', 'string', 'min:8', 'max:100', 'confirmed',
                 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/[^A-Za-z0-9]/',
@@ -38,11 +43,23 @@ class RegisterRequest extends FormRequest
             'email.email' => 'Format email belum benar.',
             'email.unique' => 'Email ini sudah terdaftar. Silakan masuk.',
             'phone.required' => 'Nomor HP wajib diisi.',
-            'phone.regex' => 'Nomor HP belum benar. Contoh: 0812 3456 7890.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.regex' => 'Kata sandi harus ada huruf besar, huruf kecil, dan simbol.',
             'password.confirmed' => 'Ulangi kata sandi belum sama.',
         ];
+    }
+
+    protected function passedValidation(): void
+    {
+        $throttleKey = 'register:'.$this->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+            throw ValidationException::withMessages([
+                'email' => 'Terlalu banyak percobaan pendaftaran. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.',
+            ]);
+        }
+
+        RateLimiter::hit($throttleKey, 60);
     }
 }

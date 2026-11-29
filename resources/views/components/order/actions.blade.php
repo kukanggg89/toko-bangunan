@@ -4,9 +4,9 @@
 
 @switch($order->status)
     @case(OrderStatus::AwaitingPayment)
-        <x-button variant="accent" :href="route('orders.payment', $order->order_number)">{{ $detailed ? 'Bayar & Kirim Bukti' : 'Bayar' }}</x-button>
+        <x-button variant="accent" :href="route('orders.payment.create', $order->order_number)">{{ $detailed ? 'Bayar & Kirim Bukti' : 'Bayar' }}</x-button>
         @if ($detailed)
-            <x-cancel-order :orderNumber="$order->order_number" />
+            <x-order.cancel-button :orderNumber="$order->order_number" />
         @endif
         @break
 
