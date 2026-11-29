@@ -1,6 +1,6 @@
 function dismissToast(toast) {
     toast.style.opacity = '0';
-    toast.style.transform = 'translateY(8px)';
+    toast.style.transform = 'translateY(-8px)';
     toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
     window.setTimeout(() => toast.remove(), 200);
 }

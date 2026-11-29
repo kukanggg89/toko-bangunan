@@ -6,7 +6,7 @@
 
 Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), serta lapisan `Services` untuk aturan bisnis inti.
 
-Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: kalkulator masih memakai data tetap di `material-calculator.js` (target bagian 5.2), keranjang bersama, profil & alamat tersimpan, halaman owner, dan reset password oleh owner (bagian 5.6 sampai 5.8).
+Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, halaman owner, dan reset password oleh owner (bagian 5.6 sampai 5.8).
 
 ## 2. Struktur Folder Modular
 
@@ -40,6 +40,7 @@ app/
 │   ├── OrderService.php          # Batal (stok kembali), terima, pesan ulang, kedaluwarsa otomatis
 │   ├── OrderQueryService.php     # Daftar dan detail pesanan untuk halaman akun
 │   ├── OrderStatusService.php    # Kunci baris pesanan, cek transisi per cara ambil, catat log status
+│   ├── ProductImageService.php   # Foto produk jadi persegi 1024 px, simpan AVIF, WebP, JPG di disk public
 │   └── PaymentService.php        # Unggah bukti transfer, tolak setelah batas bayar
 └── Http/
     ├── Middleware/
@@ -50,6 +51,7 @@ app/
     │   ├── Store/
     │   │   ├── HomeController.php
     │   │   ├── CatalogController.php
+    │   │   ├── CalculatorController.php    # Halaman kalkulator bahan
     │   │   ├── CartController.php
     │   │   ├── CheckoutController.php
     │   │   ├── OrderController.php         # Daftar, detail, batal, terima, pesan ulang
@@ -75,10 +77,10 @@ resources/
 │   ├── base.css                  # Reset dasar, cursor, focus-visible, autofill
 │   ├── utilities.css             # @utility: heading-*, page-gutter, card-float, form-control, error-text, dll.
 │   ├── motion.css                # Keyframe rise-in dan aturan prefers-reduced-motion
-│   └── components/               # Gaya per komponen: hero, brand-marquee, notch, product-card, accordion, range-input, pin-map
+│   └── components/               # Gaya per komponen: hero, brand-marquee, notch, product-card, accordion, pin-map
 ├── js/
 │   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
-│   ├── components/               # Komponen Alpine (header, select, katalog beranda, kalkulator, varian, accordion, dialog)
+│   ├── components/               # Komponen Alpine (header, select, katalog beranda, kalkulator, peta toko, varian, accordion, dialog)
 │   ├── features/                 # Perilaku halaman (keranjang, checkout, pembayaran, animasi, toast)
 │   └── lib/                      # Helper kecil (format, request JSON, kunci scroll, motion, geo, pencarian alamat Photon, peta pin)
 └── views/
@@ -91,9 +93,10 @@ resources/
     │   ├── order/                # actions, cancel-button, status-badge, progress, status-timeline, fulfillment-details, item-list, totals
     │   ├── product/              # card, grid
     │   ├── checkout/             # steps, fulfillment-method, delivery-address, new-address-fields, address-search, pickup-details, order-summary
+    │   ├── calculator/           # amount-field, estimate (dipakai beranda dan /kalkulator)
     │   ├── home/                 # Bagian beranda: hero, brand-marquee, featured-products, material-calculator, reasons, cta-banner
     │   └── icon, notice, confirm-action, empty-state, dll.
-    ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
+    ├── store/                    # Beranda, katalog, detail, kalkulator, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
     ├── errors/                   # Halaman error 403 dan 404
     └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
 
@@ -102,8 +105,14 @@ routes/
 ├── store.php                     # Rute publik, pembeli, dan placeholder /owner
 └── owner.php                     # Menyusul: rute dashboard owner (/owner/*)
 
+database/seeders/
+├── ProductImageSeeder.php        # Pasang foto dari images/products/{slug} ke produk, dilewati saat test
+└── images/products/             # Foto final per produk, nama file = slug (jpg, png, atau webp)
+
 public/
-└── images/                       # Foto hero, banner, produk studio, dan logo merek (brands/)
+└── images/                       # Foto hero, banner, dan logo merek (brands/)
+
+storage/app/public/products/      # Hasil olahan foto produk, diakses lewat /storage (php artisan storage:link)
 ```
 
 ## 3. Aturan Modularitas & Konvensi

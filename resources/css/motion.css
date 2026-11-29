@@ -15,7 +15,7 @@
 }
 
 .toast-enter {
-    --rise-from: 10px;
+    --rise-from: -10px;
     animation: rise-in 200ms var(--ease-snappy) both;
 }
 

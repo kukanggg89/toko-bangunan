@@ -9,7 +9,7 @@
                 class="mt-4"
                 icon="bag"
                 title="Keranjang masih kosong"
-                description="Pilih semen, bata ringan, besi, atau bahan lain dari katalog."
+                description="Pilih bahan dari katalog."
                 actionLabel="Lihat Katalog"
                 :actionHref="route('catalog.index')"
             />
@@ -81,7 +81,7 @@
 
                     <dl class="mt-5 space-y-4 border-b border-line pb-5">
                         <x-summary-row label="Subtotal" data-cart-subtotal>@rupiah($subtotal)</x-summary-row>
-                        <x-summary-row label="Ongkir">Dihitung saat checkout</x-summary-row>
+                        <x-summary-row label="Ongkir">-</x-summary-row>
                     </dl>
 
                     <dl class="mt-5">

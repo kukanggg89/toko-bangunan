@@ -4,19 +4,19 @@
     $reasons = [
         [
             'title' => 'Stok terkunci saat checkout',
-            'body' => 'Begitu pesanan dibuat, stok langsung dikurangi dan diamankan agar tidak terbeli orang lain selama menunggu transfer.',
+            'body' => 'Stok langsung diamankan begitu pesanan dibuat, jadi tidak terbeli orang lain selama Anda transfer.',
         ],
         [
             'title' => 'Armada toko satu kota',
-            'body' => 'Material berat seperti semen, besi, dan granit diantar langsung oleh armada toko dengan ongkir sesuai jarak yang tampil sebelum bayar.',
+            'body' => 'Semen, besi, dan pasir diantar armada toko. Ongkir dihitung dari jarak dan tampil sebelum bayar.',
         ],
         [
             'title' => 'Batas transfer '.$paymentDeadlineHours.' jam',
-            'body' => 'Transfer ke rekening resmi toko dan unggah bukti dari halaman pesanan. Lewat batas waktu, pesanan batal otomatis dan stok kembali.',
+            'body' => 'Unggah bukti transfer dari halaman pesanan. Lewat batas waktu, pesanan batal otomatis.',
         ],
         [
             'title' => 'Batal mudah sebelum bayar',
-            'body' => 'Berubah pikiran sebelum transfer? Batalkan pesanan langsung dari Detail Pesanan dalam satu klik.',
+            'body' => 'Selama belum transfer, pesanan bisa dibatalkan sendiri dari detail pesanan.',
         ],
     ];
 @endphp

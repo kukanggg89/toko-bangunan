@@ -1,4 +1,4 @@
-<div id="toast-root" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2.5 sm:max-w-sm pointer-events-none">
+<div id="toast-root" class="fixed inset-x-5 top-21 sm:top-23 z-50 mx-auto flex flex-col sm:items-center gap-2.5 sm:max-w-md pointer-events-none">
     @if (session('success'))
         <x-toast tone="success" icon="check">{{ session('success') }}</x-toast>
     @endif

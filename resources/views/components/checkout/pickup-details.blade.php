@@ -33,7 +33,7 @@
                     <x-form.input type="tel" name="pickup_phone" :value="old('pickup_phone', $user->phone)" required autocomplete="tel" placeholder="08xx-xxxx-xxxx" />
                 </x-form.field>
             </div>
-            <p class="mt-2 text-xs text-ink-muted">Ganti kalau yang datang orang lain, misal tukang atau sopir.</p>
+            <p class="mt-2 text-xs text-ink-muted">Ganti jika yang datang orang lain.</p>
         </div>
 
         <x-form.field label="Tanggal Ambil" for="pickup_date">

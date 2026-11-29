@@ -77,7 +77,7 @@ class CheckoutController extends Controller
 
         return redirect()
             ->route('orders.payment.create', $result['order_number'])
-            ->with('success', 'Pesanan '.$result['order_number'].' berhasil dibuat. Stok sudah diamankan untuk Anda.');
+            ->with('success', 'Pesanan '.$result['order_number'].' berhasil dibuat.');
     }
 
     private function directItem(bool $isDirect): ?array

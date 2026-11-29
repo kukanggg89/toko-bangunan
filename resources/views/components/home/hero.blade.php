@@ -38,7 +38,7 @@
         @foreach ($heroStats as [$statValue, $statLabel])
             <div data-hero-stat class="flex flex-col-reverse gap-3">
                 <dt class="text-sm text-ink-muted">{{ $statLabel }}</dt>
-                <dd class="font-display text-3xl sm:text-[2.6rem] font-semibold leading-none text-ink tabular-nums">{{ $statValue }}</dd>
+                <dd class="font-display text-3xl sm:text-[2.6rem] font-semibold leading-none text-ink tabular-nums">{{ $statValue }}<span class="text-accent">+</span></dd>
             </div>
         @endforeach
     </dl>

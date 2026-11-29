@@ -8,6 +8,7 @@ use App\Models\Address;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Services\FulfillmentService;
 use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\PaymentService;
+use App\Services\ProductImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -31,7 +33,14 @@ class StoreFlowTest extends TestCase
 
     public function test_public_pages_render_cleanly(): void
     {
-        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Kayu Meranti');
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('TB Sumber Jaya')
+            ->assertSee('Kayu Meranti')
+            ->assertSee('alt="Dynamix"', false)
+            ->assertSee('/images/brands/avitex.avif', false)
+            ->assertSee('/images/brands/avitex.png', false)
+            ->assertDontSee('Niro Granite');
         $this->get('/produk')->assertOk()->assertSee('Katalog');
         $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
@@ -40,6 +49,57 @@ class StoreFlowTest extends TestCase
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
+    }
+
+    public function test_calculator_lists_only_sellable_materials_with_capacity(): void
+    {
+        $this->get('/kalkulator')
+            ->assertOk()
+            ->assertSee('Kalkulator Bahan')
+            ->assertSee('Pasir Lumajang')
+            ->assertSee('Cat Tembok 5 kg')
+            ->assertDontSee('Kuas Cat');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(route('calculator'))
+            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Pasir Lumajang', 'Hitung bahan lain']);
+
+        ProductVariant::whereNotNull('calculator_basis')->update(['is_active' => false]);
+
+        $this->get('/kalkulator')->assertOk()->assertSee('Kalkulator belum tersedia');
+        $this->get('/')->assertOk()->assertDontSee('Hitung Kebutuhan');
+    }
+
+    public function test_product_photo_is_stored_as_square_formats_and_shown_on_card(): void
+    {
+        Storage::fake(ProductImageService::DISK);
+        $source = sys_get_temp_dir().'/'.uniqid('foto-').'.png';
+        imagepng(imagecreatetruecolor(1600, 1200), $source);
+        $product = Product::where('slug', 'semen')->firstOrFail();
+
+        $path = app(ProductImageService::class)->store($source, $product->slug);
+        $product->images()->create(['path' => $path, 'sort_order' => 0]);
+        unlink($source);
+
+        $disk = Storage::disk(ProductImageService::DISK);
+        foreach (['avif', 'webp', 'jpg'] as $format) {
+            $disk->assertExists("products/semen.{$format}");
+        }
+        $this->assertSame([1024, 1024], array_slice(getimagesizefromstring($disk->get('products/semen.jpg')), 0, 2));
+        $this->get(route('catalog.index'))->assertSee('/storage/products/semen.avif', false);
+    }
+
+    public function test_contact_shows_store_map_and_distance_ranges(): void
+    {
+        $this->get('/kontak')
+            ->assertOk()
+            ->assertSee('storeMap(', false)
+            ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=', false)
+            ->assertSee('0 - 5 km')
+            ->assertSee('Estimasi 1 hari')
+            ->assertDontSee('sampai')
+            ->assertDontSee('setelah pembayaran dikonfirmasi');
     }
 
     public function test_catalog_shows_one_card_per_product_and_only_sellable_variants(): void
@@ -109,7 +169,7 @@ class StoreFlowTest extends TestCase
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
         $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
 
-        $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('Gratis ongkir');
+        $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('km, gratis ongkir');
 
         $payload = [
             'fulfillment_method' => 'delivery',
@@ -235,7 +295,7 @@ class StoreFlowTest extends TestCase
         $this->assertSame(PaymentStatus::Pending, $payment->status);
         Storage::disk('local')->assertExists($payment->proof_path);
         $this->assertSame(OrderStatus::AwaitingConfirmation, $order->fresh()->status);
-        $this->get($orderUrl)->assertOk()->assertSee('Menunggu Konfirmasi')->assertSee('Bukti transfer sedang dicek toko');
+        $this->get($orderUrl)->assertOk()->assertSee('Menunggu Konfirmasi')->assertSee('aria-label="Tahap pesanan"', false);
         $this->get('/pesanan/'.$order->order_number.'/bukti/'.$payment->id)->assertOk();
 
         $this->post($paymentUrl, [
@@ -250,7 +310,7 @@ class StoreFlowTest extends TestCase
         $this->post($orderUrl.'/terima')->assertSessionHas('error');
 
         $this->advanceOrder($order, OrderStatus::Processing, OrderStatus::ReadyForPickup);
-        $this->get($orderUrl)->assertOk()->assertSee('Barang siap diambil di toko')->assertSee('Sudah Diambil');
+        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah Diambil');
 
         $this->post($orderUrl.'/terima')->assertSessionHas('success');
         $this->post($orderUrl.'/terima')->assertSessionHas('error');

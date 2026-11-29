@@ -134,9 +134,10 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 
 ### Publik & Tamu (8)
-- `/` : Beranda (hero dengan angka toko, marquee merek, produk pilihan dengan filter kategori, kalkulator material dengan tombol Masukkan ke Keranjang, alasan memilih toko, banner penutup)
+- `/` : Beranda (hero dengan angka toko, marquee merek, produk pilihan dengan filter kategori, kalkulator singkat empat bahan dengan tombol ke halaman kalkulator, alasan memilih toko, banner penutup)
 - `/produk` : Katalog (grid produk, pencarian, filter kategori, paginasi)
 - `/produk/{slug}` : Detail Produk (foto, deskripsi, pilihan varian, satuan, harga, stok, jumlah, Tambah ke Keranjang)
+- `/kalkulator` : Kalkulator material (pilih bahan dan varian, isi luas, panjang, atau volume, lihat jumlah, harga, dan sisa stok, Masukkan ke Keranjang)
 - `/kontak` : Kontak & Tentang Toko (alamat, peta toko dengan tombol Petunjuk Arah ke Google Maps, jam buka, kontak, tarif ongkir per jarak, aturan pembatalan dan ambil di toko)
 - `/privasi` : Kebijakan Privasi (data yang disimpan, tujuan, akses, penghapusan/anonimisasi akun)
 - `/register` : Pendaftaran pembeli (nama, email, telepon, password, konfirmasi)

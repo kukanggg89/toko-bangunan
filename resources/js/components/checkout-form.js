@@ -56,7 +56,7 @@ export default (config) => {
             const quote = this.quote;
             if (!this.isDelivery || !quote || quote.outOfRange) return '';
 
-            return `Estimasi ${quote.days} hari setelah pembayaran dikonfirmasi`;
+            return `Estimasi ${quote.days} hari`;
         },
 
         get totalText() {
@@ -73,7 +73,7 @@ export default (config) => {
             const distance = `${formatKm(quote.distance)} km dari toko`;
             if (quote.outOfRange) return `${distance}, di luar jangkauan kirim (maksimal ${formatKm(config.maxKm)} km).`;
 
-            return `${distance} · Ongkir ${quote.fee === 0 ? 'gratis' : formatRupiah(quote.fee)}`;
+            return `${distance}, ${quote.fee === 0 ? 'gratis ongkir' : `ongkir ${formatRupiah(quote.fee)}`}`;
         },
 
         async showMap() {

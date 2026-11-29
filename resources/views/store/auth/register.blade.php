@@ -1,5 +1,5 @@
 <x-layouts.store :title="'Daftar'" :bare="true">
-    <x-auth-card :store-name="$storeSettings['store_name']" title="Buat akun" subtitle="Daftar untuk menyimpan alamat dan memantau pengiriman.">
+    <x-auth-card :store-name="$storeSettings['store_name']" title="Buat akun">
         <form action="{{ route('register.store') }}" method="POST" class="mt-8 space-y-5">
             @csrf
 

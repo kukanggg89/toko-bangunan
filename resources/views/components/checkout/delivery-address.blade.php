@@ -24,7 +24,7 @@
                                 <span class="mt-2 block error-text">Di luar jangkauan kirim</span>
                             @else
                                 <span class="mt-2 block text-xs text-ink-muted tabular-nums">
-                                    {{ Kilometer::format($quote['distance_km']) }} km · {{ $quote['fee'] === 0 ? 'Gratis ongkir' : 'Ongkir '.Rupiah::format($quote['fee']) }}
+                                    {{ Kilometer::format($quote['distance_km']) }} km, {{ $quote['fee'] === 0 ? 'gratis ongkir' : 'ongkir '.Rupiah::format($quote['fee']) }}
                                 </span>
                             @endif
                         </span>
@@ -49,7 +49,7 @@
             </div>
 
             @unless ($canAddAddress)
-                <p class="mt-3 text-xs text-ink-muted">Sudah {{ AddressService::MAX_PER_USER }} alamat tersimpan. Hapus salah satu di profil untuk menambah alamat baru.</p>
+                <p class="mt-3 text-xs text-ink-muted">Batas {{ AddressService::MAX_PER_USER }} alamat tersimpan sudah tercapai.</p>
             @endunless
             <x-form.error name="saved_address_id" class="mt-2" />
         @endif

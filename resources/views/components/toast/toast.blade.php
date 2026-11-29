@@ -16,7 +16,7 @@
     data-toast-ms="{{ $duration }}"
     role="{{ $isError ? 'alert' : 'status' }}"
     {{ $attributes->class([
-        'toast-enter pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-white shadow-dialog',
+        'toast-enter pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-sm text-white shadow-dialog ring-1 ring-white/10',
         'bg-danger' => $isError,
         'bg-ink' => ! $isError,
     ]) }}

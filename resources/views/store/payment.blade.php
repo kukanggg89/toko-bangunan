@@ -10,9 +10,8 @@
     <x-page>
         <x-page-header title="Pembayaran">
             <x-slot:meta>
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+                <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <span class="font-medium text-ink tabular-nums">{{ $order->order_number }}</span>
-                    <span aria-hidden="true" class="text-ink-muted">·</span>
                     <x-order.status-badge :status="$order->status" />
                 </p>
             </x-slot:meta>

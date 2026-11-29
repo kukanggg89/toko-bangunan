@@ -1,5 +1,5 @@
 <x-layouts.store :title="'Masuk'" :bare="true">
-    <x-auth-card :store-name="$storeSettings['store_name']" title="Selamat datang kembali" subtitle="Masuk untuk lanjut belanja dan cek pesanan.">
+    <x-auth-card :store-name="$storeSettings['store_name']" title="Selamat datang kembali">
         <form action="{{ route('login.store') }}" method="POST" class="mt-8" x-data="{ forgotOpen: false }">
             @csrf
 
@@ -29,8 +29,7 @@
 
             <p id="forgot-help" x-show="forgotOpen" x-cloak class="mb-1 rounded-2xl bg-surface px-4 py-3 text-sm text-ink-muted">
                 Hubungi toko di
-                <a href="tel:{{ preg_replace('/\D/', '', $storeSettings['store_phone']) }}" class="font-medium text-ink underline underline-offset-4">{{ $storeSettings['store_phone'] }}</a>.
-                Kami bantu atur ulang kata sandi Anda.
+                <a href="tel:{{ preg_replace('/\D/', '', $storeSettings['store_phone']) }}" class="font-medium text-ink underline underline-offset-4">{{ $storeSettings['store_phone'] }}</a> untuk atur ulang kata sandi.
             </p>
 
             <x-button type="submit" size="lg" class="mt-4 w-full">Masuk</x-button>
