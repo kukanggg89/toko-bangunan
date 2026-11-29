@@ -2,109 +2,71 @@
 
 namespace App\Services;
 
-use App\Data\DemoStore;
-use Carbon\Carbon;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
 class AuthService
 {
-    public function __construct(private DemoStore $store) {}
-
-    public function currentUser(): ?array
+    public function currentUser(): ?User
     {
-        $userId = Session::get('demo_user_id');
-        if (! $userId) {
+        $user = Auth::user();
+
+        if ($user !== null && ! $user->is_active) {
+            $this->logout();
+
             return null;
         }
 
-        $data = $this->store->read();
-        foreach ($data['users'] as $user) {
-            if ((int) $user['id'] === (int) $userId && ! empty($user['is_active'])) {
-                return $user;
-            }
-        }
-
-        Session::forget('demo_user_id');
-
-        return null;
+        return $user;
     }
 
     public function currentUserId(): int
     {
-        return (int) ($this->currentUser()['id'] ?? 0);
+        return (int) $this->currentUser()?->id;
     }
 
-    public function attemptLogin(string $identifier, string $password): ?array
+    public function attemptLogin(string $email, string $password, bool $remember): ?User
     {
-        $needle = mb_strtolower(trim($identifier));
-        $data = $this->store->read();
+        $credentials = [
+            'email' => mb_strtolower(trim($email)),
+            'password' => $password,
+            'is_active' => true,
+        ];
 
-        foreach ($data['users'] as $user) {
-            if (empty($user['is_active'])) {
-                continue;
-            }
-
-            $matchesUsername = isset($user['username']) && mb_strtolower((string) $user['username']) === $needle;
-            $matchesEmail = mb_strtolower((string) $user['email']) === $needle;
-
-            if (($matchesUsername || $matchesEmail) && hash_equals((string) $user['password'], $password)) {
-                Session::regenerate();
-                Session::put('demo_user_id', (int) $user['id']);
-
-                return $user;
-            }
+        if (! Auth::attempt($credentials, $remember)) {
+            return null;
         }
 
-        return null;
+        Session::regenerate();
+
+        return Auth::user();
     }
 
-    public function registerBuyer(array $input): array
+    public function registerBuyer(array $input): User
     {
-        $email = mb_strtolower(trim($input['email']));
+        $user = User::create([
+            'name' => trim($input['name']),
+            'email' => mb_strtolower(trim($input['email'])),
+            'phone' => trim($input['phone']),
+            'password' => $input['password'],
+        ]);
 
-        $created = $this->store->transaction(function (array &$data) use ($input, $email): array {
-            foreach ($data['users'] as $existing) {
-                if (mb_strtolower((string) $existing['email']) === $email) {
-                    return ['error' => 'Email sudah terdaftar. Silakan masuk dengan akun tersebut.'];
-                }
-            }
+        Auth::login($user);
+        Session::regenerate();
 
-            $user = [
-                'id' => $this->store->nextId($data['users']),
-                'username' => explode('@', $email)[0],
-                'name' => trim($input['name']),
-                'email' => $email,
-                'phone' => trim($input['phone']),
-                'password' => $input['password'],
-                'role' => 'buyer',
-                'is_active' => true,
-                'created_at' => Carbon::now('Asia/Jakarta')->toIso8601String(),
-            ];
-
-            $data['users'][] = $user;
-
-            return ['user' => $user];
-        });
-
-        if (isset($created['user'])) {
-            Session::regenerate();
-            Session::put('demo_user_id', (int) $created['user']['id']);
-        }
-
-        return $created;
+        return $user;
     }
 
     public function logout(): void
     {
-        Session::forget('demo_user_id');
+        Auth::logout();
         Session::invalidate();
         Session::regenerateToken();
     }
 
-    public function isOwner(?array $user = null): bool
+    public function isOwner(?User $user = null): bool
     {
-        $target = $user ?? $this->currentUser();
-
-        return $target !== null && ($target['role'] ?? null) === 'owner';
+        return ($user ?? $this->currentUser())?->role === 'owner';
     }
 }

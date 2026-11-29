@@ -1,19 +1,20 @@
 # TB Sumber Jaya
 
-Toko bahan bangunan online berbasis Laravel 13. Data toko (akun, produk, pesanan, pembayaran) disimpan di `storage/app/demo_data.json` dan dibuat otomatis saat aplikasi pertama kali dibuka, jadi tidak perlu seeding database.
+Toko bahan bangunan online berbasis Laravel 13 dan MariaDB. Integrasi database masih berjalan bertahap: akun sudah tersimpan di database, sedangkan katalog, keranjang, dan pesanan masih membaca `storage/app/demo_data.json` sampai tahap integrasinya selesai.
 
 ## 1. Siapkan tools
 
 | Tool | Versi minimal |
 | --- | --- |
 | PHP | 8.3 |
+| MariaDB | 10.11 |
 | Composer | 2.x |
 | Node.js | 20.19 atau 22.12+ |
 | Git | versi apa saja |
 
-Ekstensi PHP yang harus aktif: `pdo_sqlite`, `fileinfo`, `mbstring`, `openssl`, `curl`, `zip`.
+Ekstensi PHP yang harus aktif: `pdo_mysql`, `fileinfo`, `mbstring`, `openssl`, `curl`, `zip`.
 
-Di Windows paling gampang pakai [Laragon](https://laragon.org), karena PHP dan Composer sudah termasuk. Cek versinya:
+Di Windows paling gampang pakai [Laragon](https://laragon.org), karena PHP, Composer, dan MariaDB sudah termasuk. Pastikan MariaDB di Laragon sudah **Start**. Cek versinya:
 
 ```bash
 php -v
@@ -29,11 +30,12 @@ Cukup sekali di awal. Ambil repo lewat `git clone`, jangan **Download ZIP** dari
 ```bash
 git clone https://github.com/kukanggg89/toko-bangunan.git
 cd toko-bangunan
+mysql -u root -e "CREATE DATABASE toko_bangunan CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 composer run setup
 php artisan serve
 ```
 
-`composer run setup` meng-install semua paket, membuat `.env`, dan build tampilan. Kalau ditanya mau membuat `database/database.sqlite`, jawab `yes`.
+`composer run setup` meng-install semua paket, membuat `.env` (terhubung ke database `toko_bangunan` dengan user `root` tanpa password), membuat tabel beserta data awal, lalu build tampilan.
 
 Di VS Code, buka folder `toko-bangunan` lewat **File > Open Folder**, bukan folder induknya, supaya terminal langsung berada di folder repo.
 
@@ -44,16 +46,20 @@ git config --global user.name "Nama Kamu"
 git config --global user.email "email-github@contoh.com"
 ```
 
-Buka http://127.0.0.1:8000, lalu masuk pakai akun demo:
+Buka http://127.0.0.1:8000, lalu masuk pakai akun bawaan:
 
-| Peran | Username | Password |
+| Peran | Email | Password |
 | --- | --- | --- |
-| Pembeli | `user` | `user` |
-| Pemilik toko | `admin` | `admin` |
+| Pembeli | `user@mail.com` | `user` |
+| Pemilik toko | `admin@mail.com` | `admin` |
 
-Akun pembeli sudah punya dua pesanan contoh. Halaman pemilik toko masih placeholder.
+Halaman pemilik toko masih placeholder.
 
-Untuk mengembalikan data ke kondisi awal, hapus `storage/app/demo_data.json` lalu muat ulang halaman.
+Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ikut terhapus):
+
+```bash
+php artisan migrate:fresh --seed
+```
 
 ## 3. Alur ngoding
 

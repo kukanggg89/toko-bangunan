@@ -14,15 +14,17 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'identifier' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'string', 'email', 'max:150'],
             'password' => ['required', 'string', 'max:100'],
+            'remember' => ['nullable', 'boolean'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'identifier.required' => 'Masukkan email atau username Anda.',
+            'email.required' => 'Masukkan email Anda.',
+            'email.email' => 'Format email belum benar.',
             'password.required' => 'Masukkan kata sandi Anda.',
         ];
     }

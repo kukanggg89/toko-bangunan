@@ -3,12 +3,18 @@
 namespace Tests\Feature;
 
 use App\Data\DemoStore;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StoreFlowTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected $seed = true;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -25,7 +31,7 @@ class StoreFlowTest extends TestCase
         $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Wilayah');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
-        $this->get('/register')->assertOk()->assertSee('Daftar Akun');
+        $this->get('/register')->assertOk()->assertSee('Buat akun');
     }
 
     public function test_catalog_groups_variants_and_detail_lists_every_brand(): void
@@ -44,7 +50,7 @@ class StoreFlowTest extends TestCase
 
     public function test_direct_checkout_orders_only_that_product_and_keeps_cart(): void
     {
-        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
         $this->post('/keranjang', ['product_id' => 1, 'quantity' => 2]);
 
         $this->post('/checkout/langsung', ['product_id' => 5, 'quantity' => 3])
@@ -87,7 +93,7 @@ class StoreFlowTest extends TestCase
         $response->assertRedirect('/login');
 
         $login = $this->post('/login', [
-            'identifier' => 'user',
+            'email' => 'user@mail.com',
             'password' => 'user',
         ]);
 
@@ -96,7 +102,7 @@ class StoreFlowTest extends TestCase
 
     public function test_removed_cart_item_can_be_restored(): void
     {
-        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
         $this->post('/keranjang', ['product_id' => 1, 'quantity' => 3]);
         $itemId = app(DemoStore::class)->read()['cart_items'][0]['id'];
 
@@ -114,7 +120,7 @@ class StoreFlowTest extends TestCase
         Storage::fake('local');
 
         $this->post('/login', [
-            'identifier' => 'user',
+            'email' => 'user@mail.com',
             'password' => 'user',
         ])->assertRedirect('/produk');
 
@@ -182,8 +188,8 @@ class StoreFlowTest extends TestCase
             'name' => 'Budi Pembeli',
             'email' => 'budi@contoh.example',
             'phone' => '081299998888',
-            'password' => 'rahasia',
-            'password_confirmation' => 'rahasia',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
         ])->assertRedirect('/produk');
 
         $data = app(DemoStore::class)->read();
@@ -194,10 +200,44 @@ class StoreFlowTest extends TestCase
         $this->post('/logout')->assertRedirect('/');
 
         $this->post('/login', [
-            'identifier' => 'admin',
+            'email' => 'admin@mail.com',
             'password' => 'admin',
         ])->assertRedirect('/owner');
 
         $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
+    }
+
+    public function test_login_rejects_wrong_password_and_inactive_account(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'salah'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        User::where('email', 'user@mail.com')->update(['is_active' => false]);
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_register_requires_strong_password_and_unique_email(): void
+    {
+        $this->post('/register', [
+            'name' => 'Sari',
+            'email' => 'sari@contoh.example',
+            'phone' => '081277776666',
+            'password' => 'lemah123',
+            'password_confirmation' => 'lemah123',
+        ])->assertSessionHasErrors('password');
+
+        $this->post('/register', [
+            'name' => 'Rina Lain',
+            'email' => 'USER@mail.com',
+            'phone' => '081277776666',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
     }
 }

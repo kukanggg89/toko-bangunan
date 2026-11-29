@@ -32,21 +32,22 @@ class AuthController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             return back()
-                ->withInput($request->only('identifier'))
-                ->withErrors(['identifier' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."]);
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."]);
         }
 
         $user = $this->authService->attemptLogin(
-            (string) $request->validated('identifier'),
+            (string) $request->validated('email'),
             (string) $request->validated('password'),
+            $request->boolean('remember'),
         );
 
         if ($user === null) {
             RateLimiter::hit($throttleKey, 60);
 
             return back()
-                ->withInput($request->only('identifier'))
-                ->withErrors(['identifier' => 'Email/username atau kata sandi tidak cocok.']);
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors(['email' => 'Email atau kata sandi tidak cocok.']);
         }
 
         RateLimiter::clear($throttleKey);
@@ -59,10 +60,10 @@ class AuthController extends Controller
 
         $intended = $request->session()->pull('url.intended');
         if (is_string($intended) && $intended !== '') {
-            return redirect()->to($intended)->with('success', 'Selamat datang, '.$user['name'].'.');
+            return redirect()->to($intended)->with('success', 'Selamat datang, '.$user->name.'.');
         }
 
-        return redirect()->route('catalog.index')->with('success', 'Selamat datang, '.$user['name'].'.');
+        return redirect()->route('catalog.index')->with('success', 'Selamat datang, '.$user->name.'.');
     }
 
     public function showRegister(): View|RedirectResponse
@@ -86,13 +87,7 @@ class AuthController extends Controller
         }
 
         RateLimiter::hit($throttleKey, 60);
-        $result = $this->authService->registerBuyer($request->validated());
-
-        if (isset($result['error'])) {
-            return back()
-                ->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['email' => $result['error']]);
-        }
+        $this->authService->registerBuyer($request->validated());
 
         $intended = $request->session()->pull('url.intended');
         if (is_string($intended) && $intended !== '') {
