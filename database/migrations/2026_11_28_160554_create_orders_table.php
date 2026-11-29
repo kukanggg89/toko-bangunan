@@ -41,6 +41,8 @@ return new class extends Migration
 
             $table->date('pickup_date')->nullable();
 
+            $table->date('estimated_arrival')->nullable();
+
             $table->timestamps();
 
             $table->index('user_id');
@@ -92,6 +94,7 @@ return new class extends Migration
                     AND shipping_distance_km IS NULL
                     AND shipping_fee = 0
                     AND pickup_date IS NOT NULL
+                    AND estimated_arrival IS NULL
                 )
             )
         ");

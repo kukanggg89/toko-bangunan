@@ -15,8 +15,7 @@ docs/
 ├── PRD.md                        # Kebutuhan produk, aturan bisnis, alur, skema DB target
 ├── DESIGN.md                     # Arah visual, palet, tipografi, ikon, komponen, aset foto
 ├── ARCHITECTURE.md               # Dokumen ini
-├── ERD.drawio                    # ERD notasi Chen (17 entitas, 21 relasi)
-└── PDM.drawio                    # PDM 20 tabel: tipe, FK, index, CHECK
+└── PDM.drawio                    # PDM 19 tabel: tipe, FK, index, CHECK
 
 app/
 ├── Data/

@@ -6,9 +6,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['order_number', 'user_id', 'fulfillment_method', 'recipient_name', 'recipient_phone', 'shipping_address', 'shipping_latitude', 'shipping_longitude', 'shipping_distance_km', 'shipping_fee', 'note', 'payment_due_at', 'pickup_date'])]
+#[Fillable(['order_number', 'user_id', 'fulfillment_method', 'recipient_name', 'recipient_phone', 'shipping_address', 'shipping_latitude', 'shipping_longitude', 'shipping_distance_km', 'shipping_fee', 'note', 'payment_due_at', 'pickup_date', 'estimated_arrival'])]
 class Order extends Model
 {
     protected function casts(): array
@@ -19,6 +18,7 @@ class Order extends Model
             'shipping_distance_km' => 'decimal:2',
             'payment_due_at' => 'datetime',
             'pickup_date' => 'date',
+            'estimated_arrival' => 'date',
         ];
     }
 
@@ -35,11 +35,6 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
-    }
-
-    public function shipment(): HasOne
-    {
-        return $this->hasOne(Shipment::class);
     }
 
     public function statusLogs(): HasMany
