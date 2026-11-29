@@ -63,6 +63,8 @@ php artisan migrate:fresh --seed
 
 Foto produk diproses saat seed. Kalau foto produk tidak muncul, jalankan `php artisan storage:link` sekali, lalu seed ulang.
 
+Saat di-hosting di balik proxy atau load balancer, isi `TRUSTED_PROXIES` di `.env` dengan IP proxy tersebut. Biarkan kosong di lokal.
+
 ## 3. Alur ngoding
 
 Branch `main` dikunci: perubahan hanya bisa masuk lewat pull request (PR) yang sudah di-approve.

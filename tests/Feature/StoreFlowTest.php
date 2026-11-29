@@ -486,6 +486,19 @@ class StoreFlowTest extends TestCase
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertRedirect('/produk');
     }
 
+    public function test_login_lock_survives_spoofed_forwarded_ip(): void
+    {
+        foreach (range(1, 10) as $attempt) {
+            $this->withHeader('X-Forwarded-For', "10.0.0.{$attempt}")
+                ->post('/login', ['email' => 'user@mail.com', 'password' => 'salah']);
+        }
+
+        $this->withHeader('X-Forwarded-For', '10.0.0.99')
+            ->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
     public function test_checkout_rejects_malformed_address_id_and_speaks_indonesian(): void
     {
         $this->loginAsBuyer();

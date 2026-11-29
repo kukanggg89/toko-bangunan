@@ -101,6 +101,7 @@ resources/
     └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
 
 lang/id/validation.php            # Pesan validasi bawaan dan nama field dalam bahasa Indonesia
+config/trustedproxy.php           # Proxy tepercaya dari TRUSTED_PROXIES, kosong berarti header X-Forwarded-* diabaikan
 
 routes/
 ├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)
