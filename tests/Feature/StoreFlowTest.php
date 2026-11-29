@@ -35,6 +35,8 @@ class StoreFlowTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertSee('TB Sumber Jaya')
             ->assertSee('Kayu Meranti')
             ->assertSee('alt="Dynamix"', false)

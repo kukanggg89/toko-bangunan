@@ -44,6 +44,7 @@ app/
 │   └── PaymentService.php        # Unggah bukti transfer, tolak setelah batas bayar
 └── Http/
     ├── Middleware/
+    │   ├── AddSecurityHeaders.php    # X-Frame-Options dan X-Content-Type-Options di semua halaman web
     │   ├── EnsureUserIsLoggedIn.php  # Arahkan tamu ke login
     │   ├── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request, agar stok tidak tersangkut walau tanpa cron
     │   └── (menyusul)                # EnsureUserIsOwner, EnsurePasswordChanged (tahan akun must_change_password di form ganti password)
