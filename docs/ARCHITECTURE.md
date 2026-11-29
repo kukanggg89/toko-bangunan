@@ -100,6 +100,8 @@ resources/
     ├── errors/                   # Halaman error 403 dan 404
     └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
 
+lang/id/validation.php            # Pesan validasi bawaan dan nama field dalam bahasa Indonesia
+
 routes/
 ├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)
 ├── store.php                     # Rute publik, pembeli, dan placeholder /owner
