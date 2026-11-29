@@ -1,32 +1,31 @@
 @use('App\Enums\PaymentStatus')
 
 @php
-    $dueCarbon = \Carbon\Carbon::parse($order['payment_due_at'])->timezone('Asia/Jakarta');
-    $windowMs = max(1, (int) \Carbon\Carbon::parse($order['created_at'])->diffInMilliseconds($dueCarbon));
-    $latestRejected = collect($payments)->firstWhere('status', PaymentStatus::Rejected->value);
+    $dueAt = $order->payment_due_at->copy()->timezone('Asia/Jakarta');
+    $windowMs = max(1, (int) $order->created_at->diffInMilliseconds($order->payment_due_at));
+    $latestPayment = $order->payments->first();
+    $rejectedNote = $latestPayment?->status === PaymentStatus::Rejected ? $latestPayment->owner_note : null;
 @endphp
 
-<x-layouts.store :title="'Pembayaran '.$order['order_number']">
+<x-layouts.store :title="'Pembayaran '.$order->order_number">
     <x-page>
         <x-page-header title="Pembayaran">
             <x-slot:meta>
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-                    <span class="font-medium text-ink tabular-nums">{{ $order['order_number'] }}</span>
+                    <span class="font-medium text-ink tabular-nums">{{ $order->order_number }}</span>
                     <span aria-hidden="true" class="text-ink-muted">·</span>
-                    <x-status-badge :status="$order['status']" />
+                    <x-status-badge :status="$order->status" />
                 </p>
             </x-slot:meta>
-            <x-subtle-link :href="route('account.orders.show', $order['order_number'])" trailingIcon="arrow-up-right">Detail pesanan</x-subtle-link>
+            <x-subtle-link :href="route('account.orders.show', $order->order_number)" trailingIcon="arrow-up-right">Detail pesanan</x-subtle-link>
         </x-page-header>
 
         <x-checkout-steps :current="3" class="mb-8" />
 
-        @if ($latestRejected)
+        @if ($rejectedNote)
             <x-notice class="mb-6">
                 <p class="font-semibold">Bukti sebelumnya ditolak</p>
-                @if (! empty($latestRejected['owner_note']))
-                    <p class="mt-1">Alasan: {{ $latestRejected['owner_note'] }}</p>
-                @endif
+                <p class="mt-1">Alasan: {{ $rejectedNote }}</p>
             </x-notice>
         @endif
 
@@ -37,22 +36,22 @@
                 <div class="mt-6 flex items-end justify-between gap-3">
                     <div class="min-w-0">
                         <p class="text-sm text-ink-muted">Total</p>
-                        <p class="mt-1 font-display text-3xl sm:text-4xl font-semibold text-ink tabular-nums">@rupiah($order['total'])</p>
+                        <p class="mt-1 font-display text-3xl sm:text-4xl font-semibold text-ink tabular-nums">@rupiah($order->total)</p>
                     </div>
-                    <x-copy-button :text="$order['total']" label="Salin total" />
+                    <x-copy-button :text="$order->total" label="Salin total" />
                 </div>
 
                 <div class="mt-6">
                     <div class="flex items-baseline justify-between gap-3 text-sm">
-                        <p class="text-ink-muted tabular-nums">Batas {{ $dueCarbon->format('d M, H:i') }} WIB</p>
+                        <p class="text-ink-muted tabular-nums">Batas {{ $dueAt->format('d M, H:i') }} WIB</p>
                         <p class="font-medium text-accent tabular-nums">
                             <span class="sr-only">Sisa waktu</span>
-                            <span data-countdown-iso="{{ $dueCarbon->toIso8601String() }}">--:--:--</span>
+                            <span data-countdown-iso="{{ $dueAt->toIso8601String() }}">--:--:--</span>
                         </p>
                     </div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden="true">
                         <div
-                            data-countdown-progress="{{ $dueCarbon->toIso8601String() }}"
+                            data-countdown-progress="{{ $dueAt->toIso8601String() }}"
                             data-window-ms="{{ $windowMs }}"
                             class="h-full w-full rounded-full bg-accent"
                         ></div>
@@ -72,11 +71,11 @@
             </x-panel>
 
             <x-card title="Unggah bukti" class="lg:col-span-7 flex flex-col">
-                <form action="{{ route('orders.payment.upload', $order['order_number']) }}" method="POST" enctype="multipart/form-data" data-prevent-double class="flex flex-1 flex-col gap-5">
+                <form action="{{ route('orders.payment.upload', $order->order_number) }}" method="POST" enctype="multipart/form-data" data-prevent-double class="flex flex-1 flex-col gap-5">
                     @csrf
 
                     <x-form.field label="Nama pengirim" for="sender_name">
-                        <x-form.input name="sender_name" :value="old('sender_name', $currentUser['name'] ?? '')" required autocomplete="name" placeholder="Sesuai mutasi rekening" />
+                        <x-form.input name="sender_name" :value="old('sender_name', $currentUser->name)" required autocomplete="name" placeholder="Sesuai mutasi rekening" />
                     </x-form.field>
 
                     <div class="flex flex-1 flex-col">
@@ -118,7 +117,7 @@
         </div>
 
         <div class="mt-6">
-            <x-cancel-order :orderNumber="$order['order_number']" label="Batalkan pesanan" triggerVariant="danger-text" triggerSize="bare" />
+            <x-cancel-order :orderNumber="$order->order_number" label="Batalkan pesanan" triggerVariant="danger-text" triggerSize="bare" />
         </div>
     </x-page>
 </x-layouts.store>

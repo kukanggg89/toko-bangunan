@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Data\DemoStore;
 use App\Models\StoreSetting;
 use App\Services\AuthService;
 use App\Services\CartService;
@@ -14,11 +13,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-        $this->app->singleton(DemoStore::class);
-    }
-
     public function boot(): void
     {
         Blade::directive('rupiah', fn (string $amount): string => '<?php echo e(\\'.Rupiah::class.'::format('.$amount.')); ?>');

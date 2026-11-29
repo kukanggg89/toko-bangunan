@@ -4,12 +4,13 @@ namespace App\Enums;
 
 enum OrderStatus: string
 {
-    case AwaitingPayment = 'menunggu_pembayaran';
-    case AwaitingConfirmation = 'menunggu_konfirmasi';
-    case Processing = 'diproses';
-    case Shipped = 'dikirim';
-    case Completed = 'selesai';
-    case Cancelled = 'dibatalkan';
+    case AwaitingPayment = 'awaiting_payment';
+    case AwaitingConfirmation = 'awaiting_confirmation';
+    case Processing = 'processing';
+    case Shipped = 'shipped';
+    case ReadyForPickup = 'ready_for_pickup';
+    case Completed = 'completed';
+    case Cancelled = 'cancelled';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum OrderStatus: string
             self::AwaitingConfirmation => 'Menunggu Konfirmasi',
             self::Processing => 'Diproses',
             self::Shipped => 'Dikirim',
+            self::ReadyForPickup => 'Siap Diambil',
             self::Completed => 'Selesai',
             self::Cancelled => 'Dibatalkan',
         };
@@ -32,23 +34,25 @@ enum OrderStatus: string
         };
     }
 
-    public static function progressSteps(): array
+    public static function progressSteps(string $fulfillmentMethod): array
     {
-        return [self::AwaitingPayment, self::AwaitingConfirmation, self::Processing, self::Shipped, self::Completed];
+        $handover = $fulfillmentMethod === 'pickup' ? self::ReadyForPickup : self::Shipped;
+
+        return [self::AwaitingPayment, self::AwaitingConfirmation, self::Processing, $handover, self::Completed];
     }
 
-    public function canTransitionTo(self $next): bool
+    public function canTransitionTo(self $next, string $fulfillmentMethod): bool
     {
-        return in_array($next, $this->nextStatuses(), true);
+        return in_array($next, $this->nextStatuses($fulfillmentMethod), true);
     }
 
-    private function nextStatuses(): array
+    private function nextStatuses(string $fulfillmentMethod): array
     {
         return match ($this) {
             self::AwaitingPayment => [self::AwaitingConfirmation, self::Cancelled],
             self::AwaitingConfirmation => [self::Processing, self::AwaitingPayment, self::Cancelled],
-            self::Processing => [self::Shipped, self::Cancelled],
-            self::Shipped => [self::Completed],
+            self::Processing => [$fulfillmentMethod === 'pickup' ? self::ReadyForPickup : self::Shipped, self::Cancelled],
+            self::Shipped, self::ReadyForPickup => [self::Completed],
             self::Completed, self::Cancelled => [],
         };
     }

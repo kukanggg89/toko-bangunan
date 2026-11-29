@@ -27,7 +27,7 @@
 
                 <div class="mt-7 grid grid-cols-2 gap-3">
                     <x-button variant="outline" size="lg" x-on:click="hide()" data-autofocus>Kembali</x-button>
-                    <form action="{{ $action }}" method="POST" class="contents">
+                    <form action="{{ $action }}" method="POST" data-prevent-double class="contents">
                         @csrf
                         <x-button type="submit" size="lg" :variant="$danger ? 'danger' : 'primary'">{{ $confirmLabel }}</x-button>
                     </form>

@@ -1,9 +1,9 @@
-@props(['status'])
+@props(['status', 'method'])
 
 @use('App\Enums\OrderStatus')
 
 @php
-    $steps = OrderStatus::progressSteps();
+    $steps = OrderStatus::progressSteps($method);
     $currentIndex = array_search($status, $steps, true);
     $isFinished = $status === OrderStatus::Completed;
 @endphp

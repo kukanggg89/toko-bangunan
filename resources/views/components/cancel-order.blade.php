@@ -4,7 +4,7 @@
     :action="route('account.orders.cancel', $orderNumber)"
     :label="$label"
     title="Batalkan pesanan ini?"
-    description="Stok barang pada pesanan ini akan langsung dikembalikan ke katalog."
+    description="Pesanan yang dibatalkan tidak bisa dilanjutkan lagi."
     confirmLabel="Ya, Batalkan"
     :danger="true"
     :triggerVariant="$triggerVariant"

@@ -4,9 +4,9 @@ namespace App\Enums;
 
 enum PaymentStatus: string
 {
-    case Pending = 'menunggu';
-    case Confirmed = 'dikonfirmasi';
-    case Rejected = 'ditolak';
+    case Pending = 'pending';
+    case Confirmed = 'confirmed';
+    case Rejected = 'rejected';
 
     public function label(): string
     {

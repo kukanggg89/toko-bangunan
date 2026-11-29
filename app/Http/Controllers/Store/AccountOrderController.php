@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Store;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\UploadPaymentRequest;
+use App\Models\Order;
 use App\Services\AuthService;
 use App\Services\OrderQueryService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -26,99 +26,105 @@ class AccountOrderController extends Controller
 
     public function index(Request $request): View
     {
-        $statusFilter = trim((string) $request->query('status', ''));
+        $statusFilter = OrderStatus::tryFrom((string) $request->query('status', ''));
 
         return view('store.orders', [
             'orders' => $this->orderQueryService->listForUser($this->authService->currentUserId(), $statusFilter),
-            'statusFilter' => $statusFilter,
+            'statusFilter' => $statusFilter?->value ?? '',
         ]);
     }
 
     public function show(string $orderNumber): View
     {
-        return view('store.order-detail', $this->authorizedDetail($orderNumber));
+        $order = $this->orderQueryService->detail($this->viewableOrder($orderNumber));
+
+        return view('store.order-detail', [
+            'order' => $order,
+            'isBuyer' => $order->user_id === $this->authService->currentUserId(),
+        ]);
     }
 
     public function payment(string $orderNumber): View|RedirectResponse
     {
-        $detail = $this->authorizedDetail($orderNumber);
+        $order = $this->orderQueryService->detail($this->buyerOrder($orderNumber));
 
-        if ($detail['order']['status'] !== OrderStatus::AwaitingPayment->value) {
+        if ($order->status !== OrderStatus::AwaitingPayment) {
             return redirect()
                 ->route('account.orders.show', $orderNumber)
-                ->with('info', 'Status pesanan saat ini bukan Menunggu Pembayaran.');
+                ->with('info', 'Pesanan ini sudah tidak menunggu pembayaran.');
         }
 
-        return view('store.payment', $detail);
+        return view('store.payment', ['order' => $order]);
     }
 
     public function uploadPayment(UploadPaymentRequest $request, string $orderNumber): RedirectResponse
     {
         $result = $this->paymentService->uploadProof(
-            $orderNumber,
-            $this->authService->currentUserId(),
+            $this->buyerOrder($orderNumber),
             (string) $request->validated('sender_name'),
             $request->file('proof'),
         );
 
-        return $this->backToOrder($orderNumber, $result, 'Bukti transfer berhasil diunggah. Pesanan menunggu konfirmasi pemilik toko.');
+        return $this->backToOrder($orderNumber, $result, 'Bukti transfer terkirim. Toko akan mengecek pembayaran Anda.');
     }
 
     public function viewProof(string $orderNumber, int $paymentId): BinaryFileResponse
     {
-        $payment = collect($this->authorizedDetail($orderNumber)['payments'])->firstWhere('id', $paymentId);
-        $proofPath = $payment['proof_path'] ?? null;
+        $payment = $this->viewableOrder($orderNumber)->payments()->findOrFail($paymentId);
+        $filePath = $this->paymentService->proofFilePath($payment->proof_path) ?? abort(404);
 
-        abort_if(empty($proofPath) || ! Storage::disk('local')->exists($proofPath), 404);
-
-        return response()->file(Storage::disk('local')->path($proofPath));
+        return response()->file($filePath);
     }
 
     public function cancel(string $orderNumber): RedirectResponse
     {
-        $result = $this->orderService->cancelByBuyer($orderNumber, $this->authService->currentUserId());
+        $result = $this->orderService->cancelByBuyer($this->buyerOrder($orderNumber));
 
-        return $this->backToOrder($orderNumber, $result, 'Pesanan dibatalkan dan stok produk sudah dikembalikan otomatis.');
+        return $this->backToOrder($orderNumber, $result, 'Pesanan dibatalkan dan stok barang sudah dikembalikan.');
     }
 
     public function confirmReceived(string $orderNumber): RedirectResponse
     {
-        $result = $this->orderService->confirmReceivedByBuyer($orderNumber, $this->authService->currentUserId());
+        $result = $this->orderService->confirmReceived($this->buyerOrder($orderNumber));
 
         return $this->backToOrder($orderNumber, $result, 'Terima kasih. Pesanan ditandai selesai.');
     }
 
     public function reorder(string $orderNumber): RedirectResponse
     {
-        $result = $this->orderService->reorderToCart($orderNumber, $this->authService->currentUserId());
+        $result = $this->orderService->reorderToCart($this->buyerOrder($orderNumber));
 
-        if (isset($result['error'])) {
-            return redirect()->route('account.orders.index')->with('error', $result['error']);
+        if ($result['added'] === []) {
+            return redirect()
+                ->route('account.orders.show', $orderNumber)
+                ->with('error', 'Semua barang di pesanan ini sedang habis atau tidak dijual lagi.');
         }
 
-        if ($result['added'] < 1) {
-            return redirect()->route('account.orders.show', $orderNumber)->with('error', 'Semua produk pada pesanan tersebut sedang habis atau nonaktif.');
-        }
-
-        $message = "{$result['added']} produk dimasukkan kembali ke keranjang.";
+        $message = count($result['added']).' barang masuk lagi ke keranjang.';
         if ($result['skipped'] !== []) {
-            $message .= ' Sebagian dilewati karena habis: '.implode(', ', $result['skipped']).'.';
+            $message .= ' Dilewati karena habis: '.implode(', ', $result['skipped']).'.';
         }
 
         return redirect()->route('cart.index')->with('success', $message);
     }
 
-    private function authorizedDetail(string $orderNumber): array
+    private function viewableOrder(string $orderNumber): Order
     {
-        $detail = $this->orderQueryService->findDetail($orderNumber) ?? abort(404);
-        $user = $this->authService->currentUser();
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
 
         abort_unless(
-            $this->authService->isOwner($user) || (int) $detail['order']['user_id'] === (int) $user['id'],
-            403,
+            $order->user_id === $this->authService->currentUserId() || $this->authService->isOwner(),
+            404,
         );
 
-        return $detail;
+        return $order;
+    }
+
+    private function buyerOrder(string $orderNumber): Order
+    {
+        return Order::where('order_number', $orderNumber)
+            ->where('user_id', $this->authService->currentUserId())
+            ->firstOrFail();
     }
 
     private function backToOrder(string $orderNumber, array $result, string $successMessage): RedirectResponse

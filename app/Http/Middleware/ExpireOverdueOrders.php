@@ -13,7 +13,7 @@ class ExpireOverdueOrders
 
     public function handle(Request $request, Closure $next): Response
     {
-        $this->orderService->expireOverdueOrders();
+        $this->orderService->expireOverdue();
 
         return $next($request);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Models\Address;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -133,7 +134,7 @@ class CheckoutService
             ]);
         }
 
-        $order->statusLogs()->create(['status' => 'awaiting_payment', 'changed_by' => $user->id]);
+        $order->statusLogs()->create(['status' => OrderStatus::AwaitingPayment, 'changed_by' => $user->id]);
 
         if ($directItem === null) {
             CartItem::where('user_id', $user->id)->whereIn('product_variant_id', array_keys($requested))->delete();

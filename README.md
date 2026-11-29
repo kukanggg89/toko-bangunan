@@ -1,6 +1,6 @@
 # TB Sumber Jaya
 
-Toko bahan bangunan online berbasis Laravel 13 dan MariaDB. Integrasi database masih berjalan bertahap: akun sudah tersimpan di database, sedangkan katalog, keranjang, dan pesanan masih membaca `storage/app/demo_data.json` sampai tahap integrasinya selesai.
+Toko bahan bangunan online berbasis Laravel 13 dan MariaDB. Akun, katalog, keranjang, checkout, pembayaran, dan pesanan pembeli tersimpan di database.
 
 ## 1. Siapkan tools
 
