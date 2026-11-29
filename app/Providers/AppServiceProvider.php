@@ -17,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Blade::directive('rupiah', fn (string $amount): string => '<?php echo e(\\'.Rupiah::class.'::format('.$amount.')); ?>');
 
-        View::composer(['components.layouts.*', 'store.*', 'errors.*'], function ($view): void {
+        View::composer(['components.layouts.*', 'store.*'], function ($view): void {
             $user = app(AuthService::class)->currentUser();
 
             $view->with([

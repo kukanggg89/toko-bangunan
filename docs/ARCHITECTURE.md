@@ -19,7 +19,7 @@ docs/
 
 app/
 ├── Enums/
-│   ├── OrderStatus.php           # Status pesanan, label, headline, dan transisi yang diizinkan
+│   ├── OrderStatus.php           # Status pesanan, label, tahap stepper, dan transisi yang diizinkan
 │   └── PaymentStatus.php         # Status bukti transfer dan labelnya
 ├── Support/
 │   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
@@ -98,7 +98,7 @@ resources/
     │   ├── home/                 # Bagian beranda: hero, brand-marquee, featured-products, material-calculator, reasons, cta-banner
     │   └── icon, notice, confirm-action, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, kalkulator, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
-    ├── errors/                   # Halaman error 403 dan 404
+    ├── errors/                   # 403 dan 404 pakai layout toko; 500 dan 503 berdiri sendiri tanpa database agar tetap tampil saat database mati
     └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
 
 lang/id/validation.php            # Pesan validasi bawaan dan nama field dalam bahasa Indonesia

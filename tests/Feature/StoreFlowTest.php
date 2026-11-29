@@ -488,6 +488,22 @@ class StoreFlowTest extends TestCase
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertRedirect('/produk');
     }
 
+    public function test_expired_form_token_returns_to_previous_page_and_stays_on_site(): void
+    {
+        $this->app['env'] = 'local';
+        $this->get('/produk/semen');
+
+        $this->withHeader('Referer', 'https://jahat.example/tiru-toko')
+            ->post('/login', ['_token' => 'salah', 'email' => 'user@mail.com', 'password' => 'user'])
+            ->assertRedirect('/produk/semen')
+            ->assertSessionHas('error', 'Sesi berakhir. Coba lagi.');
+        $this->assertGuest();
+
+        $this->postJson('/keranjang', ['_token' => 'salah'])
+            ->assertStatus(419)
+            ->assertJson(['message' => 'Sesi berakhir. Coba lagi.']);
+    }
+
     public function test_login_lock_survives_spoofed_forwarded_ip(): void
     {
         foreach (range(1, 10) as $attempt) {
@@ -515,6 +531,24 @@ class StoreFlowTest extends TestCase
 
         $this->post('/keranjang', ['variant_id' => 'abc', 'quantity' => 1])
             ->assertSessionHasErrors(['variant_id' => 'Varian harus bilangan bulat.']);
+    }
+
+    public function test_failed_payment_save_removes_uploaded_proof(): void
+    {
+        Storage::fake('local');
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]]);
+        $this->mock(OrderStatusService::class)
+            ->shouldReceive('withLockedOrder')
+            ->andThrow(new RuntimeException('Koneksi database putus.'));
+
+        $this->post('/pesanan/'.$order->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertStatus(500);
+
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
+        $this->assertSame(0, Payment::count());
     }
 
     public function test_status_changes_follow_fulfillment_method(): void
