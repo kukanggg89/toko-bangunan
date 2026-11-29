@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Data\DemoStore;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -12,19 +11,9 @@ use Illuminate\Support\Collection;
 
 class CatalogService
 {
-    public function __construct(private DemoStore $store) {}
-
     public function categories(): array
     {
         return Category::orderBy('id')->get(['id', 'name', 'slug'])->toArray();
-    }
-
-    public function activeZones(): array
-    {
-        return array_values(array_filter(
-            $this->store->read()['shipping_zones'],
-            fn (array $zone): bool => ! empty($zone['is_active']),
-        ));
     }
 
     public function findCategoryBySlug(string $slug): ?array

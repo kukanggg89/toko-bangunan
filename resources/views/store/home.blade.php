@@ -28,7 +28,7 @@
         ],
         [
             'title' => 'Armada toko satu kota',
-            'body' => 'Material berat seperti semen, besi, dan granit diantar langsung oleh armada toko dengan tarif per zona yang tampil sebelum bayar.',
+            'body' => 'Material berat seperti semen, besi, dan granit diantar langsung oleh armada toko dengan ongkir sesuai jarak yang tampil sebelum bayar.',
         ],
         [
             'title' => 'Batas transfer '.$storeSettings['payment_deadline_hours'].' jam',

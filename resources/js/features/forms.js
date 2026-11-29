@@ -2,7 +2,8 @@ import { showToast } from './toast';
 
 export function initDoubleSubmitGuard() {
     document.querySelectorAll('form[data-prevent-double]').forEach((form) => {
-        form.addEventListener('submit', () => {
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
             const btn = form.querySelector('button[type="submit"]');
             if (!btn) return;
             btn.disabled = true;

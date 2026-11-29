@@ -36,7 +36,7 @@
         name="{{ $name }}"
         @if($required) required @endif
         {!! $selectAttr !!}
-        class="sr-only"
+        class="peer sr-only"
         tabindex="-1"
         aria-hidden="true"
     >
@@ -61,7 +61,7 @@
         aria-haspopup="listbox"
         :aria-expanded="open"
         aria-controls="{{ $id }}-listbox"
-        class="btn-press relative flex w-full items-center justify-between text-left transition-colors {{ $triggerClasses }}"
+        class="btn-press relative flex w-full items-center justify-between text-left transition-colors {{ $triggerClasses }} peer-aria-[invalid=true]:border-danger"
     >
         <span class="truncate" :class="value === '' && @js($placeholder !== '') ? 'text-ink-muted' : 'text-ink'" x-text="label">
             {{ $selectedLabel }}

@@ -7,7 +7,6 @@ use App\Http\Requests\Store\AddToCartRequest;
 use App\Http\Requests\Store\CheckoutRequest;
 use App\Services\AuthService;
 use App\Services\CheckoutService;
-use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,13 +19,12 @@ class CheckoutController extends Controller
     public function __construct(
         private AuthService $authService,
         private CheckoutService $checkoutService,
-        private OrderService $orderService,
     ) {}
 
     public function direct(AddToCartRequest $request): RedirectResponse
     {
         session([self::DIRECT_CHECKOUT_SESSION_KEY => [
-            'product_id' => (int) $request->validated('variant_id'),
+            'variant_id' => (int) $request->validated('variant_id'),
             'quantity' => (int) $request->validated('quantity'),
         ]]);
 
@@ -42,7 +40,7 @@ class CheckoutController extends Controller
             return redirect()->route('catalog.index');
         }
 
-        $checkout = $this->checkoutService->prepare($this->authService->currentUserId(), $directItem);
+        $checkout = $this->checkoutService->prepare($this->authService->currentUser(), $directItem);
 
         if (($checkout['issue'] ?? null) === 'empty') {
             return redirect()->route('cart.index')->with('error', 'Tambahkan minimal satu produk sebelum checkout.');
@@ -53,7 +51,6 @@ class CheckoutController extends Controller
         }
 
         return view('store.checkout', $checkout + [
-            'defaultAddress' => $checkout['addresses'][0] ?? null,
             'idempotencyKey' => Str::uuid()->toString(),
             'isDirect' => $directItem !== null,
         ]);
@@ -69,12 +66,7 @@ class CheckoutController extends Controller
             return redirect()->route('catalog.index');
         }
 
-        $result = $this->orderService->createFromCart(
-            $this->authService->currentUserId(),
-            $validated,
-            (string) $validated['idempotency_key'],
-            $directItem,
-        );
+        $result = $this->checkoutService->placeOrder($this->authService->currentUser(), $validated, $directItem);
 
         if (isset($result['error'])) {
             return redirect()
@@ -94,10 +86,7 @@ class CheckoutController extends Controller
 
     private function redirectForShortage(array $shortages, bool $isDirect): RedirectResponse
     {
-        $details = implode(', ', array_map(
-            fn (array $row): string => "{$row['name']} tersisa {$row['available']} {$row['unit']}",
-            $shortages,
-        ));
+        $details = CheckoutService::describeShortages($shortages);
 
         if ($isDirect) {
             return back()->with('error', 'Stok tidak mencukupi: '.$details.'.');

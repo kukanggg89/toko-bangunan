@@ -1,3 +1,6 @@
+@use('App\Support\Kilometer')
+@use('App\Support\Rupiah')
+
 <x-layouts.store :title="'Kontak & Layanan Pengiriman'">
     <x-page>
         <h1 class="heading-page pb-8">Pengiriman & Kontak Toko</h1>
@@ -42,24 +45,31 @@
             </div>
 
             <div class="lg:col-span-7">
-                <h2 id="zona" class="scroll-mt-28 heading-subpage">
-                    Ongkos Kirim per Wilayah
+                <h2 id="ongkir" class="scroll-mt-28 heading-subpage">
+                    Ongkos Kirim per Jarak
                 </h2>
-                <p class="mt-1.5 mb-5 text-sm text-ink-muted">Diantar mobil toko. Satu tarif per wilayah, berapa pun jumlah belanjaannya.</p>
+                @if ($rates === [])
+                    <p class="mt-1.5 text-sm text-ink-muted">Pengiriman belum tersedia. Barang bisa diambil langsung di toko.</p>
+                @else
+                    <p class="mt-1.5 mb-5 text-sm text-ink-muted">Diantar armada toko. Jarak dihitung lurus dari toko ke titik alamat, berapa pun jumlah belanjaannya.</p>
 
-                <ul class="divide-y divide-line border-y border-line">
-                    @foreach ($zones as $zone)
-                        <li class="py-4 sm:py-5 flex items-center justify-between gap-4">
-                            <div class="min-w-0">
-                                <p class="font-display text-base sm:text-lg font-medium text-ink">{{ $zone['name'] }}</p>
-                                <p class="text-xs text-ink-muted">Estimasi {{ $zone['estimated_days'] }} hari kerja</p>
-                            </div>
-                            <p class="font-display text-xl sm:text-2xl font-medium text-ink tabular-nums shrink-0">
-                                @rupiah($zone['fee'])
-                            </p>
-                        </li>
-                    @endforeach
-                </ul>
+                    <ul class="divide-y divide-line border-y border-line">
+                        @foreach ($rates as $rate)
+                            @php($from = $loop->first ? null : $rates[$loop->index - 1]['max_km'])
+                            <li class="py-4 sm:py-5 flex items-center justify-between gap-4">
+                                <div class="min-w-0">
+                                    <p class="font-display text-base sm:text-lg font-medium text-ink tabular-nums">
+                                        {{ $from === null ? 'Sampai '.Kilometer::format($rate['max_km']).' km' : Kilometer::format($from).' sampai '.Kilometer::format($rate['max_km']).' km' }}
+                                    </p>
+                                    <p class="text-xs text-ink-muted">Estimasi {{ $rate['days'] }} hari setelah pembayaran dikonfirmasi</p>
+                                </div>
+                                <p class="font-display text-xl sm:text-2xl font-medium text-ink tabular-nums shrink-0">
+                                    {{ $rate['fee'] === 0 ? 'Gratis' : Rupiah::format($rate['fee']) }}
+                                </p>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </div>
     </x-page>

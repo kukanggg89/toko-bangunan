@@ -14,7 +14,7 @@
                 <div>
                     <h2 class="heading-footer">Layanan</h2>
                     <ul class="mt-1 text-night-muted">
-                        <li><x-layouts.footer-link href="{{ route('contact') }}#zona">Ongkos Kirim</x-layouts.footer-link></li>
+                        <li><x-layouts.footer-link href="{{ route('contact') }}#ongkir">Ongkos Kirim</x-layouts.footer-link></li>
                         <li><x-layouts.footer-link href="{{ route('privacy') }}">Privasi</x-layouts.footer-link></li>
                         @if ($currentUser)
                             <li><x-layouts.footer-link href="{{ route('account.orders.index') }}">Pesanan Saya</x-layouts.footer-link></li>

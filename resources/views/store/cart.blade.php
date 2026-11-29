@@ -81,7 +81,7 @@
 
                     <dl class="mt-5 space-y-4 border-b border-line pb-5">
                         <x-summary-row label="Subtotal" data-cart-subtotal>@rupiah($subtotal)</x-summary-row>
-                        <x-summary-row label="Ongkir">Sesuai wilayah</x-summary-row>
+                        <x-summary-row label="Ongkir">Dihitung saat checkout</x-summary-row>
                     </dl>
 
                     <dl class="mt-5">

@@ -34,8 +34,7 @@ class CartService
         return $this->itemsQuery($userId)
             ->get()
             ->filter(fn (CartItem $item): bool => $item->productVariant->isSellable())
-            ->map(fn (CartItem $item): array => ['product_id' => $item->product_variant_id, 'quantity' => $item->quantity])
-            ->values()
+            ->mapWithKeys(fn (CartItem $item): array => [$item->product_variant_id => $item->quantity])
             ->all();
     }
 

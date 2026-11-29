@@ -16,7 +16,6 @@ class HomeController extends Controller
             'categories' => $this->catalogService->categories(),
             'products' => $this->catalogService->cards(),
             'stats' => $this->catalogService->stats(),
-            'zones' => $this->catalogService->activeZones(),
         ]);
     }
 }

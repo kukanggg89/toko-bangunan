@@ -4,7 +4,7 @@
 
 ## 1. Ringkasan Arsitektur
 
-Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat menyusul: Leaflet dengan tile CARTO Positron dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
+Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), lapisan `Services` untuk aturan bisnis inti, serta lapisan `Data` yang mengisolasi penyimpanan.
 
 Pada fase demo, data toko disimpan di file JSON lokal (`storage/app/demo_data.json`) melalui `app/Data/DemoStore.php`, sementara autentikasi (`Login`, `Register`, `Logout`) sudah memakai Laravel Auth dan tabel `users` di MariaDB, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Ongkir demo masih per zona; target diganti tarif per jarak dari pin peta (`docs/PRD.md` bagian 5.4). Kalkulator demo masih memakai data tetap di `material-calculator.js`; target memakai cara hitung dan isi per satuan varian dari database (bagian 5.2). Ambil di toko, profil & alamat tersimpan, dan reset password oleh owner (bagian 5.7 dan 5.8) belum ada di demo. Saat masuk fase produksi, cukup mengganti `DemoStore` dengan Eloquent Model dan migrasi sesuai skema di `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`, tanpa menulis ulang view Blade maupun alur controller.
 
@@ -26,13 +26,15 @@ app/
 │   └── PaymentStatus.php         # Status bukti transfer dan labelnya
 ├── Support/
 │   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
+│   ├── Kilometer.php             # Format jarak km gaya Indonesia (12,5)
 │   └── ProductCatalog.php        # Judul produk, label varian, dan pengelompokan varian per produk
 ├── Services/
 │   ├── AuthService.php           # Login, register, logout, user aktif
-│   ├── CatalogService.php        # Produk aktif, pencarian, varian, produk terkait, zona kirim
+│   ├── CatalogService.php        # Produk aktif, pencarian, varian, produk terkait
 │   ├── CartService.php           # Ringkasan, tambah, ubah jumlah, hapus item keranjang
-│   ├── CheckoutService.php       # Siapkan data checkout dan cek stok
-│   ├── OrderService.php          # Buat pesanan, batal, terima, pesan ulang, auto-expired
+│   ├── CheckoutService.php       # Siapkan checkout, buat pesanan (kunci stok, salin data, simpan alamat baru)
+│   ├── FulfillmentService.php    # Titik toko, tarif per jarak (haversine), tanggal ambil
+│   ├── OrderService.php          # Batal, terima, pesan ulang, auto-expired
 │   ├── OrderQueryService.php     # Daftar dan detail pesanan untuk halaman akun
 │   ├── OrderStatusService.php    # Pindah status satu pintu & log status
 │   ├── StockService.php          # Mutasi stok, anti-minus, pencatatan stock_movements

@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Data\DemoStore;
+use App\Models\Address;
 use App\Models\CartItem;
+use App\Models\Order;
 use App\Models\ProductVariant;
+use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\FulfillmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -30,7 +35,7 @@ class StoreFlowTest extends TestCase
         $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
         $this->get('/produk/semen')->assertOk()->assertSee('Rp 50.000');
-        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Wilayah');
+        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Jarak');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
@@ -59,39 +64,102 @@ class StoreFlowTest extends TestCase
 
     public function test_direct_checkout_orders_only_that_product_and_keeps_cart(): void
     {
-        $this->markTestSkipped('Checkout masih membaca data JSON, dipindah ke database di langkah 6.');
-
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $merdeka = $this->variantOf('Semen', 'Merdeka');
+        $pickupDate = array_key_first(app(FulfillmentService::class)->pickupDates());
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
-        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 2]);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
+        $stockBefore = ProductVariant::withStock()->find($merdeka->id)->availableStock();
 
-        $this->post('/checkout/langsung', ['product_id' => 5, 'quantity' => 3])
+        $this->post('/checkout/langsung', ['variant_id' => $merdeka->id, 'quantity' => 3])
             ->assertRedirect('/checkout?langsung=1');
 
         $this->get('/checkout?langsung=1')
             ->assertOk()
-            ->assertSee('Roman / Abu / 60 × 60 cm')
-            ->assertDontSee('Semen Gresik / 50 kg')
+            ->assertSee('Merdeka')
+            ->assertDontSee('Gresik')
             ->assertSee('Kembali ke produk');
 
         $this->post('/checkout', [
-            'recipient_name' => 'Rina Kusuma',
-            'recipient_phone' => '0813-8821-4402',
-            'shipping_zone_id' => 1,
-            'street' => 'Jl. Cendana Blok B, Kec. Pusat Kota',
+            'fulfillment_method' => 'pickup',
+            'pickup_name' => 'Pak Udin',
+            'pickup_phone' => '0812-0000-1111',
+            'pickup_date' => $pickupDate,
             'idempotency_key' => 'test-direct-001',
             'langsung' => 1,
         ])->assertRedirect();
 
-        $data = app(DemoStore::class)->read();
-        $order = end($data['orders']);
-        $items = array_values(array_filter($data['order_items'], fn (array $item): bool => (int) $item['order_id'] === (int) $order['id']));
-
-        $this->assertCount(1, $items);
-        $this->assertSame(5, (int) $items[0]['product_id']);
-        $this->assertSame(3, (int) $items[0]['quantity']);
-        $this->assertSame(39, (int) collect($data['products'])->firstWhere('id', 5)['stock']);
-        $this->assertSame(2, (int) $data['cart_items'][0]['quantity']);
+        $order = Order::sole();
+        $this->assertMatchesRegularExpression('/^TB-\d{8}-0001$/', $order->order_number);
+        $this->assertSame('pickup', $order->fulfillment_method);
+        $this->assertSame('Pak Udin', $order->recipient_name);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertSame($pickupDate, $order->pickup_date->toDateString());
+        $this->assertSame(3, $order->items()->sole()->quantity);
+        $this->assertSame('awaiting_payment', $order->statusLogs()->sole()->status);
+        $this->assertSame($stockBefore - 3, ProductVariant::withStock()->find($merdeka->id)->availableStock());
+        $this->assertSame(2, CartItem::sole()->quantity);
         $this->assertNull(session('direct_checkout'));
+    }
+
+    public function test_cart_checkout_delivers_by_distance_saves_address_and_clears_cart(): void
+    {
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
+
+        $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('Gratis ongkir');
+
+        $payload = [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'address_label' => 'Proyek Beji',
+            'idempotency_key' => 'test-delivery-001',
+        ];
+        $this->post('/checkout', $payload)->assertRedirect();
+        $this->post('/checkout', $payload)->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(20000, $order->shipping_fee);
+        $this->assertEqualsWithDelta(8.0, (float) $order->shipping_distance_km, 0.05);
+        $this->assertSame(-2, StockMovement::where('order_id', $order->id)->sole()->quantity);
+        $this->assertSame(0, CartItem::count());
+        $this->assertTrue(Address::where('label', 'Proyek Beji')->where('is_default', false)->exists());
+    }
+
+    public function test_checkout_rejects_far_address_and_closed_pickup_day(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Jauh Sekali No. 1, Jakarta',
+            'latitude' => -6.2,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-far-001',
+        ])->assertSessionHas('error');
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'pickup',
+            'pickup_name' => 'Rina Kusuma',
+            'pickup_phone' => '0813-8821-4402',
+            'pickup_date' => Carbon::today(FulfillmentService::TIMEZONE)->next(Carbon::SUNDAY)->toDateString(),
+            'idempotency_key' => 'test-sunday-001',
+        ])->assertSessionHasErrors('pickup_date');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+        $this->assertSame(1, CartItem::count());
     }
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
@@ -149,7 +217,7 @@ class StoreFlowTest extends TestCase
 
     public function test_buyer_full_checkout_payment_and_cancel_restores_stock(): void
     {
-        $this->markTestSkipped('Checkout masih membaca data JSON, dipindah ke database di langkah 6.');
+        $this->markTestSkipped('Pembayaran dan pembatalan masih membaca data JSON, dipindah ke database di langkah 7.');
 
         Storage::fake('local');
 

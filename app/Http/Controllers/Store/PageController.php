@@ -4,21 +4,21 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuthService;
-use App\Services\CatalogService;
+use App\Services\FulfillmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class PageController extends Controller
 {
     public function __construct(
-        private CatalogService $catalogService,
+        private FulfillmentService $fulfillment,
         private AuthService $authService,
     ) {}
 
     public function contact(): View
     {
         return view('store.contact', [
-            'zones' => $this->catalogService->activeZones(),
+            'rates' => $this->fulfillment->deliveryOpen() ? $this->fulfillment->rates() : [],
         ]);
     }
 

@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import checkoutForm from './components/checkout-form';
 import confirmDialog from './components/confirm-dialog';
 import customSelect from './components/custom-select';
 import faqAccordion from './components/faq-accordion';
@@ -7,7 +8,6 @@ import homeCatalog from './components/home-catalog';
 import materialCalculator from './components/material-calculator';
 import productVariants from './components/product-variants';
 import { initAjaxAddToCart, initCartAutoUpdate } from './features/cart';
-import { initCheckoutTotals } from './features/checkout';
 import { releasePointerFocusOnLeave } from './features/focus';
 import { initCopyButtons, initDoubleSubmitGuard } from './features/forms';
 import { initMotion } from './features/motion';
@@ -23,6 +23,7 @@ Alpine.data('materialCalculator', materialCalculator);
 Alpine.data('productVariants', productVariants);
 Alpine.data('faqAccordion', faqAccordion);
 Alpine.data('confirmDialog', confirmDialog);
+Alpine.data('checkoutForm', checkoutForm);
 
 window.Alpine = Alpine;
 Alpine.start();
@@ -31,11 +32,10 @@ releasePointerFocusOnLeave();
 document.addEventListener('DOMContentLoaded', () => {
     initMotion();
     initToasts();
-initFormValidation();
+    initFormValidation();
     initQuantitySteppers();
     initAjaxAddToCart();
     initCartAutoUpdate();
-    initCheckoutTotals();
     initDoubleSubmitGuard();
     initCopyButtons();
     initPaymentProofPreview();
