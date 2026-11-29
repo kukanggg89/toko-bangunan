@@ -15,7 +15,7 @@
             :action="route('account.orders.receive', $order->order_number)"
             label="Pesanan Diterima"
             title="Pesanan sudah sampai?"
-            description="Pesanan akan ditandai selesai. Pastikan semua barang sudah Anda terima dan cek kondisinya."
+            description="Pesanan akan ditandai selesai."
             confirmLabel="Ya, Sudah Diterima"
         />
         @break
@@ -25,7 +25,7 @@
             :action="route('account.orders.receive', $order->order_number)"
             label="Sudah Diambil"
             title="Barang sudah diambil?"
-            description="Pesanan akan ditandai selesai. Pastikan semua barang sudah Anda bawa dan cek kondisinya."
+            description="Pesanan akan ditandai selesai."
             confirmLabel="Ya, Sudah Diambil"
         />
         @break

@@ -17,10 +17,8 @@
     <ol class="mt-6">
         @foreach ($order->statusLogs as $log)
             @php($description = $describe($log, $loop->last))
-            <li class="grid grid-cols-[5.5rem_1fr] sm:grid-cols-[7rem_1fr] gap-3 sm:gap-4 text-sm">
-                <p class="tabular-nums {{ $loop->first ? 'font-medium text-ink' : 'text-ink-muted' }}">
-                    {{ $log->created_at->format('d M') }}<br>{{ $log->created_at->format('H:i') }} WIB
-                </p>
+            <li class="grid grid-cols-[8.5rem_1fr] sm:grid-cols-[9.5rem_1fr] gap-3 sm:gap-4 text-sm">
+                <p class="whitespace-nowrap tabular-nums {{ $loop->first ? 'font-medium text-ink' : 'text-ink-muted' }}">{{ $log->created_at->format('d M Y, H:i') }}</p>
                 <div class="relative pl-6 {{ $loop->last ? '' : 'pb-6' }}">
                     <span class="absolute left-0 top-1.5 h-2.5 w-2.5 rounded-full {{ $loop->first ? 'bg-accent' : 'bg-control/50' }}" aria-hidden="true"></span>
                     @unless ($loop->last)

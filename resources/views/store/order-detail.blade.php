@@ -19,31 +19,21 @@
 
         <x-page-header :title="$order->order_number">
             <x-slot:meta>
-                <p class="mt-1 text-sm text-ink-muted tabular-nums">Dibuat {{ $order->created_at->format('d M Y, H:i') }} WIB</p>
+                <p class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted tabular-nums">
+                    <span>Dibuat {{ $order->created_at->format('d M Y, H:i') }} WIB</span>
+                    @if ($statusMoment)
+                        <span>{{ $statusMoment[0] }} <span class="font-medium text-ink">{{ $statusMoment[1] }}</span></span>
+                    @endif
+                </p>
             </x-slot:meta>
             @if ($isBuyer)
                 <x-order.actions :order="$order" :detailed="true" />
             @endif
         </x-page-header>
 
-        <div class="border-b border-line pb-8">
-            <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                <div>
-                    <x-order.status-badge :status="$status" />
-                    <p class="mt-3 font-display text-lg sm:text-xl font-medium text-ink">{{ $status->headline($order->fulfillment_method) }}</p>
-                </div>
-                @if ($statusMoment)
-                    <div class="sm:text-right">
-                        <p class="text-sm text-ink-muted">{{ $statusMoment[0] }}</p>
-                        <p class="mt-0.5 font-display text-lg font-medium text-ink tabular-nums">{{ $statusMoment[1] }}</p>
-                    </div>
-                @endif
-            </div>
+        <x-order.progress :order="$order" class="mt-3 pb-10" />
 
-            <x-order.progress :status="$status" :method="$order->fulfillment_method" class="mt-7" />
-        </div>
-
-        <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-line">
+        <div class="border-t border-line pt-10 grid grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-line">
             <x-order.status-timeline :order="$order" :isBuyer="$isBuyer" class="lg:pr-12" />
             <x-order.fulfillment-details
                 :order="$order"
