@@ -15,8 +15,8 @@ docs/
 ├── PRD.md                        # Kebutuhan produk, aturan bisnis, alur, skema DB target
 ├── DESIGN.md                     # Arah visual, palet, tipografi, ikon, komponen, aset foto
 ├── ARCHITECTURE.md               # Dokumen ini
-├── ERD.drawio                    # ERD notasi Chen (16 entitas, 18 relasi)
-└── PDM.drawio                    # PDM 18 tabel: tipe, FK, index, CHECK
+├── ERD.drawio                    # ERD notasi Chen (17 entitas, 21 relasi)
+└── PDM.drawio                    # PDM 20 tabel: tipe, FK, index, CHECK
 
 app/
 ├── Data/
@@ -52,7 +52,7 @@ app/
     │   │   ├── AccountOrderController.php
     │   │   ├── AuthController.php
     │   │   └── PageController.php
-    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, Order, Buyer, Setting
+    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, StoreSale, Order, Buyer, Setting
     └── Requests/
         ├── Store/
         │   ├── AddToCartRequest.php
@@ -61,7 +61,7 @@ app/
         │   ├── UploadPaymentRequest.php
         │   ├── LoginRequest.php
         │   └── RegisterRequest.php
-        └── Owner/                # Menyusul: produk, stok, status pesanan, reset password pembeli, pengaturan
+        └── Owner/                # Menyusul: produk, stok, nota penjualan, status pesanan, reset password pembeli, pengaturan
 
 resources/
 ├── css/
@@ -82,7 +82,7 @@ resources/
     │   └── icon, product-card, status-badge, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
     ├── errors/                   # Halaman error 403 dan 404
-    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, pesanan, pembeli, pengaturan
+    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
 
 routes/
 ├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)

@@ -5,7 +5,7 @@ Dokumen terkait: [DESIGN.md](DESIGN.md) (UI/UX, visual, aset) dan [ARCHITECTURE.
 
 ## 1. Ringkasan & Masalah
 
-Website e-commerce untuk **satu toko bahan bangunan perorangan di satu kota**. Owner mengelola katalog, stok, dan pesanan lewat dashboard; pembeli dapat mendaftar, memesan, membayar via transfer manual, lalu menerima kiriman armada toko atau mengambil sendiri di toko.
+Website e-commerce untuk **satu toko bahan bangunan perorangan di satu kota**. Owner mengelola katalog, stok, pesanan, dan penjualan langsung di toko lewat dashboard; pembeli dapat mendaftar, memesan, membayar via transfer manual, lalu menerima kiriman armada toko atau mengambil sendiri di toko.
 
 Masalah utama yang diselesaikan:
 - Belum ada kanal penjualan online; promosi masih konvensional.
@@ -16,7 +16,7 @@ Masalah utama yang diselesaikan:
 
 ## 2. Tujuan & Ukuran Keberhasilan
 
-- **Akurasi stok:** Stok di sistem sama dengan stok di gudang dan tidak pernah minus.
+- **Akurasi stok:** Stok di sistem sama dengan stok di gudang dan tidak pernah minus, termasuk setelah penjualan langsung di toko.
 - **Alur belanja mandiri:** Pembeli dapat menyelesaikan alur katalog, keranjang, checkout, bayar, sampai pesanan selesai tanpa proses manual di luar sistem.
 - **Operasional owner mandiri:** Owner dapat mengelola katalog, stok, verifikasi transfer, dan pengiriman sepenuhnya dari dashboard.
 - **Kriteria tugas:** Website online di hosting, aman, responsif, dan menjalankan minimal 3 sampai 4 fitur utama.
@@ -28,8 +28,8 @@ Masalah utama yang diselesaikan:
 
 ## 4. Ruang Lingkup
 
-- **Termasuk:** Satu toko, satu kota, dua peran (`owner` dari seeder, `buyer` lewat register), dashboard owner, halaman Akun Saya ringan untuk pembeli (bukan dashboard) dengan profil dan alamat tersimpan, katalog, kalkulator material, stok, keranjang (bisa dibagikan ke tukang), checkout, simulasi transfer manual, pengiriman armada toko dengan ongkir per jarak dari titik peta, dan ambil di toko.
-- **Tidak termasuk (versi ini):** Marketplace multi-toko, payment gateway nyata, API ekspedisi, hitung rute jalan, aplikasi mobile native, cakupan luar kota, harga grosir, voucher/promo, verifikasi email/2FA, refund otomatis, chat internal, login dengan nomor HP/OTP, dan notifikasi WA/email.
+- **Termasuk:** Satu toko, satu kota, dua peran (`owner` dari seeder, `buyer` lewat register), dashboard owner, halaman Akun Saya ringan untuk pembeli (bukan dashboard) dengan profil dan alamat tersimpan, katalog, kalkulator material, stok, keranjang (bisa dibagikan ke tukang), checkout, simulasi transfer manual, pengiriman armada toko dengan ongkir per jarak dari titik peta, ambil di toko, dan pencatatan penjualan langsung di toko dengan nota sederhana.
+- **Tidak termasuk (versi ini):** Marketplace multi-toko, payment gateway nyata, API ekspedisi, hitung rute jalan, aplikasi mobile native, cakupan luar kota, harga grosir, voucher/promo, verifikasi email/2FA, refund otomatis, aplikasi kasir lengkap (cetak struk, diskon, kembalian), chat internal, login dengan nomor HP/OTP, dan notifikasi WA/email.
 
 ## 5. Aturan Bisnis Inti
 
@@ -38,17 +38,17 @@ Masalah utama yang diselesaikan:
 - Pengurangan dan pengembalian stok wajib dalam satu transaksi database dengan `lockForUpdate` pada baris varian agar tidak oversell. Tombol Buat Pesanan dinonaktifkan setelah diklik dan server menolak kiriman ganda.
 - Stok divalidasi ulang saat checkout; jika tidak cukup, pesanan tidak dibuat dan sistem menampilkan produk serta sisa stoknya.
 - Setiap perubahan stok dicatat append-only (tidak dapat diubah/dihapus) di `stock_movements`. Koreksi manual owner wajib menyertakan alasan dan tidak boleh membuat stok minus.
-- Owner melihat riwayat stok per varian. Dashboard menandai varian dengan stok <= `min_stock` dan menampilkan perkiraan hari sampai habis: stok dibagi rata-rata terjual per hari selama 30 hari terakhir (penjualan dikurangi pembatalan). Varian tanpa penjualan bersih dalam 30 hari ditandai "Belum ada penjualan".
+- Owner melihat riwayat stok per varian. Dashboard menandai varian dengan stok <= `min_stock` dan menampilkan perkiraan hari sampai habis: stok dibagi rata-rata terjual per hari selama 30 hari terakhir (penjualan online dan di toko dikurangi pembatalan). Varian tanpa penjualan bersih dalam 30 hari ditandai "Belum ada penjualan".
 
 ### 5.2 Satuan & Katalog
 - Katalog dan detail produk terbuka publik tanpa login; login wajib saat menambah ke keranjang lalu kembali ke produk tersebut. Setelah login, pembeli masuk ke katalog dan owner ke dashboard.
 - Satu produk punya satu atau lebih varian. Varian dibedakan oleh merek dan nama varian (ukuran, tipe, atau warna, contoh `50 kg`, `Kaca Bulat`, `Putih`), dan masing-masing punya satuan (contoh `sak`, `batang`, `kaleng`, `botol`, `buah`, `colt`), harga, serta stok sendiri. Barang yang jenisnya berbeda (contoh hollow dan kanal C) menjadi produk sendiri, bukan varian. Barang tanpa merek memakai merek "Tanpa Merek" yang tidak ditampilkan ke pembeli. Halaman produk menampilkan pilihan Merek hanya jika ada lebih dari satu merek, dan pilihan Varian hanya jika ada lebih dari satu varian.
 - Harga selalu per satu satuan (contoh: `Rp 65.000 / sak`) dalam bilangan bulat rupiah. Jumlah pesanan selalu bilangan bulat.
-- Produk dan varian tidak dihapus, cukup dinonaktifkan (`is_active`). Riwayat pesanan tetap utuh karena memakai salinan data saat checkout (lihat bagian 9).
+- Produk dan varian tidak dihapus, cukup dinonaktifkan (`is_active`). Varian hanya bisa dijual jika varian dan produknya sama-sama aktif: hanya varian seperti itu yang tampil di katalog, kalkulator, keranjang bersama, dan form nota. Varian yang dinonaktifkan setelah masuk keranjang ditandai "Tidak tersedia", tidak ikut dihitung, dan tidak ikut checkout. Riwayat pesanan tetap utuh karena memakai salinan data saat checkout (lihat bagian 9).
 - Kalkulator material memakai data per varian yang diisi owner: `calculator_basis` (cara hitung: luas m², panjang m, atau volume m³), `capacity_per_unit` (isi per satuan, contoh m² per kaleng untuk 2 lapis cat, m per batang, m³ per colt), dan `waste_percent` (cadangan potong atau tercecer). Jumlah = pembulatan ke atas dari kebutuhan × (1 + cadangan) ÷ isi per satuan. Hanya varian aktif dari produk aktif yang punya cara hitung yang muncul; jika belum ada, kalkulator disembunyikan. Hasil ditandai sebagai perkiraan. Harga dan stok diambil dari katalog, dan hasilnya bisa langsung dimasukkan ke keranjang.
 
 ### 5.3 Pembayaran (Simulasi Transfer Manual)
-- Metode tunggal: transfer ke rekening toko (diatur owner di pengaturan toko).
+- Pesanan online hanya memakai satu metode: transfer ke rekening toko (diatur owner di pengaturan toko). Metode bayar nota penjualan di toko diatur di bagian 5.9.
 - Pembeli mengunggah bukti transfer; owner mengonfirmasi atau menolak dengan alasan.
 - Jika ditolak dan batas bayar belum lewat, pembeli dapat mengunggah ulang. Unggahan setelah pesanan batal ditolak otomatis oleh sistem.
 - Nominal harus sesuai total pesanan; selisih dan refund (jika batal setelah dikonfirmasi) ditangani manual oleh owner di luar sistem.
@@ -95,9 +95,15 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 - Owner bisa menonaktifkan akun pembeli (`is_active`); akun nonaktif tidak bisa login dan sesinya diakhiri. Pesanan yang sudah ada tetap diproses owner seperti biasa.
 - Pembeli yang ingin menghapus akun menghubungi toko. Owner menekan **Hapus Akun** di halaman pembeli lalu mengonfirmasi; tombol hanya aktif jika pembeli tidak punya pesanan yang masih berjalan (selain `completed` dan `cancelled`). Sistem menganonimkan nama, email, dan telepon, menghapus alamat tersimpan, keranjang, dan tautan keranjang bersama, mengakhiri sesinya, lalu mengisi `deleted_at`. Pesanan lama tetap tersimpan untuk pembukuan, dan email tersebut bisa dipakai mendaftar lagi.
 
+### 5.9 Penjualan di Toko
+- Penjualan ke pembeli yang datang langsung ke toko dicatat owner sebagai nota di `/owner/penjualan`, agar stok, perkiraan stok habis, dan penjualan bulan ini tetap akurat.
+- Satu nota berisi satu atau lebih varian yang bisa dijual (bagian 5.2) beserta jumlahnya, dan disimpan sekali klik dalam satu transaksi database dengan `lockForUpdate` seperti checkout. Jika ada barang yang stoknya kurang, seluruh nota batal disimpan dan sistem menampilkan barang serta sisa stoknya. Tombol Simpan dinonaktifkan setelah diklik dan server menolak kiriman ganda.
+- Harga mengikuti katalog saat nota dibuat dan tidak bisa diubah di kasir. Metode bayar dipilih **Tunai** atau **Transfer/QRIS**, dan nota dianggap lunas. Nama dan nomor HP pembeli boleh dikosongkan.
+- Nomor nota dibuat sistem (contoh `TB-T-20261129-0001`). Isi nota tidak bisa diubah dan nota tidak bisa dihapus; satu-satunya perubahan adalah pembatalan. Jika salah input atau batal, owner menekan **Batalkan Nota** dengan alasan; stok kembali otomatis dan nota tetap tampil di riwayat dengan tanda Dibatalkan, tanpa dihitung di penjualan. Koreksi dilakukan dengan membuat nota baru.
+
 ## 6. User Story & Prioritas Fitur
 
-### 6.1 Wajib MVP (12 Fitur)
+### 6.1 Wajib MVP (13 Fitur)
 
 | No | Fitur | Ringkasan kebutuhan | User story utama |
 | --- | --- | --- | --- |
@@ -108,11 +114,12 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 | 5 | Pembayaran transfer manual | Instruksi bayar (nominal, rekening, batas waktu), unggah bukti, konfirmasi/tolak owner. | Pembeli unggah bukti; owner verifikasi sebelum barang dikirim atau diserahkan. |
 | 6 | Pengiriman & status pesanan | Owner update `processing`, lalu `shipped` + estimasi tiba atau `ready_for_pickup`; pembeli pantau, tandai diterima, lihat riwayat. | Transparansi status agar pembeli percaya dan pesan ulang. |
 | 7 | Pembatalan & balik stok | Pembeli batal sebelum bayar, sistem batal otomatis saat expired, owner batal beralasan, stok balik. | Stok tidak tersangkut di pesanan yang batal/mati. |
-| 8 | Dashboard owner | Ringkasan pesanan baru, tunggu konfirmasi, diproses, penjualan bulan ini, stok menipis dengan perkiraan hari sampai habis. | Owner langsung tahu pesanan mana yang perlu ditangani dan stok mana yang perlu diisi. |
+| 8 | Dashboard owner | Ringkasan pesanan baru, tunggu konfirmasi, diproses, penjualan bulan ini (online dan di toko), stok menipis dengan perkiraan hari sampai habis. | Owner langsung tahu pesanan mana yang perlu ditangani dan stok mana yang perlu diisi. |
 | 9 | Kalkulator material | Hitung jumlah bahan dari luas, panjang, atau volume memakai isi per satuan varian, tampilkan harga dan stok terkini, masukkan hasil ke keranjang. | Pembeli tahu berapa banyak bahan yang perlu dibeli tanpa menghitung sendiri. |
 | 10 | Keranjang bersama tukang | Tautan keranjang tanpa login untuk tukang, tukang menambah barang atau mengubah jumlah, pembeli meninjau lalu checkout. | Tukang memilih bahan, pemilik rumah tinggal membayar. |
 | 11 | Profil & alamat tersimpan | Ubah nama, email, telepon, dan password; simpan sampai 10 alamat dengan satu alamat utama. | Pembeli tidak mengetik ulang alamat proyek yang sering dipakai. |
 | 12 | Ambil di toko | Pilihan ambil sendiri tanpa ongkir, data pengambil, pilih tanggal ambil, status Siap Diambil. | Pembeli yang punya kendaraan mengangkut bahan sendiri tanpa menunggu kiriman. |
+| 13 | Penjualan di toko | Nota penjualan langsung berisi banyak barang sekaligus, metode bayar tunai atau transfer/QRIS, data pembeli opsional, batalkan nota beralasan, stok terpotong dan kembali otomatis. | Owner mencatat pembeli yang datang langsung tanpa membuat stok dan laporan penjualan selisih. |
 
 ### 6.2 Bagus Kalau Ada (Pasca-MVP)
 - Lupa password lewat email (butuh SMTP hosting).
@@ -120,9 +127,9 @@ Setiap perubahan status dicatat di `order_status_logs`. Kode status di database 
 ## 7. Alur Pengguna Singkat
 
 - **Pembeli:** Beranda -> Katalog (cari/filter) -> Detail Produk atau Kalkulator Material -> Tambah ke Keranjang (redirect login jika tamu) -> Keranjang (cek stok, bisa dibagikan ke tukang) -> Checkout (Kirim: alamat dengan pin peta + ongkir per jarak; Ambil di Toko: data pengambil, ongkir 0) -> Buat Pesanan (stok terpotong) -> Instruksi Bayar & Unggah Bukti -> Pantau di Pesanan Saya -> Terima kiriman atau datang ke toko saat Siap Diambil -> Tekan Pesanan Diterima -> Pesan ulang dari riwayat.
-- **Owner:** Login -> Dashboard -> Pengaturan Toko awal (rekening, batas bayar, titik toko, tarif per jarak) -> Kelola Kategori & Produk -> Cek Pesanan Baru & Bukti Transfer -> Konfirmasi/Tolak -> Ubah `shipped` + estimasi tiba, atau `ready_for_pickup` -> Tandai `completed` (saat serah terima di toko atau jika pembeli lupa) -> Pantau stok menipis -> Kelola barang masuk & koreksi stok -> Reset password pembeli jika diminta.
+- **Owner:** Login -> Dashboard -> Pengaturan Toko awal (rekening, batas bayar, titik toko, tarif per jarak) -> Kelola Kategori & Produk -> Cek Pesanan Baru & Bukti Transfer -> Konfirmasi/Tolak -> Ubah `shipped` + estimasi tiba, atau `ready_for_pickup` -> Tandai `completed` (saat serah terima di toko atau jika pembeli lupa) -> Catat penjualan di toko -> Pantau stok menipis -> Kelola barang masuk & koreksi stok -> Reset password pembeli jika diminta.
 
-## 8. Daftar Halaman & Rute (23 Halaman)
+## 8. Daftar Halaman & Rute (26 Halaman)
 
 Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 
@@ -144,45 +151,51 @@ Halaman error (403, 404, 419, 500) tampil ramah tanpa detail teknis.
 - `/akun/pesanan/{nomor}` : Detail pesanan, jejak status, bukti bayar, estimasi tiba (kirim) atau tanggal ambil, alamat toko, jam buka, dan Petunjuk Arah (ambil), tombol Batalkan / Pesanan Diterima
 - `/akun/profil` : Ubah nama, email, telepon, dan password; kelola alamat tersimpan (tambah, ubah, hapus, jadikan utama)
 
-### Owner (9)
-- `/owner` : Dashboard ringkasan pesanan, penjualan bulan ini, dan stok menipis dengan perkiraan hari sampai habis
+### Owner (12)
+- `/owner` : Dashboard ringkasan pesanan, penjualan bulan ini (online dan di toko), dan stok menipis dengan perkiraan hari sampai habis
 - `/owner/produk` : Daftar produk, pencarian, status aktif
 - `/owner/produk/buat` & `/owner/produk/{id}/ubah` : Form tambah/ubah produk beserta varian (merek, nama varian, satuan, harga, stok minimum, cara hitung dan isi per satuan kalkulator)
 - `/owner/kategori` : Kelola kategori (hapus hanya jika kosong)
 - `/owner/stok` : Form barang masuk dan penyesuaian stok (penyesuaian wajib alasan), riwayat stok per varian
 - `/owner/pesanan` : Daftar pesanan dengan filter status, cara ambil, tanggal, dan pencarian
 - `/owner/pesanan/{nomor}` : Detail pesanan, cek bukti bayar, konfirmasi/tolak, peta pin alamat dengan tombol Buka di Google Maps (kirim) atau nama & HP pengambil, tanggal ambil yang bisa diubah, dan tanda lewat tanggal (ambil), update kirim atau tandai siap diambil, tandai selesai, batal beralasan, log status
+- `/owner/penjualan` : Daftar nota penjualan di toko dengan filter tanggal dan metode bayar, total per metode bayar, tombol Catat Penjualan
+- `/owner/penjualan/buat` : Form nota (cari dan tambah barang, jumlah, metode bayar, nama dan HP pembeli opsional, catatan), total, Simpan
+- `/owner/penjualan/{nomor}` : Detail nota (barang, harga, total, metode bayar, pembeli, pencatat), Batalkan Nota beralasan
 - `/owner/pembeli` : Daftar pembeli (nama, email, telepon, status aktif), pencarian, reset password, nonaktifkan/aktifkan akun, hapus akun
 - `/owner/pengaturan` : Identitas toko, titik toko di peta, rekening, batas bayar, hari tutup, kelola tarif ongkir per jarak, ganti password owner
 
 ## 9. Rancangan Database Target (MariaDB, InnoDB, utf8mb4_unicode_ci)
 
-Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.drawio) (PDM dengan tipe, constraint, dan index). Buka dengan draw.io. Skema MVP terdiri dari 18 tabel dan sudah dinormalisasi sampai BCNF.
+Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.drawio) (PDM dengan tipe, constraint, dan index). Buka dengan draw.io. Skema MVP terdiri dari 20 tabel dan sudah dinormalisasi sampai BCNF.
 
 - Semua `id` dan FK bertipe `BIGINT UNSIGNED`.
 - Collation `utf8mb4_unicode_ci` membuat unique `users.email` tidak peka huruf besar-kecil, jadi `Rina@mail.com` dan `rina@mail.com` dianggap sama.
 - Semua tabel punya `created_at` dan `updated_at`, kecuali `order_status_logs` dan `stock_movements` (hanya `created_at`). Shared hosting tidak mengizinkan trigger, jadi sifat append-only keduanya dijaga aplikasi: model menolak `update` dan `delete` lewat event Eloquent, tidak ada rute untuk mengubah atau menghapus riwayat, dan query massal `update`/`delete` ke kedua tabel dilarang (event model tidak berjalan pada query massal).
 - Tabel bawaan Laravel (`password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`) mengikuti migrasi standar dan tidak digambar; `password_reset_tokens` baru terpakai saat lupa password lewat email (bagian 6.2).
-- FK dari data transaksi ke data master memakai `restrict`, jadi data master yang sudah dipakai pesanan tidak bisa terhapus.
+- FK dari data transaksi ke data master memakai `restrict`, jadi data master yang sudah dipakai pesanan atau nota tidak bisa terhapus.
 
 **Nilai turunan dihitung, tidak disimpan:**
 - Stok varian = `SUM(stock_movements.quantity)`.
 - Status pesanan saat ini = `status` pada baris `order_status_logs` dengan `id` terbesar. Checkout menulis log pertama (`awaiting_payment`) dalam transaksi yang sama.
 - Subtotal = `SUM(order_items.price * quantity)`, total = subtotal + `orders.shipping_fee`.
 - Batas bawah tiap tarif jarak = `max_distance_km` tarif sebelumnya, jadi rentang tarif tidak bisa tumpang tindih atau bolong.
+- Total nota = `SUM(store_sale_items.price * quantity)`.
+- Penjualan bulan ini = subtotal pesanan berstatus `processing`, `shipped`, `ready_for_pickup`, atau `completed` ditambah total nota yang tidak dibatalkan, berdasarkan tanggal dibuat di bulan berjalan, tanpa ongkir.
 - Perkiraan hari sampai stok habis (rumus di bagian 5.1).
 
-**Salinan (snapshot)** di `orders` (penerima atau pengambil, alamat, titik pin, jarak, ongkir, batas bayar) dan `order_items` (nama produk, label varian, satuan, harga) sengaja disimpan agar pesanan lama tetap menampilkan data saat transaksi, walau data master atau pengaturan toko berubah. Ini bukan redundansi.
+**Salinan (snapshot)** di `orders` (penerima atau pengambil, alamat, titik pin, jarak, ongkir, batas bayar), `order_items`, dan `store_sale_items` (nama produk, label varian, satuan, harga) sengaja disimpan agar pesanan dan nota lama tetap menampilkan data saat transaksi, walau data master atau pengaturan toko berubah. Ini bukan redundansi.
 
 **Enum:**
 - `user_role`: `owner`, `buyer`
 - `order_status`: `awaiting_payment`, `awaiting_confirmation`, `processing`, `shipped`, `ready_for_pickup`, `completed`, `cancelled`
 - `fulfillment_method`: `delivery`, `pickup`
 - `payment_status`: `pending`, `confirmed`, `rejected`
-- `stock_movement_type`: `stock_in`, `adjustment`, `order`, `cancellation`
+- `stock_movement_type`: `stock_in`, `adjustment`, `order`, `store_sale`, `cancellation`
+- `payment_method`: `cash`, `transfer`
 - `calculator_basis`: `area`, `length`, `volume`
 
-**Relasi utama:** `users` 1:N (`addresses`, `orders`) · `users` 1:1 `cart_shares` (opsional) · `categories` 1:N `products` · `products` 1:N (`product_images`, `product_variants`) · `brands` dan `units` 1:N `product_variants` · `product_variants` 1:N `stock_movements` · `orders` 1:N (`payments`, `order_status_logs`, `stock_movements`) · `orders` 1:1 `shipments` (hanya pesanan kirim) · `users` M:N `product_variants` lewat `cart_items` · `orders` M:N `product_variants` lewat `order_items` · `users` 1:N (`payments.verified_by`, `order_status_logs.changed_by`, `stock_movements.created_by`) sebagai pelaku. `shipping_rates` berdiri sendiri tanpa FK karena dicocokkan lewat jarak, bukan relasi.
+**Relasi utama:** `users` 1:N (`addresses`, `orders`) · `users` 1:1 `cart_shares` (opsional) · `categories` 1:N `products` · `products` 1:N (`product_images`, `product_variants`) · `brands` dan `units` 1:N `product_variants` · `product_variants` 1:N `stock_movements` · `orders` 1:N (`payments`, `order_status_logs`, `stock_movements`) · `store_sales` 1:N `stock_movements` · `orders` 1:1 `shipments` (hanya pesanan kirim) · `users` M:N `product_variants` lewat `cart_items` · `orders` M:N `product_variants` lewat `order_items` · `store_sales` M:N `product_variants` lewat `store_sale_items` · `users` 1:N (`payments.verified_by`, `order_status_logs.changed_by`, `stock_movements.created_by`, `store_sales.created_by`) sebagai pelaku. `shipping_rates` berdiri sendiri tanpa FK karena dicocokkan lewat jarak, bukan relasi.
 
 | Tabel | Kolom utama & constraint |
 | --- | --- |
@@ -202,10 +215,12 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | `payments` | `id`, `order_id FK restrict`, `proof_path(255, privat)`, `sender_name(100, null)`, `status payment_status default 'pending'`, `owner_note(255, null)`, `verified_by FK users null`, `verified_at datetime null` · satu pembayaran aktif per pesanan lewat kolom generated `active_flag` + unique(`order_id`, `active_flag`) |
 | `shipments` | `id`, `order_id FK restrict unique`, `driver_name(100, null)`, `vehicle_note(100, null)`, `estimated_arrival date null`, `note(255, null)` |
 | `order_status_logs` | `id`, `order_id FK restrict idx`, `status order_status`, `changed_by FK users null (null = sistem)`, `note(255, null)`, `created_at` |
-| `stock_movements` | `id`, `product_variant_id FK restrict`, `order_id FK null`, `created_by FK users null`, `type stock_movement_type`, `quantity int (positif masuk, negatif keluar)`, `note(255, null)`, `created_at` · idx(`product_variant_id`, `created_at`) · unique(`order_id`, `product_variant_id`, `type`) |
+| `store_sales` | `id`, `sale_number(30, unique, ex: TB-T-20261129-0001)`, `payment_method payment_method default 'cash'`, `customer_name(100, null)`, `customer_phone(20, null)`, `note(255, null)`, `created_by FK users restrict`, `cancelled_at datetime null`, `cancel_reason(255, null)` |
+| `store_sale_items` | `id`, `store_sale_id FK restrict`, `product_variant_id FK restrict`, salinan (`product_name(150)`, `variant_label(160, null)` (merek / nama varian), `unit_name(20)`, `price uint`), `quantity uint` · unique(`store_sale_id`, `product_variant_id`) |
+| `stock_movements` | `id`, `product_variant_id FK restrict`, `order_id FK null`, `store_sale_id FK null`, `created_by FK users null`, `type stock_movement_type`, `quantity int (positif masuk, negatif keluar)`, `note(255, null)`, `created_at` · idx(`product_variant_id`, `created_at`) · unique(`order_id`, `product_variant_id`, `type`) · unique(`store_sale_id`, `product_variant_id`, `type`) |
 | `store_settings` | `id`, `name(50, unique)`, `value text` (`store_name`, `store_phone`, `store_address`, `store_latitude`, `store_longitude`, `opening_hours`, `closed_days` (nomor hari dipisah koma, `0` = Minggu sampai `6` = Sabtu, kosong = buka setiap hari), `bank_name`, `bank_account_number`, `bank_account_holder`, `payment_deadline_hours`) |
 
-CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`, `cart_items.quantity`, `order_items.price`, `order_items.quantity`), `shipping_rates.max_distance_km > 0`, `shipping_rates.estimated_days >= 1`, `product_variants.calculator_basis` dan `capacity_per_unit` terisi atau kosong bersamaan dengan `capacity_per_unit > 0`, `product_variants.waste_percent <= 50`, koordinat dalam rentang valid (lintang -90 sampai 90, bujur -180 sampai 180), alamat, pin, dan jarak `orders` wajib terisi dan `pickup_date` kosong untuk `delivery`, sebaliknya untuk `pickup` dengan ongkir 0, serta aturan status dan pelaku di `payments` dan `stock_movements`. Rinciannya ada di PDM. Batasan yang melibatkan tabel lain dijaga di aplikasi lewat middleware, policy, dan service: `verified_by` harus owner, `shipments` hanya untuk pesanan `delivery`, dan status harus cocok dengan cara ambil (bagian 5.5).
+CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`, `cart_items.quantity`, `order_items.price`, `order_items.quantity`, `store_sale_items.price`, `store_sale_items.quantity`), `shipping_rates.max_distance_km > 0`, `shipping_rates.estimated_days >= 1`, `product_variants.calculator_basis` dan `capacity_per_unit` terisi atau kosong bersamaan dengan `capacity_per_unit > 0`, `product_variants.waste_percent <= 50`, koordinat dalam rentang valid (lintang -90 sampai 90, bujur -180 sampai 180), alamat, pin, dan jarak `orders` wajib terisi dan `pickup_date` kosong untuk `delivery`, sebaliknya untuk `pickup` dengan ongkir 0, `store_sales.cancelled_at` dan `cancel_reason` terisi atau kosong bersamaan, serta aturan status, sumber, dan pelaku di `payments` dan `stock_movements`. Rinciannya ada di PDM. Batasan yang melibatkan tabel lain dijaga di aplikasi lewat middleware, policy, dan service: `verified_by` dan `store_sales.created_by` harus owner, nota minimal berisi satu barang, `shipments` hanya untuk pesanan `delivery`, dan status harus cocok dengan cara ambil (bagian 5.5).
 
 ## 10. Keamanan, Privasi, & Operasional
 
@@ -214,16 +229,16 @@ CHECK constraint: harga dan jumlah selalu lebih dari 0 (`product_variants.price`
 - **Reset Password oleh Owner:** Password sementara acak 12 karakter, disimpan sebagai hash seperti password biasa dan tidak dicatat di log. Owner tidak pernah bisa melihat password pembeli. Hanya akun `buyer` yang bisa di-reset dari halaman pembeli. Sesi disimpan di database (`SESSION_DRIVER=database`) agar sesi lama bisa diakhiri saat reset atau nonaktif.
 - **Unggahan & Privasi Bukti:** Foto produk di storage publik (`storage:link`); bukti transfer di storage privat yang hanya bisa diunduh lewat rute terotorisasi (pemilik pesanan atau owner). Validasi isi berkas JPG/PNG/WebP maks 2 MB, nama acak, tolak SVG/eksekusi.
 - **Sesi & Anti-Brute-Force:** Rate limiting login/register, pesan gagal generik, regenerasi sesi pasca-login, cookie `HttpOnly`, `Secure`, `SameSite`. Password baru saat daftar maupun ganti password minimal 8 karakter dengan huruf besar, huruf kecil, dan simbol. Password owner awal dari seeder sebaiknya segera diganti. Production wajib `APP_DEBUG=false`, HTTPS aktif, `.env` di luar `public`.
-- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, nama dan HP pengambil, serta bukti transfer dan nama pengirimnya. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun oleh owner atas permintaan pembeli menganonimkan data pribadi (bagian 5.8) sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
+- **Privasi Data:** Hanya kumpulkan nama, email, telepon, alamat kirim beserta titik lokasinya, nama dan HP pengambil, bukti transfer dan nama pengirimnya, serta nama dan HP pembeli di toko jika diberikan. Ke layanan Photon hanya terkirim teks pencarian alamat, tanpa nama atau telepon. Penghapusan akun oleh owner atas permintaan pembeli menganonimkan data pribadi (bagian 5.8) sementara catatan pesanan tetap disimpan untuk pembukuan. Log tidak mencatat password, token, atau bukti transfer.
 - **Hosting (shared hosting cPanel):** Pastikan PHP >= 8.3 (untuk Laravel 13), MariaDB, SSH/Composer, document root ke `public`, cron `php artisan schedule:run` (interval 15 menit cukup karena ada pemeriksaan cadangan di setiap request), serta backup DB rutin di lokasi privat. SMTP baru dibutuhkan untuk lupa password lewat email (bagian 6.2).
 
 ## 11. Rencana Tim (4 Orang) & Kriteria Penilaian
 
 - **Target konsul Senin:** Fitur wajib 1 sampai 4 berjalan + early deploy hosting.
-- **Pasca-Senin:** Fitur wajib 5 sampai 12 -> pengujian alur, keamanan, responsif -> fitur bagus kalau ada (bagian 6.2).
+- **Pasca-Senin:** Fitur wajib 5 sampai 13 -> pengujian alur, keamanan, responsif -> fitur bagus kalau ada (bagian 6.2).
 - **Pembagian peran:**
   1. **Fondasi & Keamanan:** Setup Laravel, migrasi/seeder, auth, middleware/policy, deploy hosting.
-  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, pengaturan toko, dashboard owner dengan perkiraan stok habis, halaman pembeli (reset password, nonaktifkan akun, hapus akun).
+  2. **Sisi Owner:** CRUD produk, varian, dan kategori, barang masuk & penyesuaian stok, riwayat stok, penjualan di toko, pengaturan toko, dashboard owner dengan perkiraan stok habis, halaman pembeli (reset password, nonaktifkan akun, hapus akun).
   3. **Sisi Pembeli:** Katalog, pencarian, detail produk, kalkulator material, keranjang dan keranjang bersama, checkout kirim atau ambil di toko, Akun Saya (pesanan, profil, alamat).
   4. **Pesanan & Tampilan:** Service status/bayar/kirim/batal otomatis, konsistensi UI responsif.
 - **Pemetaan bobot nilai:** Hosting online (1), Keamanan data (0,4), Responsif (0,4), Keunikan fitur (0,4), Fungsionalitas & interaktivitas (0,3), Kerapian kode (0,25), Desain & tampilan (0,25).

@@ -21,6 +21,11 @@ return new class extends Migration
                 ->constrained('orders')
                 ->restrictOnDelete();
 
+            $table->foreignId('store_sale_id')
+                ->nullable()
+                ->constrained('store_sales')
+                ->restrictOnDelete();
+
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -30,6 +35,7 @@ return new class extends Migration
                 'stock_in',
                 'adjustment',
                 'order',
+                'store_sale',
                 'cancellation',
             ]);
 
@@ -46,6 +52,12 @@ return new class extends Migration
                 'product_variant_id',
                 'type',
             ]);
+
+            $table->unique([
+                'store_sale_id',
+                'product_variant_id',
+                'type',
+            ]);
         });
 
         DB::statement('
@@ -54,15 +66,32 @@ return new class extends Migration
             CHECK (quantity <> 0)
         ');
 
+        DB::statement('
+            ALTER TABLE stock_movements
+            ADD CONSTRAINT stock_movements_single_source_check
+            CHECK (
+                order_id IS NULL OR store_sale_id IS NULL
+            )
+        ');
+
         DB::statement("
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_reference_check
             CHECK (
                 (
-                    type IN ('order', 'cancellation')
+                    type IN ('order', 'store_sale', 'cancellation')
                 ) = (
-                    order_id IS NOT NULL
+                    order_id IS NOT NULL OR store_sale_id IS NOT NULL
                 )
+            )
+        ");
+
+        DB::statement("
+            ALTER TABLE stock_movements
+            ADD CONSTRAINT stock_movements_source_type_check
+            CHECK (
+                (type <> 'order' OR order_id IS NOT NULL)
+                AND (type <> 'store_sale' OR store_sale_id IS NOT NULL)
             )
         ");
 
@@ -70,15 +99,16 @@ return new class extends Migration
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_reference_required_check
             CHECK (
-                (order_id IS NULL) = (created_by IS NOT NULL)
+                (order_id IS NULL AND store_sale_id IS NULL)
+                = (created_by IS NOT NULL)
             )
         ');
 
         DB::statement("
             ALTER TABLE stock_movements
-            ADD CONSTRAINT stock_movements_order_quantity_check
+            ADD CONSTRAINT stock_movements_outgoing_quantity_check
             CHECK (
-                type <> 'order' OR quantity < 0
+                type NOT IN ('order', 'store_sale') OR quantity < 0
             )
         ");
 
