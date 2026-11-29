@@ -35,7 +35,7 @@ composer run setup
 php artisan serve
 ```
 
-`composer run setup` meng-install semua paket, membuat `.env` (terhubung ke database `toko_bangunan` dengan user `root` tanpa password), membuat tabel beserta data awal, lalu build tampilan.
+`composer run setup` meng-install semua paket, membuat `.env` (terhubung ke database `toko_bangunan` dengan user `root` tanpa password), menautkan folder foto produk, membuat tabel beserta data awal, lalu build tampilan.
 
 Di VS Code, buka folder `toko-bangunan` lewat **File > Open Folder**, bukan folder induknya, supaya terminal langsung berada di folder repo.
 
@@ -60,6 +60,8 @@ Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ik
 ```bash
 php artisan migrate:fresh --seed
 ```
+
+Foto produk diproses saat seed. Kalau foto produk tidak muncul, jalankan `php artisan storage:link` sekali, lalu seed ulang.
 
 ## 3. Alur ngoding
 

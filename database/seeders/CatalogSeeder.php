@@ -135,11 +135,11 @@ class CatalogSeeder extends Seeder
             ],
             'Tiner' => [
                 ['Tiner A Special', 'Pengencer cat duco dan NC, hasilnya halus dan cepat kering.', 'botol', null, [
-                    ['Avia', '1 liter', 40000, 25, 6],
+                    ['Avian', '1 liter', 40000, 25, 6],
                 ]],
                 ['Tiner B', 'Pengencer cat sintetis untuk kayu dan besi, juga untuk mencuci kuas.', 'botol', null, [
-                    ['Avia', '1 liter', 30000, 30, 8],
-                    ['Avia', '350 ml', 18500, 45, 10],
+                    ['Avian', '1 liter', 30000, 30, 8],
+                    ['Avian', '350 ml', 18500, 45, 10],
                 ]],
             ],
             'Kuas' => [

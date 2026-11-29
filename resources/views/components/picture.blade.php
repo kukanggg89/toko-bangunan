@@ -14,7 +14,7 @@
     $base = preg_replace('/\.(jpe?g|png|webp|avif)$/i', '', (string) $src);
     $avifSrc = $base.'.avif';
     $webpSrc = $base.'.webp';
-    $jpgSrc = $base.'.jpg';
+    $fallbackSrc = $base === (string) $src ? $base.'.jpg' : (string) $src;
 @endphp
 
 @if (blank($src))
@@ -26,7 +26,7 @@
     <source srcset="{{ $avifSrc }}" type="image/avif">
     <source srcset="{{ $webpSrc }}" type="image/webp">
     <img
-        src="{{ $jpgSrc }}"
+        src="{{ $fallbackSrc }}"
         alt="{{ $alt }}"
         @if($width) width="{{ $width }}" @endif
         @if($height) height="{{ $height }}" @endif

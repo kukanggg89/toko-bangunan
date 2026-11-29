@@ -258,7 +258,7 @@ class CheckoutService
                 'name' => $variant->product->name,
                 'label' => $variant->label(),
                 'url' => route('catalog.show', ['slug' => $variant->product->slug, 'varian' => $variant->id]),
-                'image' => $variant->product->images->first()?->path,
+                'image' => $variant->product->images->first()?->url,
                 'unit' => $variant->unit->name,
                 'price' => $variant->price,
                 'quantity' => $quantity,

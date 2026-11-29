@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             StoreSettingSeeder::class,
             CatalogSeeder::class,
+            ProductImageSeeder::class,
         ]);
     }
 }

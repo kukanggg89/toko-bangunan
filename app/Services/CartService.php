@@ -132,7 +132,7 @@ class CartService
                 'name' => $product->name,
                 'label' => $variant->label(),
                 'url' => route('catalog.show', ['slug' => $product->slug, 'varian' => $variant->id]),
-                'image' => $product->images->first()?->path,
+                'image' => $product->images->first()?->url,
                 'price' => $variant->price,
                 'unit' => $variant->unit->name,
             ],

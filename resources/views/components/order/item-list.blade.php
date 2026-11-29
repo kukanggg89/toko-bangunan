@@ -3,8 +3,8 @@
 <ul {{ $attributes->merge(['class' => 'divide-y divide-line border-b border-line']) }}>
     @foreach ($items as $item)
         <li class="py-4 flex items-center gap-4">
-            @if ($item->imagePath())
-                <x-thumbnail :src="$item->imagePath()" :alt="$item->product_name" :size="96" loading="lazy" class="h-16 w-16" />
+            @if ($item->imageUrl())
+                <x-thumbnail :src="$item->imageUrl()" :alt="$item->product_name" :size="96" loading="lazy" class="h-16 w-16" />
             @endif
             <div class="flex-1 min-w-0">
                 @if ($item->productVariant->product->is_active)

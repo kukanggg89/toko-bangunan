@@ -44,17 +44,15 @@
 
                         <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-5">
                             <div class="flex items-center gap-4 min-w-0">
-                                @if ($firstItem->imagePath())
-                                    <x-thumbnail :href="$detailUrl" :src="$firstItem->imagePath()" :size="96" loading="lazy" class="h-16 w-16" aria-hidden="true" tabindex="-1" />
+                                @if ($firstItem->imageUrl())
+                                    <x-thumbnail :href="$detailUrl" :src="$firstItem->imageUrl()" :size="96" loading="lazy" class="h-16 w-16" aria-hidden="true" tabindex="-1" />
                                 @endif
                                 <div class="space-y-1 text-sm min-w-0">
                                     <p class="font-medium text-ink truncate">{{ $firstItem->product_name }}</p>
-                                    <p class="text-ink-muted tabular-nums">
-                                        @if ($firstItem->variant_label)
-                                            {{ $firstItem->variant_label }} &middot;
-                                        @endif
-                                        {{ $firstItem->quantity }} {{ $firstItem->unit_name }}
-                                    </p>
+                                    @if ($firstItem->variant_label)
+                                        <p class="text-ink-muted">{{ $firstItem->variant_label }}</p>
+                                    @endif
+                                    <p class="text-ink-muted tabular-nums">{{ $firstItem->quantity }} {{ $firstItem->unit_name }}</p>
                                     @if ($order->items->count() > 1)
                                         <p class="text-xs text-ink-muted">+{{ $order->items->count() - 1 }} barang lainnya</p>
                                     @endif

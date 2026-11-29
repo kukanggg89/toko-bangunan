@@ -22,9 +22,9 @@
 
 .brand-logo {
     display: block;
-    height: 2.25rem;
+    height: calc(1.875rem * var(--logo-scale, 1));
     width: auto;
-    max-width: 6.5rem;
+    max-width: 8.5rem;
     object-fit: contain;
     filter: grayscale(1) contrast(1.15);
     opacity: 0.85;
@@ -44,8 +44,8 @@
     }
 
     .brand-logo {
-        height: 2.75rem;
-        max-width: 8.5rem;
+        height: calc(2.25rem * var(--logo-scale, 1));
+        max-width: 10.5rem;
     }
 }
 

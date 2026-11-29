@@ -20,9 +20,9 @@ class OrderItem extends Model
         return $this->belongsTo(ProductVariant::class);
     }
 
-    public function imagePath(): ?string
+    public function imageUrl(): ?string
     {
-        return $this->productVariant->product->images->first()?->path;
+        return $this->productVariant->product->images->first()?->url;
     }
 
     public function productUrl(): string
