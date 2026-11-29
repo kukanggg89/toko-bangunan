@@ -52,7 +52,7 @@
 
                     <form action="{{ route('cart.store') }}" method="POST" data-ajax-cart-add class="mt-7 border-t border-line pt-6">
                         @csrf
-                        <input type="hidden" name="product_id" :value="currentId" value="{{ $selected['id'] }}">
+                        <input type="hidden" name="variant_id" :value="currentId" value="{{ $selected['id'] }}">
 
                         <div class="grid grid-cols-[5rem_1fr] sm:grid-cols-[6rem_1fr] gap-x-4 gap-y-4 items-center">
                             @if ($showBrandRow)

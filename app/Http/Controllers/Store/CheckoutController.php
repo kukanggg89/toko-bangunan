@@ -26,7 +26,7 @@ class CheckoutController extends Controller
     public function direct(AddToCartRequest $request): RedirectResponse
     {
         session([self::DIRECT_CHECKOUT_SESSION_KEY => [
-            'product_id' => (int) $request->validated('product_id'),
+            'product_id' => (int) $request->validated('variant_id'),
             'quantity' => (int) $request->validated('quantity'),
         ]]);
 

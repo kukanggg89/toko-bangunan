@@ -27,7 +27,7 @@ class CartController extends Controller
     {
         $result = $this->cartService->add(
             $this->authService->currentUserId(),
-            (int) $request->validated('product_id'),
+            (int) $request->validated('variant_id'),
             (int) $request->validated('quantity'),
         );
 
@@ -66,7 +66,7 @@ class CartController extends Controller
         }
 
         return redirect()->route('cart.index')->with('cart_removed', [
-            'product_id' => (int) $removed['product_id'],
+            'variant_id' => $removed['variant_id'],
             'quantity' => (int) $removed['quantity'],
         ]);
     }

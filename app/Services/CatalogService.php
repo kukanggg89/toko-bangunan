@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Data\DemoStore;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -11,8 +12,6 @@ use Illuminate\Support\Collection;
 
 class CatalogService
 {
-    private const NO_BRAND = 'Tanpa Merek';
-
     public function __construct(private DemoStore $store) {}
 
     public function categories(): array
@@ -84,7 +83,7 @@ class CatalogService
         $variants = $products->flatMap->variants;
 
         return [
-            'brands' => $variants->pluck('brand.name')->reject(fn (string $name): bool => $name === self::NO_BRAND)->unique()->count(),
+            'brands' => $variants->pluck('brand.name')->reject(fn (string $name): bool => $name === Brand::NONE)->unique()->count(),
             'products' => $products->count(),
             'categories' => $products->pluck('category_id')->unique()->count(),
             'variants' => $variants->count(),
@@ -103,7 +102,7 @@ class CatalogService
                 'images' => fn ($query) => $query->orderBy('sort_order'),
                 'variants' => fn ($query) => $activeVariants($query)
                     ->with(['brand:id,name', 'unit:id,name'])
-                    ->withSum('stockMovements as stock', 'quantity')
+                    ->withStock()
                     ->orderBy('price')
                     ->orderBy('id'),
             ]);
@@ -148,21 +147,19 @@ class CatalogService
 
     private function toVariant(ProductVariant $variant): array
     {
-        $brand = $variant->brand->name === self::NO_BRAND ? null : $variant->brand->name;
-
         return [
             'id' => $variant->id,
-            'brand' => $brand,
+            'brand' => $variant->brandName(),
             'name' => $variant->variant_name,
-            'label' => implode(' / ', array_filter([$brand, $variant->variant_name])),
+            'label' => $variant->label(),
             'price' => $variant->price,
-            'stock' => max(0, (int) $variant->stock),
+            'stock' => $variant->availableStock(),
             'unit' => $variant->unit->name,
         ];
     }
 
     private function stockOf(Collection $variants): int
     {
-        return $variants->sum(fn (ProductVariant $variant): int => max(0, (int) $variant->stock));
+        return $variants->sum(fn (ProductVariant $variant): int => $variant->availableStock());
     }
 }

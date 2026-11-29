@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name'])]
 class Brand extends Model
 {
+    const NONE = 'Tanpa Merek';
+
     public function productVariants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);

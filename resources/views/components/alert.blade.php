@@ -9,7 +9,7 @@
             <x-slot:action>
                 <form action="{{ route('cart.store') }}" method="POST">
                     @csrf
-                    <input type="hidden" name="product_id" value="{{ session('cart_removed.product_id') }}">
+                    <input type="hidden" name="variant_id" value="{{ session('cart_removed.variant_id') }}">
                     <input type="hidden" name="quantity" value="{{ session('cart_removed.quantity') }}">
                     <x-toast-action>Urungkan</x-toast-action>
                 </form>
