@@ -13,24 +13,24 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('product_variant_id')
-                  ->constrained('product_variants')
-                  ->restrictOnDelete();
+                ->constrained('product_variants')
+                ->restrictOnDelete();
 
             $table->foreignId('order_id')
-                  ->nullable()
-                  ->constrained('orders')
-                  ->restrictOnDelete();
+                ->nullable()
+                ->constrained('orders')
+                ->restrictOnDelete();
 
             $table->foreignId('user_id')
-                  ->nullable()
-                  ->constrained('users')
-                  ->restrictOnDelete();
+                ->nullable()
+                ->constrained('users')
+                ->restrictOnDelete();
 
             $table->enum('type', [
                 'stock_in',
                 'adjustment',
                 'order',
-                'cancellation'
+                'cancellation',
             ]);
 
             $table->integer('quantity');
@@ -44,15 +44,15 @@ return new class extends Migration
             $table->unique([
                 'order_id',
                 'product_variant_id',
-                'type'
+                'type',
             ]);
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_quantity_check
             CHECK (quantity <> 0)
-        ");
+        ');
 
         DB::statement("
             ALTER TABLE stock_movements
@@ -66,13 +66,13 @@ return new class extends Migration
             )
         ");
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE stock_movements
             ADD CONSTRAINT stock_movements_reference_required_check
             CHECK (
                 order_id IS NOT NULL OR user_id IS NOT NULL
             )
-        ");
+        ');
 
         DB::statement("
             ALTER TABLE stock_movements

@@ -15,12 +15,12 @@ return new class extends Migration
             $table->string('order_number', 30)->unique();
 
             $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->restrictOnDelete();
+                ->constrained('users')
+                ->restrictOnDelete();
 
             $table->enum('fulfillment_method', [
                 'delivery',
-                'pickup'
+                'pickup',
             ])->default('delivery');
 
             $table->string('recipient_name', 100);
@@ -45,23 +45,23 @@ return new class extends Migration
             $table->index('payment_due_at');
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE orders
             ADD CONSTRAINT orders_latitude_check
             CHECK (shipping_latitude BETWEEN -90 AND 90)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE orders
             ADD CONSTRAINT orders_longitude_check
             CHECK (shipping_longitude BETWEEN -180 AND 180)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE orders
             ADD CONSTRAINT orders_distance_check
             CHECK (shipping_distance_km >= 0)
-        ");
+        ');
 
         DB::statement("
             ALTER TABLE orders

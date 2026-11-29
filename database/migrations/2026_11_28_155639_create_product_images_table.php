@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('product_id')
-                  ->constrained('products')
-                  ->cascadeOnDelete();
+                ->constrained('products')
+                ->cascadeOnDelete();
 
             $table->string('path', 255);
             $table->unsignedTinyInteger('sort_order')->default(0);

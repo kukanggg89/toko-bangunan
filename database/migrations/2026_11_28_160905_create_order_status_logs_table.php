@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('order_id')
-                  ->constrained('orders')
-                  ->restrictOnDelete();
+                ->constrained('orders')
+                ->restrictOnDelete();
 
             $table->enum('status', [
                 'awaiting_payment',
@@ -22,13 +22,13 @@ return new class extends Migration
                 'shipped',
                 'ready_for_pickup',
                 'completed',
-                'cancelled'
+                'cancelled',
             ]);
 
             $table->foreignId('changed_by')
-                  ->nullable()
-                  ->constrained('users')
-                  ->restrictOnDelete();
+                ->nullable()
+                ->constrained('users')
+                ->restrictOnDelete();
 
             $table->string('note', 255)->nullable();
 

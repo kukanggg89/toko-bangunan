@@ -13,12 +13,12 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('order_id')
-                  ->constrained('orders')
-                  ->restrictOnDelete();
+                ->constrained('orders')
+                ->restrictOnDelete();
 
             $table->foreignId('product_variant_id')
-                  ->constrained('product_variants')
-                  ->restrictOnDelete();
+                ->constrained('product_variants')
+                ->restrictOnDelete();
 
             $table->string('product_name', 150);
             $table->string('variant_label', 100)->nullable();
@@ -31,11 +31,11 @@ return new class extends Migration
             $table->unique(['order_id', 'product_variant_id']);
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE order_items
             ADD CONSTRAINT order_items_price_quantity_check
             CHECK (price > 0 AND quantity > 0)
-        ");
+        ');
     }
 
     public function down(): void

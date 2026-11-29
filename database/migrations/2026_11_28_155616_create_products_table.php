@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('category_id')
-                  ->constrained('categories')
-                  ->restrictOnDelete();
+                ->constrained('categories')
+                ->restrictOnDelete();
 
             $table->string('name', 150);
             $table->string('slug', 170)->unique();

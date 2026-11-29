@@ -13,12 +13,12 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->cascadeOnDelete();
+                ->constrained('users')
+                ->cascadeOnDelete();
 
             $table->foreignId('product_variant_id')
-                  ->constrained('product_variants')
-                  ->cascadeOnDelete();
+                ->constrained('product_variants')
+                ->cascadeOnDelete();
 
             $table->unsignedInteger('quantity');
             $table->boolean('edited_via_share')->default(false);
@@ -28,11 +28,11 @@ return new class extends Migration
             $table->unique(['user_id', 'product_variant_id']);
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE cart_items
             ADD CONSTRAINT cart_items_quantity_check
             CHECK (quantity > 0)
-        ");
+        ');
     }
 
     public function down(): void

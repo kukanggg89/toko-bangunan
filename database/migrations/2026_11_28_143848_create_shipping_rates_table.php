@@ -17,17 +17,17 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE shipping_rates
             ADD CONSTRAINT shipping_rates_estimated_days_check
             CHECK (estimated_days >= 1)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE shipping_rates
             ADD CONSTRAINT shipping_rates_max_distance_check
             CHECK (max_distance_km > 0)
-        ");
+        ');
     }
 
     public function down(): void

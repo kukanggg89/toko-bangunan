@@ -13,8 +13,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('order_id')
-                  ->constrained('orders')
-                  ->restrictOnDelete();
+                ->constrained('orders')
+                ->restrictOnDelete();
 
             $table->string('proof_path', 255);
             $table->string('sender_name', 100)->nullable();
@@ -22,21 +22,21 @@ return new class extends Migration
             $table->enum('status', [
                 'pending',
                 'confirmed',
-                'rejected'
+                'rejected',
             ])->default('pending');
 
             $table->string('owner_note', 255)->nullable();
 
             $table->foreignId('verified_by')
-                  ->nullable()
-                  ->constrained('users')
-                  ->restrictOnDelete();
+                ->nullable()
+                ->constrained('users')
+                ->restrictOnDelete();
 
             $table->dateTime('verified_at')->nullable();
 
             $table->unsignedTinyInteger('active_flag')
-                  ->nullable()
-                  ->storedAs("IF(status IN ('pending', 'confirmed'), 1, NULL)");
+                ->nullable()
+                ->storedAs("IF(status IN ('pending', 'confirmed'), 1, NULL)");
 
             $table->timestamps();
 
@@ -44,13 +44,13 @@ return new class extends Migration
             $table->unique(['order_id', 'active_flag']);
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE payments
             ADD CONSTRAINT payments_verifier_check
             CHECK (
                 (verified_by IS NULL) = (verified_at IS NULL)
             )
-        ");
+        ');
 
         DB::statement("
             ALTER TABLE payments

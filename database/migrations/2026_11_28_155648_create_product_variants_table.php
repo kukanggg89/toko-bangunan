@@ -13,16 +13,16 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('product_id')
-                  ->constrained('products')
-                  ->restrictOnDelete();
+                ->constrained('products')
+                ->restrictOnDelete();
 
             $table->foreignId('brand_id')
-                  ->constrained('brands')
-                  ->restrictOnDelete();
+                ->constrained('brands')
+                ->restrictOnDelete();
 
             $table->foreignId('unit_id')
-                  ->constrained('units')
-                  ->restrictOnDelete();
+                ->constrained('units')
+                ->restrictOnDelete();
 
             $table->string('size', 50)->default('');
             $table->unsignedInteger('price');
@@ -37,23 +37,23 @@ return new class extends Migration
             $table->index('is_active');
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE product_variants
             ADD CONSTRAINT product_variants_price_check
             CHECK (price > 0)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE product_variants
             ADD CONSTRAINT product_variants_coverage_check
             CHECK (coverage_sqm IS NULL OR coverage_sqm > 0)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE product_variants
             ADD CONSTRAINT product_variants_waste_check
             CHECK (waste_percent <= 50)
-        ");
+        ');
     }
 
     public function down(): void

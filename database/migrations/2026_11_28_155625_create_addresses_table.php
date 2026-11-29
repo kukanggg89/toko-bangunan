@@ -13,8 +13,8 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('user_id')
-                  ->constrained('users')
-                  ->cascadeOnDelete();
+                ->constrained('users')
+                ->cascadeOnDelete();
 
             $table->string('label', 50);
             $table->string('recipient_name', 100);
@@ -36,17 +36,17 @@ return new class extends Migration
             $table->unique(['user_id', 'default_flag']);
         });
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE addresses
             ADD CONSTRAINT addresses_latitude_check
             CHECK (latitude BETWEEN -90 AND 90)
-        ");
+        ');
 
-        DB::statement("
+        DB::statement('
             ALTER TABLE addresses
             ADD CONSTRAINT addresses_longitude_check
             CHECK (longitude BETWEEN -180 AND 180)
-        ");
+        ');
     }
 
     public function down(): void
