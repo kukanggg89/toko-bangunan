@@ -1,26 +1,28 @@
 @php
-    $title = \App\Support\ProductCatalog::title($product);
+    $title = $product['name'];
     $variantPayload = array_map(fn (array $v): array => [
-        'id' => (int) $v['id'],
-        'url' => route('catalog.show', $v['slug']),
-        'brand' => $v['brand'] ?? null,
-        'variant' => (object) ($v['variant'] ?? []),
-        'price' => (int) $v['price'],
-        'stock' => (int) $v['stock'],
+        'id' => $v['id'],
+        'url' => route('catalog.show', ['slug' => $product['slug'], 'varian' => $v['id']]),
+        'brand' => $v['brand'],
+        'variant' => (object) ($v['name'] !== '' ? ['Varian' => $v['name']] : []),
+        'price' => $v['price'],
+        'stock' => $v['stock'],
         'unit' => $v['unit'],
     ], $variants);
-    $hasChoices = count($variants) > 1;
-    $isOut = (int) $product['stock'] <= 0;
-    $breadcrumbs = array_filter([
+    $brandNames = array_values(array_unique(array_filter(array_column($variants, 'brand'))));
+    $showBrandRow = count($brandNames) > 1;
+    $showVariantRow = count(array_unique(array_column($variants, 'name'))) > 1;
+    $isOut = $selected['stock'] <= 0;
+    $breadcrumbs = [
         'Beranda' => route('home'),
         'Katalog' => route('catalog.index'),
-        ($product['category']['name'] ?? '') => isset($product['category']['slug']) ? route('catalog.index', ['kategori' => $product['category']['slug']]) : null,
-    ]);
+        $product['category']['name'] => route('catalog.index', ['kategori' => $product['category']['slug']]),
+    ];
 @endphp
 
-<x-layouts.store :title="$product['name']" :metaDescription="$product['description']">
+<x-layouts.store :title="$title" :metaDescription="$product['description']">
     <x-page>
-        <div x-data="productVariants(@js($variantPayload), {{ (int) $product['id'] }})">
+        <div x-data="productVariants(@js($variantPayload), {{ $selected['id'] }})">
             <x-breadcrumb :links="$breadcrumbs" :current="$title" class="mb-6" />
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
@@ -31,56 +33,57 @@
                 </div>
 
                 <div class="lg:col-span-6">
-                    @if (! empty($product['category']['name']))
-                        <p class="text-sm font-medium text-accent">{{ $product['category']['name'] }}</p>
-                    @endif
+                    <p class="text-sm font-medium text-accent">{{ $product['category']['name'] }}</p>
 
                     <h1 class="mt-2 font-display text-[clamp(1.85rem,3vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
                         {{ $title }}
                     </h1>
 
                     <p class="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span class="font-display text-2xl sm:text-3xl font-semibold text-ink tabular-nums" x-text="formattedPrice">@rupiah($product['price'])</span>
-                        <span class="text-sm text-ink-muted">/ <span x-text="current.unit">{{ $product['unit'] }}</span></span>
+                        <span class="font-display text-2xl sm:text-3xl font-semibold text-ink tabular-nums" x-text="formattedPrice">@rupiah($selected['price'])</span>
+                        <span class="text-sm text-ink-muted">/ <span x-text="current.unit">{{ $selected['unit'] }}</span></span>
                     </p>
 
-                    <p class="mt-5 text-sm sm:text-[15px] leading-relaxed text-ink-muted">
-                        {{ $product['description'] }}
-                    </p>
+                    @if ($product['description'] !== '')
+                        <p class="mt-5 text-sm sm:text-[15px] leading-relaxed text-ink-muted">
+                            {{ $product['description'] }}
+                        </p>
+                    @endif
 
                     <form action="{{ route('cart.store') }}" method="POST" data-ajax-cart-add class="mt-7 border-t border-line pt-6">
                         @csrf
-                        <input type="hidden" name="product_id" :value="currentId" value="{{ $product['id'] }}">
+                        <input type="hidden" name="product_id" :value="currentId" value="{{ $selected['id'] }}">
 
                         <div class="grid grid-cols-[5rem_1fr] sm:grid-cols-[6rem_1fr] gap-x-4 gap-y-4 items-center">
-                            @if ($hasChoices)
+                            @if ($showBrandRow)
                                 <p id="variant-brand" class="text-sm text-ink-muted">Merek</p>
                                 <div role="group" aria-labelledby="variant-brand" class="flex flex-wrap gap-2">
                                     <template x-for="brand in brands" :key="brand">
                                         <x-chip x-on:click="pickBrand(brand)" x-bind:aria-pressed="current.brand === brand" x-text="brand" />
                                     </template>
                                 </div>
-
-                                <template x-for="key in attributeKeys" :key="key">
-                                    <div class="contents">
-                                        <p :id="`variant-${key}`" class="text-sm text-ink-muted" x-text="key"></p>
-                                        <div role="group" :aria-labelledby="`variant-${key}`" class="flex flex-wrap gap-2">
-                                            <template x-for="value in optionsFor(key)" :key="value">
-                                                <x-chip
-                                                    x-on:click="pick(key, value)"
-                                                    x-bind:aria-pressed="current.variant[key] === value"
-                                                    x-bind:aria-label="fitsCurrent(key, value) ? null : `${value}, tidak tersedia untuk pilihan ini`"
-                                                    x-bind:data-unavailable="fitsCurrent(key, value) ? null : ''"
-                                                    class="tabular-nums data-unavailable:border-dashed data-unavailable:bg-surface data-unavailable:text-ink-muted"
-                                                    x-text="value"
-                                                />
-                                            </template>
-                                        </div>
-                                    </div>
-                                </template>
-                            @elseif (! empty($product['brand']))
+                            @elseif ($brandNames !== [])
                                 <p class="text-sm text-ink-muted">Merek</p>
-                                <p class="text-sm font-medium text-ink">{{ $product['brand'] }}</p>
+                                <p class="text-sm font-medium text-ink">{{ $brandNames[0] }}</p>
+                            @endif
+
+                            @if ($showVariantRow)
+                                <p id="variant-name" class="text-sm text-ink-muted">Varian</p>
+                                <div role="group" aria-labelledby="variant-name" class="flex flex-wrap gap-2">
+                                    <template x-for="value in optionsFor('Varian')" :key="value">
+                                        <x-chip
+                                            x-on:click="pick('Varian', value)"
+                                            x-bind:aria-pressed="current.variant.Varian === value"
+                                            x-bind:aria-label="fitsCurrent('Varian', value) ? null : `${value}, tidak tersedia untuk pilihan ini`"
+                                            x-bind:data-unavailable="fitsCurrent('Varian', value) ? null : ''"
+                                            class="tabular-nums data-unavailable:border-dashed data-unavailable:bg-surface data-unavailable:text-ink-muted"
+                                            x-text="value"
+                                        />
+                                    </template>
+                                </div>
+                            @elseif ($selected['name'] !== '')
+                                <p class="text-sm text-ink-muted">Varian</p>
+                                <p class="text-sm font-medium text-ink">{{ $selected['name'] }}</p>
                             @endif
 
                             <label for="product-qty" class="text-sm text-ink-muted">Jumlah</label>
@@ -91,10 +94,10 @@
                                     id="product-qty"
                                     x-ref="quantity"
                                     x-bind:max="Math.max(1, current.stock)"
-                                    :max="max(1, (int) $product['stock'])"
+                                    :max="max(1, $selected['stock'])"
                                 />
                                 <p class="text-sm tabular-nums" :class="current.stock > 0 ? 'text-ink-muted' : 'text-danger font-medium'" aria-live="polite">
-                                    <span x-show="current.stock > 0" @if ($isOut) style="display: none" @endif>Stok <span class="font-medium text-ink" x-text="current.stock">{{ $product['stock'] }}</span></span>
+                                    <span x-show="current.stock > 0" @if ($isOut) style="display: none" @endif>Stok <span class="font-medium text-ink" x-text="current.stock">{{ $selected['stock'] }}</span></span>
                                     <span x-show="current.stock <= 0" @unless ($isOut) style="display: none" @endunless>Stok habis</span>
                                 </p>
                             </div>
@@ -125,24 +128,6 @@
                         </div>
                     </form>
                 </div>
-            </div>
-
-            <div class="mt-16 sm:mt-20">
-                <h2 class="heading-subpage">Spesifikasi</h2>
-                @foreach ($variants as $variant)
-                    <dl
-                        x-show="currentId === {{ (int) $variant['id'] }}"
-                        @if ((int) $variant['id'] !== (int) $product['id']) style="display: none" @endif
-                        class="mt-5 grid grid-cols-1 md:grid-cols-2 md:gap-x-14 border-t border-line"
-                    >
-                        @foreach (array_merge(array_filter(['Merek' => $variant['brand'] ?? null]), $variant['specifications'] ?? [], ['Satuan' => 'Per 1 '.$variant['unit']]) as $specLabel => $specValue)
-                            <div class="grid grid-cols-12 gap-4 border-b border-line py-4 text-sm">
-                                <dt class="col-span-5 text-ink-muted">{{ $specLabel }}</dt>
-                                <dd class="col-span-7 font-medium text-ink">{{ $specValue }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                @endforeach
             </div>
 
             @if ($relatedProducts !== [])

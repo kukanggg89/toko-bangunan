@@ -1,9 +1,10 @@
 @props(['product', 'lazy' => true])
 
 @php
-    $title = \App\Support\ProductCatalog::title($product);
-    $isOut = (int) ($product['total_stock'] ?? $product['stock']) <= 0;
-    $minPrice = (int) ($product['min_price'] ?? $product['price']);
+    $title = $product['name'];
+    $isOut = (int) $product['total_stock'] <= 0;
+    $minPrice = (int) $product['min_price'];
+    $hasRange = (int) $product['max_price'] > $minPrice;
 @endphp
 
 <article class="product-card group">
@@ -32,6 +33,9 @@
                 {{ $title }}
             </h3>
             <p class="mt-1 font-display text-sm sm:text-base font-semibold text-ink tabular-nums">
+                @if ($hasRange)
+                    <span class="text-xs font-normal text-ink-muted">Mulai</span>
+                @endif
                 @rupiah($minPrice)<span class="text-xs font-normal text-ink-muted">/{{ $product['unit'] }}</span>
             </p>
             @if ($isOut)

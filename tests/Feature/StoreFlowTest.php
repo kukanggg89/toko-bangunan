@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Data\DemoStore;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -23,29 +24,36 @@ class StoreFlowTest extends TestCase
 
     public function test_public_pages_render_cleanly(): void
     {
-        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Semen Portland');
+        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Kayu Meranti');
         $this->get('/produk')->assertOk()->assertSee('Katalog');
-        $this->get('/produk?q=Granit')->assertOk()->assertSee('Granit Lantai')->assertSee('Rp 155.000');
+        $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
-        $this->get('/produk/semen-portland-50kg')->assertOk()->assertSee('Rp 65.000');
+        $this->get('/produk/semen')->assertOk()->assertSee('Rp 50.000');
         $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Wilayah');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
     }
 
-    public function test_catalog_groups_variants_and_detail_lists_every_brand(): void
+    public function test_catalog_shows_one_card_per_product_and_only_sellable_variants(): void
     {
         $catalog = $this->get('/produk')->assertOk();
-        $this->assertSame(1, substr_count($catalog->getContent(), '/produk/granit-lantai-60x60-matte"'));
-        $this->assertStringNotContainsString('/produk/granit-lantai-roman-putih-60x60"', $catalog->getContent());
+        $this->assertSame(1, substr_count($catalog->getContent(), '/produk/semen"'));
 
-        $this->get('/produk/granit-lantai-roman-abu-80x80')
+        $gresik = ProductVariant::whereHas('brand', fn ($query) => $query->where('name', 'Gresik'))->firstOrFail();
+        $this->get('/produk/semen?varian='.$gresik->id)
             ->assertOk()
-            ->assertSee('Roman')
-            ->assertSee('Niro Granite')
-            ->assertSee('80 x 80 cm')
-            ->assertSee('Rp 285.000');
+            ->assertSee('Gresik')
+            ->assertSee('Dynamix')
+            ->assertSee('Merdeka')
+            ->assertSee('Rp 61.000');
+
+        $this->get('/produk/besi-beton')->assertOk()->assertSee('10 mm')->assertDontSee('Tanpa Merek');
+
+        ProductVariant::whereHas('brand', fn ($query) => $query->where('name', 'Dynamix'))->update(['is_active' => false]);
+        $this->get('/produk/semen')->assertOk()->assertDontSee('Dynamix');
+
+        $this->get('/produk/tidak-ada')->assertNotFound();
     }
 
     public function test_direct_checkout_orders_only_that_product_and_keeps_cart(): void
@@ -85,7 +93,7 @@ class StoreFlowTest extends TestCase
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
     {
-        $response = $this->from('/produk/semen-portland-50kg')->post('/keranjang', [
+        $response = $this->from('/produk/semen')->post('/keranjang', [
             'product_id' => 1,
             'quantity' => 2,
         ]);
@@ -97,7 +105,7 @@ class StoreFlowTest extends TestCase
             'password' => 'user',
         ]);
 
-        $login->assertRedirect('/produk/semen-portland-50kg');
+        $login->assertRedirect('/produk/semen');
     }
 
     public function test_removed_cart_item_can_be_restored(): void

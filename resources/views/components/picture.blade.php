@@ -17,6 +17,11 @@
     $jpgSrc = $base.'.jpg';
 @endphp
 
+@if (blank($src))
+    <span role="img" aria-label="{{ $alt }}" class="{{ $class }} flex items-center justify-center bg-surface text-ink/15">
+        <x-icon name="package" class="h-1/4 w-1/4" stroke-width="1.25" />
+    </span>
+@else
 <picture class="{{ $pictureClass }}">
     <source srcset="{{ $avifSrc }}" type="image/avif">
     <source srcset="{{ $webpSrc }}" type="image/webp">
@@ -32,3 +37,4 @@
         {{ $attributes }}
     >
 </picture>
+@endif

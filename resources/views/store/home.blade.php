@@ -1,9 +1,9 @@
 @php
     $heroStats = [
-        ['15', 'Merek tersedia'],
-        ['200', 'Produk di katalog'],
-        ['12', 'Kategori produk'],
-        ['1.000', 'Barang terjual'],
+        [$stats['brands'], 'Merek tersedia'],
+        [$stats['products'], 'Produk di katalog'],
+        [$stats['categories'], 'Kategori produk'],
+        [$stats['variants'], 'Pilihan ukuran & warna'],
     ];
     $brands = [
         'Semen Gresik' => 'semen-gresik.svg',
@@ -71,7 +71,7 @@
             @foreach ($heroStats as [$statValue, $statLabel])
                 <div data-hero-stat class="flex flex-col-reverse gap-3">
                     <dt class="text-sm text-ink-muted">{{ $statLabel }}</dt>
-                    <dd class="font-display text-3xl sm:text-[2.6rem] font-semibold leading-none text-ink tabular-nums">{{ $statValue }}<span class="text-accent">+</span></dd>
+                    <dd class="font-display text-3xl sm:text-[2.6rem] font-semibold leading-none text-ink tabular-nums">{{ $statValue }}</dd>
                 </div>
             @endforeach
         </dl>
