@@ -22,7 +22,7 @@ class CheckoutRequest extends FormRequest
 
         return [
             'fulfillment_method' => ['required', Rule::in(['delivery', 'pickup'])],
-            'saved_address_id' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:20'],
+            'saved_address_id' => [Rule::requiredIf($isDelivery), 'nullable', 'string', 'max:20', 'regex:/^(new|[1-9][0-9]*)$/'],
             'recipient_name' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:2', 'max:100'],
             'recipient_phone' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', new PhoneNumber],
             'street' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:8', 'max:400'],
@@ -44,6 +44,7 @@ class CheckoutRequest extends FormRequest
         return [
             'fulfillment_method.required' => 'Pilih cara terima barang.',
             'saved_address_id.required' => 'Pilih alamat pengiriman.',
+            'saved_address_id.regex' => 'Alamat tidak ditemukan. Pilih alamat lain.',
             'recipient_name.required' => 'Nama penerima wajib diisi.',
             'recipient_name.min' => 'Nama penerima minimal 2 huruf.',
             'recipient_phone.required' => 'Nomor HP penerima wajib diisi.',

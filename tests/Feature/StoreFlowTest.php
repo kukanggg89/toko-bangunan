@@ -453,6 +453,22 @@ class StoreFlowTest extends TestCase
         $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
     }
 
+    public function test_checkout_rejects_malformed_address_id_and_speaks_indonesian(): void
+    {
+        $this->loginAsBuyer();
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => '1 or 1=1',
+            'idempotency_key' => 'malformed',
+        ])->assertSessionHasErrors(['saved_address_id' => 'Alamat tidak ditemukan. Pilih alamat lain.']);
+        $this->assertSame(0, Order::count());
+
+        $this->post('/keranjang', ['variant_id' => 'abc', 'quantity' => 1])
+            ->assertSessionHasErrors(['variant_id' => 'Varian harus bilangan bulat.']);
+    }
+
     public function test_status_changes_follow_fulfillment_method(): void
     {
         $this->loginAsBuyer();
