@@ -39,6 +39,8 @@ return new class extends Migration
 
             $table->dateTime('payment_due_at');
 
+            $table->date('pickup_date')->nullable();
+
             $table->timestamps();
 
             $table->index('user_id');
@@ -73,6 +75,7 @@ return new class extends Migration
                     AND shipping_latitude IS NOT NULL
                     AND shipping_longitude IS NOT NULL
                     AND shipping_distance_km IS NOT NULL
+                    AND pickup_date IS NULL
                 )
             )
         ");
@@ -88,6 +91,7 @@ return new class extends Migration
                     AND shipping_longitude IS NULL
                     AND shipping_distance_km IS NULL
                     AND shipping_fee = 0
+                    AND pickup_date IS NOT NULL
                 )
             )
         ");

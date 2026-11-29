@@ -18,7 +18,7 @@ return new class extends Migration
 
             $table->string('label', 50);
             $table->string('recipient_name', 100);
-            $table->string('phone', 20);
+            $table->string('recipient_phone', 20);
             $table->text('street');
             $table->decimal('latitude', 9, 6);
             $table->decimal('longitude', 9, 6);

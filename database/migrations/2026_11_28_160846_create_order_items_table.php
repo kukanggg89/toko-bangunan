@@ -22,7 +22,7 @@ return new class extends Migration
 
             $table->string('product_name', 150);
             $table->string('variant_label', 100)->nullable();
-            $table->string('unit', 20);
+            $table->string('unit_name', 20);
             $table->unsignedInteger('price');
             $table->unsignedInteger('quantity');
 

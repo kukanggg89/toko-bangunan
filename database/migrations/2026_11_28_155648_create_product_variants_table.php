@@ -24,16 +24,21 @@ return new class extends Migration
                 ->constrained('units')
                 ->restrictOnDelete();
 
-            $table->string('size', 50)->default('');
+            $table->string('variant_name', 50)->default('');
             $table->unsignedInteger('price');
             $table->unsignedInteger('min_stock')->default(0);
-            $table->decimal('coverage_sqm', 7, 3)->nullable();
+            $table->enum('calculator_basis', [
+                'area',
+                'length',
+                'volume',
+            ])->nullable();
+            $table->decimal('capacity_per_unit', 7, 3)->nullable();
             $table->unsignedTinyInteger('waste_percent')->default(0);
             $table->boolean('is_active')->default(true);
 
             $table->timestamps();
 
-            $table->unique(['product_id', 'brand_id', 'size']);
+            $table->unique(['product_id', 'brand_id', 'variant_name']);
             $table->index('is_active');
         });
 
@@ -45,8 +50,14 @@ return new class extends Migration
 
         DB::statement('
             ALTER TABLE product_variants
-            ADD CONSTRAINT product_variants_coverage_check
-            CHECK (coverage_sqm IS NULL OR coverage_sqm > 0)
+            ADD CONSTRAINT product_variants_calculator_pair_check
+            CHECK ((calculator_basis IS NULL) = (capacity_per_unit IS NULL))
+        ');
+
+        DB::statement('
+            ALTER TABLE product_variants
+            ADD CONSTRAINT product_variants_capacity_check
+            CHECK (capacity_per_unit IS NULL OR capacity_per_unit > 0)
         ');
 
         DB::statement('
