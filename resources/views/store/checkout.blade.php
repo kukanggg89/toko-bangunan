@@ -41,7 +41,7 @@
                     @if ($addresses !== [])
                         <div role="radiogroup" aria-label="Pilih alamat" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             @foreach ($addresses as $addr)
-                                <label class="group flex items-start gap-4 rounded-2xl border border-line p-4 sm:p-5 hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:bg-surface/60 transition-colors">
+                                <label class="group flex items-start gap-4 rounded-2xl border border-line p-4 sm:p-5 hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:bg-surface/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent transition-colors">
                                     <x-icon-circle name="map-pin" class="group-has-[:checked]:bg-canvas" />
                                     <span class="min-w-0 flex-1 text-sm">
                                         <span class="block heading-card">{{ $addr['label'] }}</span>
@@ -59,15 +59,17 @@
                                         data-notes="{{ $addr['notes'] ?? '' }}"
                                         data-zone-id="{{ $addr['shipping_zone_id'] }}"
                                         @checked((string) $selectedAddressId === (string) $addr['id'])
-                                        class="mt-1 h-4 w-4 shrink-0 accent-ink"
+                                        class="sr-only"
                                     >
+                                    <span class="mt-1"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-control bg-canvas transition-colors group-has-[:checked]:border-ink" aria-hidden="true"><span class="h-2.5 w-2.5 rounded-full bg-ink opacity-0 transition-opacity group-has-[:checked]:opacity-100"></span></span></span>
                                 </label>
                             @endforeach
 
-                            <label class="group relative flex items-center gap-4 sm:flex-col sm:justify-center sm:gap-2.5 rounded-2xl border border-dashed border-ink/25 p-4 sm:p-5 hover:border-ink/50 has-[:checked]:border-solid has-[:checked]:border-ink has-[:checked]:bg-surface/60 transition-colors">
+                            <label class="group relative flex items-center gap-4 sm:flex-col sm:justify-center sm:gap-2.5 rounded-2xl border border-dashed border-ink/25 p-4 sm:p-5 hover:border-ink/50 has-[:checked]:border-solid has-[:checked]:border-ink has-[:checked]:bg-surface/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent transition-colors">
                                 <x-icon-circle name="plus" class="group-has-[:checked]:bg-canvas" />
                                 <span class="flex-1 sm:flex-none text-sm font-medium text-ink">Alamat baru</span>
-                                <input type="radio" name="saved_address_id" value="new" @checked($selectedAddressId === 'new') class="h-4 w-4 shrink-0 accent-ink sm:absolute sm:right-5 sm:top-6">
+                                <input type="radio" name="saved_address_id" value="new" @checked($selectedAddressId === 'new') class="sr-only">
+                                <span class="sm:absolute sm:right-5 sm:top-6"><span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-control bg-canvas transition-colors group-has-[:checked]:border-ink" aria-hidden="true"><span class="h-2.5 w-2.5 rounded-full bg-ink opacity-0 transition-opacity group-has-[:checked]:opacity-100"></span></span></span>
                             </label>
                         </div>
                     @endif
@@ -104,10 +106,7 @@
                             <x-form.input name="address_notes" :value="$addressNotes" placeholder="Misal: pagar hitam" />
                         </x-form.field>
 
-                        <label class="flex min-h-11 items-center gap-2.5 text-sm text-ink">
-                            <input type="checkbox" name="save_address" value="1" @checked(old('save_address')) class="h-4 w-4 accent-ink">
-                            <span>Simpan alamat ini</span>
-                        </label>
+                        <x-form.checkbox name="save_address" :checked="old('save_address')">Simpan alamat ini</x-form.checkbox>
                     </div>
                 </x-card>
 

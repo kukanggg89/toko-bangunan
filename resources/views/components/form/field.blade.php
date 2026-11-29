@@ -1,6 +1,6 @@
 @props(['label', 'for', 'error' => null, 'optional' => false])
 
-<div {{ $attributes }}>
+<div data-field {{ $attributes }}>
     <label for="{{ $for }}" class="block text-sm font-medium text-ink mb-1.5">
         {{ $label }}
         @if ($optional)

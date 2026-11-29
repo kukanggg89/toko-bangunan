@@ -1,5 +1,8 @@
 @props(['name'])
 
-@error($name)
-    <p {{ $attributes->merge(['class' => 'text-xs font-medium text-danger']) }}>{{ $message }}</p>
-@enderror
+<p
+    id="{{ $name }}-error"
+    data-error-for="{{ $name }}"
+    @unless ($errors->has($name)) hidden @endunless
+    {{ $attributes->merge(['class' => 'text-xs font-medium text-danger']) }}
+>{{ $errors->first($name) }}</p>

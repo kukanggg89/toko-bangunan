@@ -14,6 +14,7 @@ import { initMotion } from './features/motion';
 import { initPaymentCountdowns, initPaymentProgress, initPaymentProofPreview } from './features/payment';
 import { initQuantitySteppers } from './features/quantity-stepper';
 import { initToasts } from './features/toast';
+import { initFormValidation } from './features/validation';
 
 Alpine.data('headerNav', headerNav);
 Alpine.data('customSelect', customSelect);
@@ -30,6 +31,7 @@ releasePointerFocusOnLeave();
 document.addEventListener('DOMContentLoaded', () => {
     initMotion();
     initToasts();
+initFormValidation();
     initQuantitySteppers();
     initAjaxAddToCart();
     initCartAutoUpdate();

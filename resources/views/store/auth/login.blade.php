@@ -14,10 +14,7 @@
             </div>
 
             <div class="mt-2 flex items-center justify-between gap-3">
-                <label class="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink">
-                    <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="h-4 w-4 cursor-pointer accent-ink">
-                    Ingat saya
-                </label>
+                <x-form.checkbox name="remember" :checked="old('remember')">Ingat saya</x-form.checkbox>
                 <button
                     type="button"
                     x-on:click="forgotOpen = ! forgotOpen"
