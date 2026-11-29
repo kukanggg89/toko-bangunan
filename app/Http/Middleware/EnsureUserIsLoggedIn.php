@@ -17,7 +17,7 @@ class EnsureUserIsLoggedIn
             return $next($request);
         }
 
-        $intendedUrl = $request->isMethod('GET') ? $request->fullUrl() : $request->headers->get('referer');
+        $intendedUrl = $request->isMethod('GET') ? $request->fullUrl() : $this->sameHostReferer($request);
         if ($intendedUrl !== null) {
             $request->session()->put('url.intended', $intendedUrl);
         }
@@ -31,5 +31,17 @@ class EnsureUserIsLoggedIn
         }
 
         return redirect()->route('login')->with('info', $message);
+    }
+
+    private function sameHostReferer(Request $request): ?string
+    {
+        $referer = $request->headers->get('referer');
+        if ($referer === null) {
+            return null;
+        }
+
+        $url = url($referer);
+
+        return parse_url($url, PHP_URL_HOST) === $request->getHost() ? $url : null;
     }
 }

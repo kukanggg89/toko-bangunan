@@ -477,6 +477,15 @@ class StoreFlowTest extends TestCase
         $this->get('/pesanan/'.$ownOrder->order_number.'/bukti/'.$victimPayment->id)->assertNotFound();
     }
 
+    public function test_login_ignores_offsite_referer_as_return_address(): void
+    {
+        $this->withHeader('Referer', 'https://jahat.example/tiru-toko')
+            ->post('/keranjang', ['variant_id' => 1, 'quantity' => 1])
+            ->assertRedirect('/login');
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertRedirect('/produk');
+    }
+
     public function test_checkout_rejects_malformed_address_id_and_speaks_indonesian(): void
     {
         $this->loginAsBuyer();
