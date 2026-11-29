@@ -36,11 +36,10 @@ return new class extends Migration
 
             $table->unsignedTinyInteger('active_flag')
                 ->nullable()
-                ->storedAs("IF(status IN ('pending', 'confirmed'), 1, NULL)");
+                ->storedAs("CASE WHEN status IN ('pending', 'confirmed') THEN 1 END");
 
             $table->timestamps();
 
-            $table->index('order_id');
             $table->unique(['order_id', 'active_flag']);
         });
 

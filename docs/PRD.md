@@ -185,7 +185,7 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | --- | --- |
 | `users` | `id`, `name(100)`, `email(150, unique)`, `phone(20)`, `password(255)`, `role user_role default 'buyer' idx`, `is_active bool default true`, `must_change_password bool default false`, `remember_token(100, null)` |
 | `shipping_rates` | `id`, `max_distance_km decimal(5,2) unique`, `fee uint`, `estimated_days utinyint default 1` |
-| `addresses` | `id`, `user_id FK cascade idx`, `label(50)`, `recipient_name(100)`, `phone(20)`, `street text`, `latitude decimal(9,6)`, `longitude decimal(9,6)`, `postal_code(10, null)`, `notes(255, null)`, `is_default bool default false` · satu alamat utama per user lewat kolom generated `default_flag` + unique(`user_id`, `default_flag`) |
+| `addresses` | `id`, `user_id FK cascade`, `label(50)`, `recipient_name(100)`, `phone(20)`, `street text`, `latitude decimal(9,6)`, `longitude decimal(9,6)`, `postal_code(10, null)`, `note(255, null)`, `is_default bool default false` · satu alamat utama per user lewat kolom generated `default_flag` + unique(`user_id`, `default_flag`) |
 | `categories` | `id`, `name(100, unique)`, `slug(120, unique)` |
 | `brands` | `id`, `name(100, unique)` · baris "Tanpa Merek" dari seeder, dikunci dari edit dan hapus |
 | `units` | `id`, `name(20, unique)` |
@@ -196,8 +196,8 @@ Diagram lengkap ada di [ERD.drawio](ERD.drawio) (ERD Chen) dan [PDM.drawio](PDM.
 | `cart_shares` | `id`, `user_id FK cascade unique`, `token_hash char(64) unique` (SHA-256 dari token acak 40 karakter), `expires_at datetime` |
 | `orders` | `id`, `order_number(30, unique, ex: TB-20261120-0001)`, `user_id FK restrict idx`, `fulfillment_method fulfillment_method default 'delivery'`, salinan (`recipient_name(100)`, `recipient_phone(20)`, `shipping_address text null`, `shipping_latitude decimal(9,6) null`, `shipping_longitude decimal(9,6) null`, `shipping_distance_km decimal(5,2) null`, `shipping_fee uint`, `payment_due_at datetime idx`), `note(255, null)` |
 | `order_items` | `id`, `order_id FK restrict`, `product_variant_id FK restrict`, salinan (`product_name(150)`, `variant_label(100, null)`, `unit(20)`, `price uint`), `quantity uint` · unique(`order_id`, `product_variant_id`) |
-| `payments` | `id`, `order_id FK restrict idx`, `proof_path(255, privat)`, `sender_name(100, null)`, `status payment_status default 'pending'`, `owner_note(255, null)`, `verified_by FK users null`, `verified_at datetime null` · satu pembayaran aktif per pesanan lewat kolom generated `active_flag` + unique(`order_id`, `active_flag`) |
-| `shipments` | `id`, `order_id FK restrict unique`, `driver_name(100, null)`, `vehicle_note(100, null)`, `estimated_arrival date null`, `notes(255, null)` |
+| `payments` | `id`, `order_id FK restrict`, `proof_path(255, privat)`, `sender_name(100, null)`, `status payment_status default 'pending'`, `owner_note(255, null)`, `verified_by FK users null`, `verified_at datetime null` · satu pembayaran aktif per pesanan lewat kolom generated `active_flag` + unique(`order_id`, `active_flag`) |
+| `shipments` | `id`, `order_id FK restrict unique`, `driver_name(100, null)`, `vehicle_note(100, null)`, `estimated_arrival date null`, `note(255, null)` |
 | `order_status_logs` | `id`, `order_id FK restrict idx`, `status order_status`, `changed_by FK users null (null = sistem)`, `note(255, null)`, `created_at` |
 | `stock_movements` | `id`, `product_variant_id FK restrict`, `order_id FK null`, `user_id FK null`, `type stock_movement_type`, `quantity int (positif masuk, negatif keluar)`, `note(255, null)`, `created_at` · idx(`product_variant_id`, `created_at`) · unique(`order_id`, `product_variant_id`, `type`) |
 | `store_settings` | `id`, `name(50, unique)`, `value text` (`store_name`, `store_phone`, `store_address`, `store_latitude`, `store_longitude`, `opening_hours`, `bank_name`, `bank_account_number`, `bank_account_holder`, `payment_deadline_hours`) |

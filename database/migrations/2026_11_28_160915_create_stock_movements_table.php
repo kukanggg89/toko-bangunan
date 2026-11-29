@@ -37,7 +37,7 @@ return new class extends Migration
 
             $table->string('note', 255)->nullable();
 
-            $table->timestamp('created_at');
+            $table->timestamp('created_at')->useCurrent();
 
             $table->index(['product_variant_id', 'created_at']);
 

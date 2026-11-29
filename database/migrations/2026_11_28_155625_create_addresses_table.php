@@ -23,16 +23,15 @@ return new class extends Migration
             $table->decimal('latitude', 9, 6);
             $table->decimal('longitude', 9, 6);
             $table->string('postal_code', 10)->nullable();
-            $table->string('notes', 255)->nullable();
+            $table->string('note', 255)->nullable();
             $table->boolean('is_default')->default(false);
 
             $table->unsignedTinyInteger('default_flag')
                 ->nullable()
-                ->storedAs('IF(is_default, 1, NULL)');
+                ->storedAs('CASE WHEN is_default THEN 1 END');
 
             $table->timestamps();
 
-            $table->index('user_id');
             $table->unique(['user_id', 'default_flag']);
         });
 
