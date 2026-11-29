@@ -12,12 +12,12 @@ setWorkerUrl(workerUrl);
 
 const toLngLat = ({ lat, lng }) => [lng, lat];
 
-export function createPinMap(element, { center, pin, onPinChange }) {
+function createMap(element, center, zoom) {
     const map = new Map({
         container: element,
         style: STYLE_URL,
-        center: toLngLat(pin ?? center),
-        zoom: pin ? PIN_ZOOM : AREA_ZOOM,
+        center: toLngLat(center),
+        zoom,
         scrollZoom: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -31,11 +31,27 @@ export function createPinMap(element, { center, pin, onPinChange }) {
     map.addControl(attribution);
     map.once('load', () => window.setTimeout(collapseAttribution, ATTRIBUTION_VISIBLE_MS));
 
-    const pinElement = document.createElement('div');
-    pinElement.className = 'map-pin';
-    pinElement.innerHTML = PIN_SVG;
+    return { map, collapseAttribution };
+}
 
-    const marker = new Marker({ element: pinElement, anchor: 'bottom', draggable: true });
+function createPinElement() {
+    const element = document.createElement('div');
+    element.className = 'map-pin';
+    element.innerHTML = PIN_SVG;
+
+    return element;
+}
+
+export function createStoreMap(element, point) {
+    const { map } = createMap(element, point, PIN_ZOOM);
+    const pinElement = createPinElement();
+    pinElement.classList.add('map-pin-static');
+    new Marker({ element: pinElement, anchor: 'bottom' }).setLngLat(toLngLat(point)).addTo(map);
+}
+
+export function createPinMap(element, { center, pin, onPinChange }) {
+    const { map, collapseAttribution } = createMap(element, pin ?? center, pin ? PIN_ZOOM : AREA_ZOOM);
+    const marker = new Marker({ element: createPinElement(), anchor: 'bottom', draggable: true });
     let placed = false;
 
     const report = () => {

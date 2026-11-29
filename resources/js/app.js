@@ -7,6 +7,7 @@ import headerNav from './components/header-nav';
 import homeCatalog from './components/home-catalog';
 import materialCalculator from './components/material-calculator';
 import productVariants from './components/product-variants';
+import storeMap from './components/store-map';
 import { initAjaxAddToCart, initCartAutoUpdate } from './features/cart';
 import { releasePointerFocusOnLeave } from './features/focus';
 import { initCopyButtons, initDoubleSubmitGuard } from './features/forms';
@@ -24,6 +25,7 @@ Alpine.data('productVariants', productVariants);
 Alpine.data('accordion', accordion);
 Alpine.data('confirmDialog', confirmDialog);
 Alpine.data('checkoutForm', checkoutForm);
+Alpine.data('storeMap', storeMap);
 
 window.Alpine = Alpine;
 Alpine.start();

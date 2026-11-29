@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Store\CalculatorController;
 use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CatalogController;
 use App\Http\Controllers\Store\CheckoutController;
@@ -17,6 +18,7 @@ Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/produk', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('/produk/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
+    Route::get('/kalkulator', [CalculatorController::class, 'index'])->name('calculator');
     Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
     Route::get('/privasi', [PageController::class, 'privacy'])->name('privacy');
 

@@ -28,3 +28,7 @@
     cursor: grab;
     filter: drop-shadow(0 3px 6px rgb(24 24 27 / 0.3));
 }
+
+.map-pin-static {
+    cursor: default;
+}

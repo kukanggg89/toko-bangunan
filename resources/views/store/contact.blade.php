@@ -1,75 +1,81 @@
 @use('App\Support\Kilometer')
 @use('App\Support\Rupiah')
 
-<x-layouts.store :title="'Kontak & Layanan Pengiriman'">
+@php
+    $storeDetails = [
+        ['icon' => 'map-pin', 'label' => 'Alamat', 'value' => $storeSettings['store_address']],
+        ['icon' => 'clock', 'label' => 'Jam Buka', 'value' => $storeSettings['opening_hours']],
+        ['icon' => 'phone', 'label' => 'Telepon / WhatsApp', 'value' => $storeSettings['store_phone']],
+    ];
+@endphp
+
+<x-layouts.store :title="'Pengiriman & Kontak'">
     <x-page>
         <h1 class="heading-page pb-8">Pengiriman & Kontak Toko</h1>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div class="lg:col-span-5 space-y-6">
-                <x-panel>
-                    <div class="space-y-5 text-sm">
-                        <h2 class="heading-section">{{ $storeSettings['store_name'] }}</h2>
-                        <div class="flex items-start gap-3.5">
-                            <x-icon-circle name="map-pin" tone="accent" />
-                            <div>
-                                <p class="font-medium text-ink">Alamat</p>
-                                <p class="mt-0.5 text-ink-muted">{{ $storeSettings['store_address'] }}</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-3.5">
-                            <x-icon-circle name="clock" tone="accent" />
-                            <div>
-                                <p class="font-medium text-ink">Jam Operasional</p>
-                                <p class="mt-0.5 text-ink-muted">{{ $storeSettings['opening_hours'] }}</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-3.5">
-                            <x-icon-circle name="phone" tone="accent" />
-                            <div>
-                                <p class="font-medium text-ink">Telepon / WhatsApp</p>
-                                <p class="mt-0.5 text-ink-muted tabular-nums">{{ $storeSettings['store_phone'] }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </x-panel>
-
-                <x-card class="text-sm">
-                    <h2 class="heading-section">Ketentuan Pemesanan</h2>
-                    <ul class="mt-4 space-y-2.5 text-ink-muted list-disc pl-5 leading-relaxed">
-                        <li>Transfer ke {{ $storeSettings['bank_name'] }} a.n. {{ $storeSettings['bank_account_holder'] }} maksimal {{ $storeSettings['payment_deadline_hours'] }} jam.</li>
-                        <li>Pembatalan mandiri tersedia sebelum pembayaran dan stok langsung kembali.</li>
-                        <li>Pesanan yang sudah dalam pengiriman tidak dapat dibatalkan.</li>
-                    </ul>
-                </x-card>
-            </div>
-
-            <div class="lg:col-span-7">
-                <h2 id="ongkir" class="scroll-mt-28 heading-subpage">
-                    Ongkos Kirim per Jarak
-                </h2>
-                @if ($rates === [])
-                    <p class="mt-1.5 text-sm text-ink-muted">Pengiriman belum tersedia. Barang bisa diambil langsung di toko.</p>
-                @else
-                    <p class="mt-1.5 mb-5 text-sm text-ink-muted">Diantar armada toko. Jarak dihitung lurus dari toko ke titik alamat, berapa pun jumlah belanjaannya.</p>
-
-                    <ul class="divide-y divide-line border-y border-line">
-                        @foreach ($rates as $rate)
-                            @php($from = $loop->first ? null : $rates[$loop->index - 1]['max_km'])
-                            <li class="py-4 sm:py-5 flex items-center justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="font-display text-base sm:text-lg font-medium text-ink tabular-nums">
-                                        {{ $from === null ? 'Sampai '.Kilometer::format($rate['max_km']).' km' : Kilometer::format($from).' sampai '.Kilometer::format($rate['max_km']).' km' }}
-                                    </p>
-                                    <p class="text-xs text-ink-muted">Estimasi {{ $rate['days'] }} hari setelah pembayaran dikonfirmasi</p>
-                                </div>
-                                <p class="font-display text-xl sm:text-2xl font-medium text-ink tabular-nums shrink-0">
-                                    {{ $rate['fee'] === 0 ? 'Gratis' : Rupiah::format($rate['fee']) }}
-                                </p>
-                            </li>
-                        @endforeach
-                    </ul>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <x-panel class="lg:col-span-5">
+                @if ($storePoint)
+                    <div
+                        x-data="storeMap(@js($storePoint))"
+                        class="pin-map relative isolate z-0 h-56 sm:h-64 overflow-hidden rounded-2xl bg-surface ring-1 ring-line"
+                        role="img"
+                        aria-label="Peta lokasi {{ $storeSettings['store_name'] }}"
+                    ></div>
                 @endif
+
+                <h2 @class(['heading-section', 'mt-6' => $storePoint])>{{ $storeSettings['store_name'] }}</h2>
+
+                <dl class="mt-5 space-y-4 text-sm">
+                    @foreach ($storeDetails as $detail)
+                        <div class="flex items-start gap-3.5">
+                            <x-icon-circle :name="$detail['icon']" tone="accent" />
+                            <div>
+                                <dt class="font-medium text-ink">{{ $detail['label'] }}</dt>
+                                <dd class="mt-0.5 text-ink-muted tabular-nums">{{ $detail['value'] }}</dd>
+                            </div>
+                        </div>
+                    @endforeach
+                </dl>
+
+                @if ($directionsUrl)
+                    <x-button :href="$directionsUrl" variant="outline" trailingIcon="arrow-up-right" target="_blank" rel="noopener" class="mt-6 w-full">Petunjuk Arah</x-button>
+                @endif
+            </x-panel>
+
+            <div class="lg:col-span-7 space-y-12">
+                <section aria-labelledby="ongkir">
+                    <h2 id="ongkir" class="scroll-mt-28 heading-subpage">Ongkos Kirim per Jarak</h2>
+                    @if ($rates === [])
+                        <p class="mt-1.5 text-sm text-ink-muted">Pengiriman belum tersedia. Barang bisa diambil langsung di toko.</p>
+                    @else
+                        <p class="mt-1.5 mb-5 text-sm text-ink-muted">Jarak dihitung lurus dari toko ke titik alamat.</p>
+
+                        <ul class="grid grid-cols-2 gap-3">
+                            @foreach ($rates as $rate)
+                                @php($fromKm = $loop->first ? 0 : $rates[$loop->index - 1]['max_km'])
+                                <li class="rounded-2xl bg-surface p-4 sm:p-5">
+                                    <p class="text-sm font-medium text-ink tabular-nums">
+                                        {{ Kilometer::format($fromKm) }} - {{ Kilometer::format($rate['max_km']) }} km
+                                    </p>
+                                    <p class="mt-2 font-display text-xl sm:text-2xl font-medium text-ink tabular-nums">
+                                        {{ $rate['fee'] === 0 ? 'Gratis' : Rupiah::format($rate['fee']) }}
+                                    </p>
+                                    <p class="mt-1 text-xs text-ink-muted">Estimasi {{ $rate['days'] }} hari</p>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+
+                <section aria-labelledby="ketentuan">
+                    <h2 id="ketentuan" class="heading-subpage">Ketentuan Pesanan</h2>
+                    <ul class="mt-4 space-y-2.5 text-sm text-ink-muted list-disc pl-5 leading-relaxed">
+                        <li>Transfer ke {{ $storeSettings['bank_name'] }} a.n. {{ $storeSettings['bank_account_holder'] }} paling lambat {{ $storeSettings['payment_deadline_hours'] }} jam setelah pesan.</li>
+                        <li>Pesanan bisa dibatalkan sendiri sebelum dibayar.</li>
+                        <li>Pesanan yang sudah dikirim tidak bisa dibatalkan.</li>
+                    </ul>
+                </section>
             </div>
         </div>
     </x-page>

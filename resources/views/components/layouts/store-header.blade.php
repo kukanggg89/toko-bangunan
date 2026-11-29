@@ -14,13 +14,15 @@
     };
     $homeLink = $link('Beranda', 'home', 'home');
     $catalogLink = $link('Katalog', 'catalog.index', 'catalog.*');
+    $calculatorLink = $link('Kalkulator', 'calculator', 'calculator');
     $contactLink = $link('Pengiriman & Kontak', 'contact', 'contact');
-    $primaryLinks = array_filter([$homeLink, $catalogLink, $accountLink, $contactLink]);
+    $primaryLinks = array_filter([$homeLink, $catalogLink, $accountLink, $calculatorLink, $contactLink]);
     $drawerLinks = array_filter([
         $homeLink,
         $catalogLink,
         $link('Keranjang', 'cart.index', 'cart.*', badge: true),
         $accountLink,
+        $calculatorLink,
         $contactLink,
         $link('Privasi', 'privacy', 'privacy'),
     ]);
@@ -34,9 +36,14 @@
                     <x-brand-logo :name="$storeSettings['store_name']" />
                 </div>
 
-                <nav aria-label="Navigasi utama" class="hidden lg:flex lg:col-span-6 items-center justify-center gap-2">
+                <nav aria-label="Navigasi utama" class="hidden lg:flex lg:col-span-6 items-center justify-center gap-1 xl:gap-2">
                     @foreach ($primaryLinks as $link)
-                        <a href="{{ $link['href'] }}" @class(['inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium transition-colors', 'text-ink font-semibold' => $link['active'], 'text-ink-muted hover:text-ink' => ! $link['active']])>{{ $link['short'] }}</a>
+                        <a href="{{ $link['href'] }}" @class(['inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 xl:px-4 text-sm font-medium transition-colors', 'text-ink' => $link['active'], 'text-ink-muted hover:text-ink' => ! $link['active']])>
+                            <span class="grid justify-items-center">
+                                <span @class(['col-start-1 row-start-1', 'font-semibold' => $link['active']])>{{ $link['short'] }}</span>
+                                <span class="col-start-1 row-start-1 invisible font-semibold" aria-hidden="true">{{ $link['short'] }}</span>
+                            </span>
+                        </a>
                     @endforeach
                 </nav>
 

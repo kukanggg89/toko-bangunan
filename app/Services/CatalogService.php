@@ -66,6 +66,17 @@ class CatalogService
             ->all();
     }
 
+    public function calculatorMaterials(): array
+    {
+        return $this->sellable()
+            ->whereHas('variants', fn (Builder $query) => $query->where('is_active', true)->whereNotNull('calculator_basis'))
+            ->orderBy('category_id')
+            ->orderBy('id')
+            ->get()
+            ->map($this->toMaterial(...))
+            ->all();
+    }
+
     public function stats(): array
     {
         $products = $this->sellable()->get();
@@ -122,7 +133,7 @@ class CatalogService
             'slug' => $product->slug,
             'name' => $product->name,
             'description' => (string) $product->description,
-            'image' => $product->images->first()?->path,
+            'image' => $product->images->first()?->url,
             'category_id' => $product->category_id,
             'category' => $product->category->only(['name', 'slug']),
             'unit' => $cheapest->unit->name,
@@ -144,6 +155,23 @@ class CatalogService
             'price' => $variant->price,
             'stock' => $variant->availableStock(),
             'unit' => $variant->unit->name,
+        ];
+    }
+
+    private function toMaterial(Product $product): array
+    {
+        $variants = $product->variants->whereNotNull('calculator_basis')->values();
+
+        return [
+            'name' => $product->name,
+            'category' => $product->category->name,
+            'url' => route('catalog.show', $product->slug),
+            'slug' => $product->slug,
+            'basis' => $variants->first()->calculator_basis,
+            'variants' => $variants->map(fn (ProductVariant $variant): array => $this->toVariant($variant) + [
+                'capacity' => (float) $variant->capacity_per_unit,
+                'waste_percent' => $variant->waste_percent,
+            ])->all(),
         ];
     }
 
