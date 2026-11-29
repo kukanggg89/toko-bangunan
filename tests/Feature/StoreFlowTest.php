@@ -453,6 +453,30 @@ class StoreFlowTest extends TestCase
         $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
     }
 
+    public function test_buyer_cannot_open_another_users_payment_proof_through_own_order(): void
+    {
+        Storage::fake('local');
+        $this->loginAsBuyer();
+        $victimOrder = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]], 'victim');
+        $this->post('/pesanan/'.$victimOrder->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ]);
+        $victimPayment = Payment::sole();
+        $this->post('/logout');
+
+        $this->post('/register', [
+            'name' => 'Budi Pembeli',
+            'email' => 'budi@contoh.example',
+            'phone' => '081299998888',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ]);
+        $ownOrder = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]], 'attacker');
+
+        $this->get('/pesanan/'.$ownOrder->order_number.'/bukti/'.$victimPayment->id)->assertNotFound();
+    }
+
     public function test_checkout_rejects_malformed_address_id_and_speaks_indonesian(): void
     {
         $this->loginAsBuyer();

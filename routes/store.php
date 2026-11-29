@@ -40,7 +40,7 @@ Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
         Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
         Route::post('/checkout/langsung', [CheckoutController::class, 'direct'])->name('checkout.direct');
 
-        Route::controller(OrderPaymentController::class)->prefix('/pesanan/{order:order_number}')->group(function (): void {
+        Route::controller(OrderPaymentController::class)->prefix('/pesanan/{order:order_number}')->scopeBindings()->group(function (): void {
             Route::get('/bayar', 'create')->name('orders.payment.create')->can('manage', 'order');
             Route::post('/bayar', 'store')->name('orders.payment.store')->can('manage', 'order');
             Route::get('/bukti/{payment}', 'showProof')->name('orders.payment.proof')->can('view', 'order');
