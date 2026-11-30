@@ -65,7 +65,7 @@ class StoreFlowTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee(route('calculator'))
-            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Pasir Lumajang', 'Hitung bahan lain']);
+            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
 
         ProductVariant::whereNotNull('calculator_basis')->update(['is_active' => false]);
 

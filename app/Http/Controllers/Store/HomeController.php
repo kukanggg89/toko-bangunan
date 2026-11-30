@@ -8,7 +8,7 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    private const CALCULATOR_PRESET_SLUGS = ['cat-tembok-5-kg', 'semen', 'besi-beton', 'pasir-lumajang'];
+    private const CALCULATOR_PRESET_SLUGS = ['cat-tembok-5-kg', 'semen', 'besi-beton'];
 
     public function __construct(private CatalogService $catalogService) {}
 
