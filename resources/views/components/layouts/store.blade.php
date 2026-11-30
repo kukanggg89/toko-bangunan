@@ -11,19 +11,23 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col bg-canvas text-ink">
+<body @class(['min-h-screen flex flex-col text-ink', 'bg-surface' => $bare ?? false, 'bg-canvas' => ! ($bare ?? false)])>
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white">
         Lompat ke konten utama
     </a>
 
-    <x-layouts.store-header />
+    @unless ($bare ?? false)
+        <x-layouts.store-header />
+    @endunless
 
-    <x-alert />
+    <x-toast.stack />
 
     <main id="main-content" class="flex-1">
         {{ $slot }}
     </main>
 
-    <x-layouts.store-footer />
+    @unless ($bare ?? false)
+        <x-layouts.store-footer />
+    @endunless
 </body>
 </html>

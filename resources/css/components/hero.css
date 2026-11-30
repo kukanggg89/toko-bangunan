@@ -1,0 +1,31 @@
+:root {
+    --hero-fill: calc(100svh - 31.5rem);
+    --hero-photo-max: 280px;
+    --hero-section-gap: 4rem;
+}
+
+@media (min-width: 640px) {
+    :root {
+        --hero-fill: calc(100svh - 36rem);
+        --hero-photo-max: 400px;
+        --hero-section-gap: 7rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    :root {
+        --hero-fill: calc(100svh - 32.25rem);
+        --hero-photo-max: 455px;
+    }
+}
+
+.hero-bento {
+    height: clamp(220px, var(--hero-fill), var(--hero-photo-max));
+}
+
+.after-hero-gap {
+    padding-top: calc(
+        var(--hero-section-gap) +
+            max(0px, (var(--hero-fill) - var(--hero-photo-max)) / 2)
+    );
+}

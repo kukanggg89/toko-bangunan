@@ -1,20 +1,20 @@
 <footer class="scroll-bleed mt-20 bg-night text-night-ink">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+    <div class="page-gutter max-w-7xl py-14 sm:py-16">
         <div class="grid grid-cols-1 gap-10 md:grid-cols-12 items-start">
             <div class="md:col-span-4 grid grid-cols-2 gap-6 text-sm">
                 <div>
                     <h2 class="heading-footer">Katalog</h2>
                     <ul class="mt-1 text-night-muted">
                         <li><x-layouts.footer-link href="{{ route('catalog.index') }}">Semua Produk</x-layouts.footer-link></li>
-                        @foreach (array_slice($globalCategories, 0, 3) as $cat)
-                            <li><x-layouts.footer-link href="{{ route('catalog.index', ['kategori' => $cat['slug']]) }}">{{ $cat['name'] }}</x-layouts.footer-link></li>
+                        @foreach (array_slice($globalCategories, 0, 3) as $category)
+                            <li><x-layouts.footer-link href="{{ route('catalog.index', ['kategori' => $category['slug']]) }}">{{ $category['name'] }}</x-layouts.footer-link></li>
                         @endforeach
                     </ul>
                 </div>
                 <div>
                     <h2 class="heading-footer">Layanan</h2>
                     <ul class="mt-1 text-night-muted">
-                        <li><x-layouts.footer-link href="{{ route('contact') }}#zona">Ongkos Kirim</x-layouts.footer-link></li>
+                        <li><x-layouts.footer-link href="{{ route('contact') }}#ongkir">Ongkos Kirim</x-layouts.footer-link></li>
                         <li><x-layouts.footer-link href="{{ route('privacy') }}">Privasi</x-layouts.footer-link></li>
                         @if ($currentUser)
                             <li><x-layouts.footer-link href="{{ route('account.orders.index') }}">Pesanan Saya</x-layouts.footer-link></li>

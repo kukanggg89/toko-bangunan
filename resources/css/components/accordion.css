@@ -1,0 +1,17 @@
+.accordion-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+        grid-template-rows 260ms var(--ease-out-quint),
+        opacity 200ms ease;
+}
+
+.accordion-panel.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.accordion-panel-inner {
+    overflow: hidden;
+}

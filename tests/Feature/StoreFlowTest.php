@@ -2,84 +2,232 @@
 
 namespace Tests\Feature;
 
-use App\Data\DemoStore;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Address;
+use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Services\FulfillmentService;
+use App\Services\OrderService;
+use App\Services\OrderStatusService;
+use App\Services\PaymentService;
+use App\Services\ProductImageService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class StoreFlowTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        app(DemoStore::class)->reset();
-    }
+    use RefreshDatabase;
+
+    protected $seed = true;
 
     public function test_public_pages_render_cleanly(): void
     {
-        $this->get('/')->assertOk()->assertSee('TB Sumber Jaya')->assertSee('Semen Portland');
+        $this->get('/')
+            ->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertSee('TB Sumber Jaya')
+            ->assertSee('Kayu Meranti')
+            ->assertSee('alt="Dynamix"', false)
+            ->assertSee('/images/brands/avitex.avif', false)
+            ->assertSee('/images/brands/avitex.png', false)
+            ->assertDontSee('Niro Granite');
         $this->get('/produk')->assertOk()->assertSee('Katalog');
-        $this->get('/produk?q=Granit')->assertOk()->assertSee('Granit Lantai')->assertSee('Rp 155.000');
+        $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
-        $this->get('/produk/semen-portland-50kg')->assertOk()->assertSee('Rp 65.000');
-        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Wilayah');
+        $this->get('/produk/semen')->assertOk()->assertSee('Rp 50.000');
+        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Jarak');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
-        $this->get('/register')->assertOk()->assertSee('Daftar Akun');
+        $this->get('/register')->assertOk()->assertSee('Buat akun');
     }
 
-    public function test_catalog_groups_variants_and_detail_lists_every_brand(): void
+    public function test_calculator_lists_only_sellable_materials_with_capacity(): void
+    {
+        $this->get('/kalkulator')
+            ->assertOk()
+            ->assertSee('Kalkulator Bahan')
+            ->assertSee('Pasir Lumajang')
+            ->assertSee('Cat Tembok 5 kg')
+            ->assertDontSee('Kuas Cat');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(route('calculator'))
+            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
+
+        ProductVariant::whereNotNull('calculator_basis')->update(['is_active' => false]);
+
+        $this->get('/kalkulator')->assertOk()->assertSee('Kalkulator belum tersedia');
+        $this->get('/')->assertOk()->assertDontSee('Hitung Kebutuhan');
+    }
+
+    public function test_product_photo_is_stored_as_square_formats_and_shown_on_card(): void
+    {
+        Storage::fake(ProductImageService::DISK);
+        $source = sys_get_temp_dir().'/'.uniqid('foto-').'.png';
+        imagepng(imagecreatetruecolor(1600, 1200), $source);
+        $product = Product::where('slug', 'semen')->firstOrFail();
+
+        $path = app(ProductImageService::class)->store($source, $product->slug);
+        $product->images()->create(['path' => $path, 'sort_order' => 0]);
+        unlink($source);
+
+        $disk = Storage::disk(ProductImageService::DISK);
+        foreach (['avif', 'webp', 'jpg'] as $format) {
+            $disk->assertExists("products/semen.{$format}");
+        }
+        $this->assertSame([1024, 1024], array_slice(getimagesizefromstring($disk->get('products/semen.jpg')), 0, 2));
+        $this->get(route('catalog.index'))->assertSee('/storage/products/semen.avif', false);
+    }
+
+    public function test_contact_shows_store_map_and_distance_ranges(): void
+    {
+        $this->get('/kontak')
+            ->assertOk()
+            ->assertSee('storeMap(', false)
+            ->assertSee('https://www.google.com/maps/dir/?api=1&amp;destination=', false)
+            ->assertSee('0 - 5 km')
+            ->assertSee('Estimasi 1 hari')
+            ->assertDontSee('sampai')
+            ->assertDontSee('setelah pembayaran dikonfirmasi');
+    }
+
+    public function test_catalog_shows_one_card_per_product_and_only_sellable_variants(): void
     {
         $catalog = $this->get('/produk')->assertOk();
-        $this->assertSame(1, substr_count($catalog->getContent(), '/produk/granit-lantai-60x60-matte"'));
-        $this->assertStringNotContainsString('/produk/granit-lantai-roman-putih-60x60"', $catalog->getContent());
+        $this->assertSame(1, substr_count($catalog->getContent(), '/produk/semen"'));
 
-        $this->get('/produk/granit-lantai-roman-abu-80x80')
+        $gresik = ProductVariant::whereHas('brand', fn ($query) => $query->where('name', 'Gresik'))->firstOrFail();
+        $this->get('/produk/semen?varian='.$gresik->id)
             ->assertOk()
-            ->assertSee('Roman')
-            ->assertSee('Niro Granite')
-            ->assertSee('80 x 80 cm')
-            ->assertSee('Rp 285.000');
+            ->assertSee('Gresik')
+            ->assertSee('Dynamix')
+            ->assertSee('Merdeka')
+            ->assertSee('Rp 61.000');
+
+        $this->get('/produk/besi-beton')->assertOk()->assertSee('10 mm')->assertDontSee('Tanpa Merek');
+
+        ProductVariant::whereHas('brand', fn ($query) => $query->where('name', 'Dynamix'))->update(['is_active' => false]);
+        $this->get('/produk/semen')->assertOk()->assertDontSee('Dynamix');
+
+        $this->get('/produk/tidak-ada')->assertNotFound();
     }
 
     public function test_direct_checkout_orders_only_that_product_and_keeps_cart(): void
     {
-        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
-        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 2]);
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $merdeka = $this->variantOf('Semen', 'Merdeka');
+        $pickupDate = array_key_first(app(FulfillmentService::class)->pickupDates());
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
+        $stockBefore = ProductVariant::withStock()->find($merdeka->id)->availableStock();
 
-        $this->post('/checkout/langsung', ['product_id' => 5, 'quantity' => 3])
+        $this->post('/checkout/langsung', ['variant_id' => $merdeka->id, 'quantity' => 3])
             ->assertRedirect('/checkout?langsung=1');
 
         $this->get('/checkout?langsung=1')
             ->assertOk()
-            ->assertSee('Roman / Abu / 60 × 60 cm')
-            ->assertDontSee('Semen Gresik / 50 kg')
+            ->assertSee('Merdeka')
+            ->assertDontSee('Gresik')
             ->assertSee('Kembali ke produk');
 
         $this->post('/checkout', [
-            'recipient_name' => 'Rina Kusuma',
-            'recipient_phone' => '0813-8821-4402',
-            'shipping_zone_id' => 1,
-            'street' => 'Jl. Cendana Blok B, Kec. Pusat Kota',
+            'fulfillment_method' => 'pickup',
+            'pickup_name' => 'Pak Udin',
+            'pickup_phone' => '0812-0000-1111',
+            'pickup_date' => $pickupDate,
             'idempotency_key' => 'test-direct-001',
             'langsung' => 1,
         ])->assertRedirect();
 
-        $data = app(DemoStore::class)->read();
-        $order = end($data['orders']);
-        $items = array_values(array_filter($data['order_items'], fn (array $item): bool => (int) $item['order_id'] === (int) $order['id']));
-
-        $this->assertCount(1, $items);
-        $this->assertSame(5, (int) $items[0]['product_id']);
-        $this->assertSame(3, (int) $items[0]['quantity']);
-        $this->assertSame(39, (int) collect($data['products'])->firstWhere('id', 5)['stock']);
-        $this->assertSame(2, (int) $data['cart_items'][0]['quantity']);
+        $order = Order::sole();
+        $this->assertMatchesRegularExpression('/^TB-\d{8}-0001$/', $order->order_number);
+        $this->assertSame('pickup', $order->fulfillment_method);
+        $this->assertSame('Pak Udin', $order->recipient_name);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertSame($pickupDate, $order->pickup_date->toDateString());
+        $this->assertSame(3, $order->items()->sole()->quantity);
+        $this->assertSame(OrderStatus::AwaitingPayment, $order->statusLogs()->sole()->status);
+        $this->assertSame($stockBefore - 3, ProductVariant::withStock()->find($merdeka->id)->availableStock());
+        $this->assertSame(2, CartItem::sole()->quantity);
         $this->assertNull(session('direct_checkout'));
+    }
+
+    public function test_cart_checkout_delivers_by_distance_saves_address_and_clears_cart(): void
+    {
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
+
+        $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('km, gratis ongkir');
+
+        $payload = [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'address_label' => 'Proyek Beji',
+            'idempotency_key' => 'test-delivery-001',
+        ];
+        $this->post('/checkout', $payload)->assertRedirect();
+        $this->post('/checkout', $payload)->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(20000, $order->shipping_fee);
+        $this->assertEqualsWithDelta(8.0, (float) $order->shipping_distance_km, 0.05);
+        $this->assertSame(-2, StockMovement::where('order_id', $order->id)->sole()->quantity);
+        $this->assertSame(0, CartItem::count());
+        $this->assertTrue(Address::where('label', 'Proyek Beji')->where('is_default', false)->exists());
+    }
+
+    public function test_checkout_rejects_far_address_and_closed_pickup_day(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Jauh Sekali No. 1, Jakarta',
+            'latitude' => -6.2,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-far-001',
+        ])->assertSessionHas('error');
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'pickup',
+            'pickup_name' => 'Rina Kusuma',
+            'pickup_phone' => '0813-8821-4402',
+            'pickup_date' => Carbon::today()->next(Carbon::SUNDAY)->toDateString(),
+            'idempotency_key' => 'test-sunday-001',
+        ])->assertSessionHasErrors('pickup_date');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+        $this->assertSame(1, CartItem::count());
     }
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
     {
-        $response = $this->from('/produk/semen-portland-50kg')->post('/keranjang', [
+        $response = $this->from('/produk/semen')->post('/keranjang', [
             'product_id' => 1,
             'quantity' => 2,
         ]);
@@ -87,117 +235,434 @@ class StoreFlowTest extends TestCase
         $response->assertRedirect('/login');
 
         $login = $this->post('/login', [
-            'identifier' => 'user',
+            'email' => 'user@mail.com',
             'password' => 'user',
         ]);
 
-        $login->assertRedirect('/produk/semen-portland-50kg');
+        $login->assertRedirect('/produk/semen');
     }
 
     public function test_removed_cart_item_can_be_restored(): void
     {
-        $this->post('/login', ['identifier' => 'user', 'password' => 'user']);
-        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 3]);
-        $itemId = app(DemoStore::class)->read()['cart_items'][0]['id'];
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 3]);
+        $item = CartItem::sole();
 
-        $this->delete("/keranjang/{$itemId}")
-            ->assertSessionHas('cart_removed', ['product_id' => 1, 'quantity' => 3]);
-        $this->assertSame([], app(DemoStore::class)->read()['cart_items']);
+        $this->delete("/keranjang/{$item->id}")
+            ->assertSessionHas('cart_removed', ['variant_id' => $gresik->id, 'quantity' => 3]);
+        $this->assertSame(0, CartItem::count());
 
         $this->get('/keranjang')->assertSee('Urungkan');
-        $this->post('/keranjang', ['product_id' => 1, 'quantity' => 3]);
-        $this->assertSame(3, (int) app(DemoStore::class)->read()['cart_items'][0]['quantity']);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 3]);
+        $this->assertSame(3, CartItem::sole()->quantity);
     }
 
-    public function test_buyer_full_checkout_payment_and_cancel_restores_stock(): void
+    public function test_cart_rejects_overstock_and_skips_inactive_variants(): void
+    {
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $merdeka = $this->variantOf('Semen', 'Merdeka');
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 101])->assertSessionHas('error');
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => 2]);
+        $this->post('/keranjang', ['variant_id' => $merdeka->id, 'quantity' => 1]);
+
+        $merdeka->update(['is_active' => false]);
+
+        $this->get('/keranjang')
+            ->assertOk()
+            ->assertSee('Tidak tersedia')
+            ->assertSee('Rp 122.000');
+
+        $this->post('/keranjang', ['variant_id' => $merdeka->id, 'quantity' => 1])->assertSessionHas('error');
+    }
+
+    public function test_buyer_pays_and_follows_pickup_order_until_completed(): void
     {
         Storage::fake('local');
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 2]]);
+        $orderUrl = '/akun/pesanan/'.$order->order_number;
+        $paymentUrl = '/pesanan/'.$order->order_number.'/bayar';
 
-        $this->post('/login', [
-            'identifier' => 'user',
-            'password' => 'user',
-        ])->assertRedirect('/produk');
+        $this->get($paymentUrl)->assertOk()->assertSee('Rp 122.000');
 
-        $this->post('/keranjang', [
-            'product_id' => 1,
-            'quantity' => 3,
-        ])->assertSessionHas('success');
-
-        $this->get('/keranjang')->assertOk()->assertSee('Semen Portland')->assertSee('Semen Gresik / 50 kg')->assertSee('195.000');
-
-        $checkout = $this->post('/checkout', [
-            'recipient_name' => 'Rina Kusuma',
-            'recipient_phone' => '0813-8821-4402',
-            'shipping_zone_id' => 2,
-            'street' => 'Jl. Cendana Blok B, Kec. Timur',
-            'address_notes' => 'Gerbang abu',
-            'note' => 'Kirim pagi',
-            'idempotency_key' => 'test-idem-001',
-        ]);
-
-        $checkout->assertRedirect();
-        $paymentUrl = $checkout->headers->get('Location');
-        $this->assertStringContainsString('/bayar', (string) $paymentUrl);
-
-        $afterCheckout = app(DemoStore::class)->read();
-        $semen = collect($afterCheckout['products'])->firstWhere('id', 1);
-        $this->assertSame(137, (int) $semen['stock']);
-
-        $order = end($afterCheckout['orders']);
-        $orderNumber = $order['order_number'];
-
-        $this->get('/pesanan/'.$orderNumber.'/bayar')->assertOk()->assertSee('235.000');
-
-        $this->post('/akun/pesanan/'.$orderNumber.'/batalkan')->assertRedirect('/akun/pesanan/'.$orderNumber);
-
-        $afterCancel = app(DemoStore::class)->read();
-        $semenAfterCancel = collect($afterCancel['products'])->firstWhere('id', 1);
-        $this->assertSame(140, (int) $semenAfterCancel['stock']);
-
-        $this->post('/keranjang', ['product_id' => 2, 'quantity' => 10]);
-        $checkout2 = $this->post('/checkout', [
-            'recipient_name' => 'Rina Kusuma',
-            'recipient_phone' => '0813-8821-4402',
-            'shipping_zone_id' => 1,
-            'street' => 'Jl. Cendana Blok B, Kec. Pusat Kota',
-            'idempotency_key' => 'test-idem-002',
-        ]);
-        $data2 = app(DemoStore::class)->read();
-        $order2 = end($data2['orders']);
-
-        $file = UploadedFile::fake()->image('bukti.jpg', 400, 400);
-        $this->post('/pesanan/'.$order2['order_number'].'/bayar', [
+        $this->post($paymentUrl, [
             'sender_name' => 'Rina Kusuma',
-            'proof' => $file,
-        ])->assertRedirect('/akun/pesanan/'.$order2['order_number']);
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertRedirect($orderUrl)->assertSessionHas('success');
 
-        $this->get('/akun/pesanan/'.$order2['order_number'])
-            ->assertOk()
-            ->assertSee('Menunggu Konfirmasi');
+        $payment = Payment::sole();
+        $this->assertSame(PaymentStatus::Pending, $payment->status);
+        Storage::disk('local')->assertExists($payment->proof_path);
+        $this->assertSame(OrderStatus::AwaitingConfirmation, $order->fresh()->status);
+        $this->get($orderUrl)->assertOk()->assertSee('Menunggu Konfirmasi')->assertSee('aria-label="Tahap pesanan"', false);
+        $this->get('/pesanan/'.$order->order_number.'/bukti/'.$payment->id)->assertOk();
+
+        $this->post($paymentUrl, [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti-lagi.jpg'),
+        ])->assertSessionHas('error');
+        $this->assertSame(1, Payment::count());
+        $this->assertCount(1, Storage::disk('local')->allFiles('payment_proofs'));
+
+        $this->get($paymentUrl)->assertRedirect($orderUrl);
+        $this->post($orderUrl.'/batalkan')->assertSessionHas('error');
+        $this->post($orderUrl.'/terima')->assertSessionHas('error');
+
+        $this->advanceOrder($order, OrderStatus::Processing, OrderStatus::ReadyForPickup);
+        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah Diambil');
+
+        $this->post($orderUrl.'/terima')->assertSessionHas('success');
+        $this->post($orderUrl.'/terima')->assertSessionHas('error');
+        $this->assertSame(OrderStatus::Completed, $order->fresh()->status);
+        $this->assertSame(1, $order->statusLogs()->where('status', OrderStatus::Completed)->count());
+
+        $this->get('/akun/pesanan?status=completed')->assertOk()->assertSee($order->order_number);
+        $this->get('/akun/pesanan?status=awaiting_payment')->assertOk()->assertDontSee($order->order_number);
+        $this->get('/akun/pesanan?status=ngawur')->assertOk()->assertSee($order->order_number);
     }
 
-    public function test_buyer_cannot_view_another_users_order_and_owner_login_redirects_to_owner(): void
+    public function test_buyer_cancel_restores_stock_once_and_blocks_later_payment(): void
     {
+        Storage::fake('local');
+        $merdeka = $this->variantOf('Semen', 'Merdeka');
+        $stockBefore = $this->stockOf($merdeka);
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$merdeka, 3]]);
+        $orderUrl = '/akun/pesanan/'.$order->order_number;
+        $this->assertSame($stockBefore - 3, $this->stockOf($merdeka));
+
+        $this->post($orderUrl.'/batalkan')->assertRedirect($orderUrl)->assertSessionHas('success');
+        $this->post($orderUrl.'/batalkan')->assertSessionHas('error');
+
+        $this->assertSame($stockBefore, $this->stockOf($merdeka));
+        $this->assertSame(1, StockMovement::where('order_id', $order->id)->where('type', 'cancellation')->count());
+        $cancelLog = $order->latestStatus()->sole();
+        $this->assertSame(OrderStatus::Cancelled, $cancelLog->status);
+        $this->assertSame($order->user_id, $cancelLog->changed_by);
+
+        $this->post('/pesanan/'.$order->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHas('error');
+        $this->assertSame(0, Payment::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
+
+        $this->get('/pesanan/'.$order->order_number.'/bayar')->assertRedirect($orderUrl);
+        $this->get($orderUrl)->assertOk()->assertSee('Anda membatalkan pesanan ini.')->assertSee('Pesan Ulang');
+    }
+
+    public function test_overdue_order_expires_once_and_rejects_late_proof(): void
+    {
+        Storage::fake('local');
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $stockBefore = $this->stockOf($gresik);
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$gresik, 4]]);
+
+        $this->travelTo($order->payment_due_at->copy()->subMinute());
+        $this->get('/akun/pesanan')->assertOk();
+        $this->assertSame(OrderStatus::AwaitingPayment, $order->fresh()->status);
+
+        $this->travelTo($order->payment_due_at->copy()->addSecond());
+        $this->post('/pesanan/'.$order->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHas('error');
+
+        $cancelLog = $order->latestStatus()->sole();
+        $this->assertSame(OrderStatus::Cancelled, $cancelLog->status);
+        $this->assertNull($cancelLog->changed_by);
+        $this->assertSame($stockBefore, $this->stockOf($gresik));
+        $this->assertSame(0, Payment::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
+        $this->assertSame(0, app(OrderService::class)->expireOverdue());
+        $this->assertSame(1, StockMovement::where('order_id', $order->id)->where('type', 'cancellation')->count());
+        $this->get('/akun/pesanan/'.$order->order_number)->assertSee('Batas waktu pembayaran terlewati.');
+
+        $this->travelBack();
+        $lateOrder = $this->placeOrder([[$gresik, 1]], 'order-late');
+        $this->travelTo($lateOrder->payment_due_at->copy()->addMinute());
+
+        $result = app(PaymentService::class)->uploadProof($lateOrder, 'Rina Kusuma', UploadedFile::fake()->image('telat.jpg'));
+
+        $this->assertStringContainsString('Batas waktu pembayaran', $result['error']);
+        $this->assertSame(OrderStatus::Cancelled, $lateOrder->fresh()->status);
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
+        $this->assertSame($stockBefore, $this->stockOf($gresik));
+    }
+
+    public function test_reorder_refills_cart_within_stock_and_skips_unavailable(): void
+    {
+        $gresik = $this->variantOf('Semen', 'Gresik');
+        $merdeka = $this->variantOf('Semen', 'Merdeka');
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$gresik, 2], [$merdeka, 1]]);
+        $orderUrl = '/akun/pesanan/'.$order->order_number;
+        $this->post($orderUrl.'/batalkan');
+
+        $gresikStock = $this->stockOf($gresik);
+        $this->post('/keranjang', ['variant_id' => $gresik->id, 'quantity' => $gresikStock - 1]);
+        $merdeka->update(['is_active' => false]);
+
+        $this->post($orderUrl.'/pesan-ulang')->assertRedirect('/keranjang')->assertSessionHas('success');
+
+        $this->assertSame($gresikStock, CartItem::where('product_variant_id', $gresik->id)->sole()->quantity);
+        $this->assertFalse(CartItem::where('product_variant_id', $merdeka->id)->exists());
+
+        $gresik->update(['is_active' => false]);
+        $this->post($orderUrl.'/pesan-ulang')->assertRedirect($orderUrl)->assertSessionHas('error');
+    }
+
+    public function test_buyer_cannot_touch_another_users_order_and_owner_login_redirects_to_owner(): void
+    {
+        Storage::fake('local');
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]]);
+        $this->post('/logout');
+
         $this->post('/register', [
             'name' => 'Budi Pembeli',
             'email' => 'budi@contoh.example',
             'phone' => '081299998888',
-            'password' => 'rahasia',
-            'password_confirmation' => 'rahasia',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
         ])->assertRedirect('/produk');
 
-        $data = app(DemoStore::class)->read();
-        $rinaOrderNumber = $data['orders'][0]['order_number'];
+        $orderUrl = '/akun/pesanan/'.$order->order_number;
+        $this->get($orderUrl)->assertNotFound();
+        $this->get('/pesanan/'.$order->order_number.'/bayar')->assertNotFound();
+        $this->post('/pesanan/'.$order->order_number.'/bayar', [
+            'sender_name' => 'Budi',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertNotFound();
+        $this->post($orderUrl.'/batalkan')->assertNotFound();
+        $this->post($orderUrl.'/terima')->assertNotFound();
+        $this->post($orderUrl.'/pesan-ulang')->assertNotFound();
+        $this->get('/akun/pesanan')->assertOk()->assertDontSee($order->order_number);
 
-        $this->get('/akun/pesanan/'.$rinaOrderNumber)->assertForbidden();
+        $this->assertSame(OrderStatus::AwaitingPayment, $order->fresh()->status);
+        $this->assertSame(0, Payment::count());
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
 
         $this->post('/logout')->assertRedirect('/');
+        $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');
+        $this->get('/owner')->assertOk()->assertSee('Halo, Pak Hendra');
+        $this->get('/login')->assertRedirect('/owner');
+        $this->get($orderUrl)->assertOk();
+        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
+    }
 
-        $this->post('/login', [
-            'identifier' => 'admin',
-            'password' => 'admin',
-        ])->assertRedirect('/owner');
+    public function test_buyer_cannot_open_another_users_payment_proof_through_own_order(): void
+    {
+        Storage::fake('local');
+        $this->loginAsBuyer();
+        $victimOrder = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]], 'victim');
+        $this->post('/pesanan/'.$victimOrder->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ]);
+        $victimPayment = Payment::sole();
+        $this->post('/logout');
 
-        $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
+        $this->post('/register', [
+            'name' => 'Budi Pembeli',
+            'email' => 'budi@contoh.example',
+            'phone' => '081299998888',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ]);
+        $ownOrder = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]], 'attacker');
+
+        $this->get('/pesanan/'.$ownOrder->order_number.'/bukti/'.$victimPayment->id)->assertNotFound();
+    }
+
+    public function test_login_ignores_offsite_referer_as_return_address(): void
+    {
+        $this->withHeader('Referer', 'https://jahat.example/tiru-toko')
+            ->post('/keranjang', ['variant_id' => 1, 'quantity' => 1])
+            ->assertRedirect('/login');
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertRedirect('/produk');
+    }
+
+    public function test_expired_form_token_returns_to_previous_page_and_stays_on_site(): void
+    {
+        $this->app['env'] = 'local';
+        $this->get('/produk/semen');
+
+        $this->withHeader('Referer', 'https://jahat.example/tiru-toko')
+            ->post('/login', ['_token' => 'salah', 'email' => 'user@mail.com', 'password' => 'user'])
+            ->assertRedirect('/produk/semen')
+            ->assertSessionHas('error', 'Sesi berakhir. Coba lagi.');
+        $this->assertGuest();
+
+        $this->postJson('/keranjang', ['_token' => 'salah'])
+            ->assertStatus(419)
+            ->assertJson(['message' => 'Sesi berakhir. Coba lagi.']);
+    }
+
+    public function test_login_lock_survives_spoofed_forwarded_ip(): void
+    {
+        foreach (range(1, 10) as $attempt) {
+            $this->withHeader('X-Forwarded-For', "10.0.0.{$attempt}")
+                ->post('/login', ['email' => 'user@mail.com', 'password' => 'salah']);
+        }
+
+        $this->withHeader('X-Forwarded-For', '10.0.0.99')
+            ->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_checkout_rejects_malformed_address_id_and_speaks_indonesian(): void
+    {
+        $this->loginAsBuyer();
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => '1 or 1=1',
+            'idempotency_key' => 'malformed',
+        ])->assertSessionHasErrors(['saved_address_id' => 'Alamat tidak ditemukan. Pilih alamat lain.']);
+        $this->assertSame(0, Order::count());
+
+        $this->post('/keranjang', ['variant_id' => 'abc', 'quantity' => 1])
+            ->assertSessionHasErrors(['variant_id' => 'Varian harus bilangan bulat.']);
+    }
+
+    public function test_failed_payment_save_removes_uploaded_proof(): void
+    {
+        Storage::fake('local');
+        $this->loginAsBuyer();
+        $order = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]]);
+        $this->mock(OrderStatusService::class)
+            ->shouldReceive('withLockedOrder')
+            ->andThrow(new RuntimeException('Koneksi database putus.'));
+
+        $this->post('/pesanan/'.$order->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertStatus(500);
+
+        $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
+        $this->assertSame(0, Payment::count());
+    }
+
+    public function test_status_changes_follow_fulfillment_method(): void
+    {
+        $this->loginAsBuyer();
+        $pickup = $this->placeOrder([[$this->variantOf('Semen', 'Gresik'), 1]], 'order-pickup');
+        $this->advanceOrder($pickup, OrderStatus::AwaitingConfirmation, OrderStatus::Processing);
+
+        $this->expectException(RuntimeException::class);
+        $this->advanceOrder($pickup, OrderStatus::Shipped);
+    }
+
+    public function test_login_rejects_wrong_password_and_inactive_account(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'salah'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        User::where('email', 'user@mail.com')->update(['is_active' => false]);
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_login_locks_after_too_many_failures_and_guest_pages_redirect_members(): void
+    {
+        foreach (range(1, 10) as $attempt) {
+            $this->post('/login', ['email' => 'user@mail.com', 'password' => 'salah']);
+        }
+
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertSessionHasErrors('email');
+        $this->assertStringStartsWith('Terlalu banyak percobaan masuk.', session('errors')->first('email'));
+        $this->assertGuest();
+
+        RateLimiter::clear('login:127.0.0.1');
+        $this->loginAsBuyer();
+        $this->get('/login')->assertRedirect('/produk');
+        $this->get('/register')->assertRedirect('/produk');
+    }
+
+    public function test_phone_number_rule_rejects_letters(): void
+    {
+        $this->post('/register', [
+            'name' => 'Sari',
+            'email' => 'sari@contoh.example',
+            'phone' => 'nomor-saya',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ])->assertSessionHasErrors(['phone' => 'Nomor HP belum benar. Contoh: 0812 3456 7890.']);
+    }
+
+    public function test_register_requires_strong_password_and_unique_email(): void
+    {
+        $this->post('/register', [
+            'name' => 'Sari',
+            'email' => 'sari@contoh.example',
+            'phone' => '081277776666',
+            'password' => 'lemah123',
+            'password_confirmation' => 'lemah123',
+        ])->assertSessionHasErrors('password');
+
+        $this->post('/register', [
+            'name' => 'Rina Lain',
+            'email' => 'USER@mail.com',
+            'phone' => '081277776666',
+            'password' => 'Rahasia#1',
+            'password_confirmation' => 'Rahasia#1',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    private function loginAsBuyer(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user'])->assertRedirect();
+    }
+
+    private function placeOrder(array $lines, string $idempotencyKey = 'order-1'): Order
+    {
+        foreach ($lines as [$variant, $quantity]) {
+            $this->post('/keranjang', ['variant_id' => $variant->id, 'quantity' => $quantity])->assertSessionHas('success');
+        }
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'pickup',
+            'pickup_name' => 'Rina Kusuma',
+            'pickup_phone' => '0813-8821-4402',
+            'pickup_date' => array_key_first(app(FulfillmentService::class)->pickupDates()),
+            'idempotency_key' => $idempotencyKey,
+        ])->assertRedirect();
+
+        return Order::latest('id')->firstOrFail();
+    }
+
+    private function advanceOrder(Order $order, OrderStatus ...$statuses): void
+    {
+        $statusService = app(OrderStatusService::class);
+        $ownerId = User::where('role', 'owner')->value('id');
+
+        foreach ($statuses as $status) {
+            $statusService->withLockedOrder($order->id, fn (Order $locked) => $statusService->transition($locked, $status, $ownerId));
+        }
+    }
+
+    private function stockOf(ProductVariant $variant): int
+    {
+        return ProductVariant::withStock()->findOrFail($variant->id)->availableStock();
+    }
+
+    private function variantOf(string $product, string $brand): ProductVariant
+    {
+        return ProductVariant::whereRelation('product', 'name', $product)
+            ->whereRelation('brand', 'name', $brand)
+            ->sole();
     }
 }

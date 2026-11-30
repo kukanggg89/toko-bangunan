@@ -20,20 +20,24 @@ class CatalogController extends Controller
 
         return view('store.catalog', [
             'products' => $this->catalogService->browse($search, $selectedCategory, $sort),
-            'categories' => $this->catalogService->categories(),
             'selectedCategory' => $selectedCategory,
             'search' => $search,
             'sort' => $sort,
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $product = $this->catalogService->findActiveBySlug($slug) ?? abort(404);
+        $variants = collect($product['variants']);
+        $selected = $variants->firstWhere('id', (int) $request->query('varian'))
+            ?? $variants->firstWhere(fn (array $variant): bool => $variant['stock'] > 0)
+            ?? $variants->first();
 
         return view('store.product-detail', [
             'product' => $product,
-            'variants' => $this->catalogService->variantsOf($product),
+            'variants' => $product['variants'],
+            'selected' => $selected,
             'relatedProducts' => $this->catalogService->relatedTo($product),
         ]);
     }

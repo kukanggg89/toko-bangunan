@@ -1,0 +1,63 @@
+@utility heading-page {
+    @apply font-display text-page-title font-medium tracking-tight text-ink;
+}
+
+@utility heading-subpage {
+    @apply font-display text-2xl font-medium tracking-tight text-ink;
+}
+
+@utility heading-section {
+    @apply font-display text-lg font-medium text-ink;
+}
+
+@utility heading-footer {
+    @apply font-display text-sm font-medium text-white;
+}
+
+@utility heading-card {
+    @apply font-display text-base font-medium text-ink;
+}
+
+@utility page-gutter {
+    @apply mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+@utility card-float {
+    @apply bg-canvas shadow-float ring-1 ring-ink/5;
+}
+
+@utility form-control {
+    @apply w-full rounded-xl border border-ink/20 bg-canvas text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none aria-[invalid=true]:border-danger;
+}
+
+@utility error-text {
+    @apply text-xs font-medium text-danger;
+}
+
+@utility focus-ring-within {
+    &:has(:focus-visible) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}
+
+@utility transition-control {
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+@utility scroll-bleed {
+    margin-right: calc(-1 * var(--scroll-lock-gap, 0px));
+    padding-right: var(--scroll-lock-gap, 0px);
+}
+
+@utility no-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}

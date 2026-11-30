@@ -1,22 +1,38 @@
-<x-layouts.store :title="'Masuk Akun'">
-    <x-auth-card title="Masuk" subtitle="Gunakan akun Anda untuk melanjutkan belanja dan memantau pesanan.">
-        <div class="mt-5 rounded-2xl bg-surface px-4 py-3.5 text-sm text-ink">
-            <p class="font-medium">Akun demo pembeli</p>
-            <p class="mt-0.5 text-ink-muted">Username <span class="font-medium text-ink">user</span>, kata sandi <span class="font-medium text-ink">user</span>.</p>
-        </div>
-
-        <form action="{{ route('login.submit') }}" method="POST" class="mt-7 space-y-5">
+<x-layouts.store :title="'Masuk'" :bare="true">
+    <x-auth-card :store-name="$storeSettings['store_name']" title="Selamat datang kembali">
+        <form action="{{ route('login.store') }}" method="POST" class="mt-8" x-data="{ forgotOpen: false }">
             @csrf
 
-            <x-form.field label="Email atau Username" for="identifier">
-                <x-form.input name="identifier" :value="old('identifier')" required autocomplete="username" placeholder="email@contoh.com" />
-            </x-form.field>
+            <div class="space-y-5">
+                <x-form.field label="Email" for="email">
+                    <x-form.input type="email" name="email" :value="old('email')" required autocomplete="email" inputmode="email" placeholder="nama@email.com" />
+                </x-form.field>
 
-            <x-form.field label="Kata Sandi" for="password">
-                <x-form.input type="password" name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
-            </x-form.field>
+                <x-form.field label="Kata Sandi" for="password">
+                    <x-form.password name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
+                </x-form.field>
+            </div>
 
-            <x-button type="submit" class="w-full">Masuk</x-button>
+            <div class="mt-2 flex items-center justify-between gap-3">
+                <x-form.checkbox name="remember" :checked="old('remember')">Ingat saya</x-form.checkbox>
+                <button
+                    type="button"
+                    x-on:click="forgotOpen = ! forgotOpen"
+                    x-bind:aria-expanded="forgotOpen.toString()"
+                    aria-expanded="false"
+                    aria-controls="forgot-help"
+                    class="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink underline-offset-4 hover:underline"
+                >
+                    Lupa kata sandi?
+                </button>
+            </div>
+
+            <p id="forgot-help" x-show="forgotOpen" x-cloak class="mb-1 rounded-2xl bg-surface px-4 py-3 text-sm text-ink-muted">
+                Hubungi toko di
+                <a href="tel:{{ preg_replace('/\D/', '', $storeSettings['store_phone']) }}" class="font-medium text-ink underline underline-offset-4">{{ $storeSettings['store_phone'] }}</a> untuk atur ulang kata sandi.
+            </p>
+
+            <x-button type="submit" size="lg" class="mt-4 w-full">Masuk</x-button>
         </form>
 
         <x-slot:footer>

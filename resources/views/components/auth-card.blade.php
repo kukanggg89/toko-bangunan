@@ -1,14 +1,16 @@
-@props(['title', 'subtitle'])
+@props(['title', 'storeName'])
 
-<x-page>
-    <div class="mx-auto max-w-md card-float rounded-3xl p-7 sm:p-9">
-        <h1 class="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">{{ $title }}</h1>
-        <p class="mt-1.5 text-sm text-ink-muted">{{ $subtitle }}</p>
+<div class="flex min-h-dvh items-center justify-center px-4 py-10 sm:py-16">
+    <div class="w-full max-w-[26rem] card-float rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
+        <div class="flex flex-col items-center text-center">
+            <x-brand-logo :name="$storeName" />
+            <h1 class="mt-6 font-display text-2xl sm:text-title font-semibold tracking-tight text-ink">{{ $title }}</h1>
+        </div>
 
         {{ $slot }}
 
         @isset($footer)
-            <p class="mt-6 text-center text-sm text-ink-muted">{{ $footer }}</p>
+            <p class="mt-7 text-center text-sm text-ink-muted">{{ $footer }}</p>
         @endisset
     </div>
-</x-page>
+</div>

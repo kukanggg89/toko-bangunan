@@ -1,11 +1,11 @@
 <x-layouts.store :title="'Kebijakan Privasi'">
     <x-page size="medium">
         <h1 class="heading-page">Kebijakan Privasi</h1>
-        <p class="mt-2.5 text-sm sm:text-[15px] text-ink-muted">
+        <p class="mt-2.5 text-sm sm:text-md text-ink-muted">
             Berlaku untuk seluruh layanan pemesanan online {{ $storeSettings['store_name'] }}.
         </p>
 
-        <div class="mt-10 border-y border-line divide-y divide-line text-sm sm:text-[15px] leading-relaxed text-ink-muted">
+        <div class="mt-10 border-y border-line divide-y divide-line text-sm sm:text-md leading-relaxed text-ink-muted">
             <section class="py-7">
                 <h2 class="heading-section">Data yang Kami Simpan</h2>
                 <p class="mt-2.5">

@@ -2,42 +2,36 @@
 
 namespace App\Services;
 
-use App\Data\DemoStore;
 use App\Enums\OrderStatus;
-use Carbon\Carbon;
+use App\Models\Order;
+use Closure;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class OrderStatusService
 {
-    public function __construct(private DemoStore $store) {}
+    private const DEADLOCK_ATTEMPTS = 3;
 
-    public function transition(array &$data, int $orderIndex, OrderStatus $toStatus, ?int $changedBy, ?string $note = null): void
+    public function withLockedOrder(int $orderId, Closure $callback): mixed
     {
-        $fromStatus = OrderStatus::from($data['orders'][$orderIndex]['status']);
-        if (! $fromStatus->canTransitionTo($toStatus)) {
-            throw new RuntimeException('Perpindahan status pesanan tidak diizinkan.');
+        return DB::transaction(function () use ($orderId, $callback): mixed {
+            $order = Order::whereKey($orderId)->lockForUpdate()->firstOrFail();
+            $order->setRelation('latestStatus', $order->statusLogs()->latest('id')->sharedLock()->firstOrFail());
+
+            return $callback($order);
+        }, self::DEADLOCK_ATTEMPTS);
+    }
+
+    public function transition(Order $order, OrderStatus $next, ?int $changedBy, ?string $note = null): void
+    {
+        if (! $order->status->canTransitionTo($next, $order->fulfillment_method)) {
+            throw new RuntimeException("Status pesanan {$order->order_number} tidak bisa pindah dari {$order->status->value} ke {$next->value}.");
         }
 
-        $now = Carbon::now('Asia/Jakarta')->toIso8601String();
-        $data['orders'][$orderIndex]['status'] = $toStatus->value;
-        $data['orders'][$orderIndex]['updated_at'] = $now;
-
-        if ($toStatus === OrderStatus::Completed) {
-            $data['orders'][$orderIndex]['completed_at'] = $now;
-        }
-
-        if ($toStatus === OrderStatus::Cancelled) {
-            $data['orders'][$orderIndex]['cancelled_at'] = $now;
-        }
-
-        $data['order_status_logs'][] = [
-            'id' => $this->store->nextId($data['order_status_logs']),
-            'order_id' => (int) $data['orders'][$orderIndex]['id'],
-            'from_status' => $fromStatus->value,
-            'to_status' => $toStatus->value,
+        $order->setRelation('latestStatus', $order->statusLogs()->create([
+            'status' => $next,
             'changed_by' => $changedBy,
             'note' => $note,
-            'created_at' => $now,
-        ];
+        ]));
     }
 }

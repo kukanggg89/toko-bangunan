@@ -12,14 +12,14 @@ export function initPaymentProofPreview() {
     };
 
     input.addEventListener('change', () => {
-        const file = input.files && input.files[0];
+        const file = input.files?.[0];
         if (!file) {
             showPreview(false);
             return;
         }
         const reader = new FileReader();
-        reader.onload = (e) => {
-            previewImg.src = String(e.target?.result || '');
+        reader.onload = () => {
+            previewImg.src = String(reader.result ?? '');
             if (previewName) previewName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
             showPreview(true);
         };
@@ -65,21 +65,21 @@ export function initPaymentProgress() {
 }
 
 export function initPaymentCountdowns() {
-    document.querySelectorAll('[data-countdown-iso]').forEach((el) => {
-        const deadline = Date.parse(el.getAttribute('data-countdown-iso') || '');
+    document.querySelectorAll('[data-countdown-iso]').forEach((countdown) => {
+        const deadline = Date.parse(countdown.dataset.countdownIso || '');
         if (Number.isNaN(deadline)) return;
 
         const render = () => {
             const diff = Math.max(0, deadline - Date.now());
             if (diff === 0) {
-                el.textContent = 'Waktu habis';
+                countdown.textContent = 'Waktu habis';
                 return;
             }
             const hours = Math.floor(diff / 3600000);
-            const mins = Math.floor((diff % 3600000) / 60000);
-            const secs = Math.floor((diff % 60000) / 1000);
-            const pad = (n) => String(n).padStart(2, '0');
-            el.textContent = `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            const pad = (value) => String(value).padStart(2, '0');
+            countdown.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
         };
 
         render();

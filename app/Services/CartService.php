@@ -2,172 +2,144 @@
 
 namespace App\Services;
 
-use App\Data\DemoStore;
+use App\Models\CartItem;
+use App\Models\ProductVariant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class CartService
 {
-    public function __construct(private DemoStore $store) {}
-
     public function summaryFor(int $userId): array
     {
-        $data = $this->store->read();
-        $productsById = array_column($data['products'], null, 'id');
-        $items = [];
-
-        foreach ($this->itemsOf($data['cart_items'], $userId) as $cartItem) {
-            $product = $productsById[(int) $cartItem['product_id']] ?? null;
-            if ($product === null) {
-                continue;
-            }
-
-            $quantity = (int) $cartItem['quantity'];
-            $available = empty($product['is_active']) ? 0 : (int) $product['stock'];
-
-            $items[] = [
-                'id' => (int) $cartItem['id'],
-                'product' => $product,
-                'quantity' => $quantity,
-                'available' => $available,
-                'exceeds' => $quantity > $available,
-                'subtotal' => (int) $product['price'] * $quantity,
-            ];
-        }
+        $lines = $this->itemsQuery($userId)->get()->map($this->toLine(...));
+        $sellable = $lines->where('unavailable', false);
 
         return [
-            'items' => $items,
-            'subtotal' => array_sum(array_column($items, 'subtotal')),
-            'hasStockIssue' => in_array(true, array_column($items, 'exceeds'), true),
+            'items' => $lines->all(),
+            'subtotal' => $sellable->sum('subtotal'),
+            'hasStockIssue' => $sellable->contains('exceeds', true),
+            'hasSellable' => $sellable->isNotEmpty(),
         ];
     }
 
     public function countFor(int $userId): int
     {
-        return $this->totalQuantity($this->store->read()['cart_items'], $userId);
+        return (int) CartItem::where('user_id', $userId)
+            ->whereHas('productVariant', fn (Builder $variant) => $variant->sellable())
+            ->sum('quantity');
     }
 
-    public function itemsFor(int $userId): array
+    public function sellableQuantitiesFor(int $userId): array
     {
-        return $this->itemsOf($this->store->read()['cart_items'], $userId);
+        return $this->itemsQuery($userId)
+            ->get()
+            ->filter(fn (CartItem $item): bool => $item->productVariant->isSellable())
+            ->mapWithKeys(fn (CartItem $item): array => [$item->product_variant_id => $item->quantity])
+            ->all();
     }
 
-    public function add(int $userId, int $productId, int $quantity): array
+    public function add(int $userId, int $variantId, int $quantity): array
     {
-        return $this->store->transaction(function (array &$data) use ($userId, $productId, $quantity): array {
-            $product = array_column($data['products'], null, 'id')[$productId] ?? null;
-            if ($product === null || empty($product['is_active'])) {
-                return ['error' => 'Produk tidak ditemukan atau sedang nonaktif.'];
+        $variant = ProductVariant::sellable()->withStock()->with(['product', 'unit'])->find($variantId);
+        if ($variant === null) {
+            return ['error' => 'Produk tidak ditemukan atau sedang nonaktif.'];
+        }
+
+        $stock = $variant->availableStock();
+        if ($stock < 1) {
+            return ['error' => 'Stok '.$variant->product->name.' sedang habis.'];
+        }
+
+        return DB::transaction(function () use ($userId, $variant, $quantity, $stock): array {
+            $item = CartItem::where('user_id', $userId)->where('product_variant_id', $variant->id)->lockForUpdate()->first();
+            $desired = ($item?->quantity ?? 0) + $quantity;
+
+            if ($desired > $stock) {
+                return ['error' => "Jumlah melebihi stok tersedia ({$stock} {$variant->unit->name})."];
             }
 
-            if ((int) $product['stock'] < 1) {
-                return ['error' => 'Stok '.$product['name'].' sedang habis.'];
-            }
+            CartItem::updateOrCreate(
+                ['user_id' => $userId, 'product_variant_id' => $variant->id],
+                ['quantity' => $desired, 'edited_via_share' => false],
+            );
 
-            $existingIndex = $this->findIndex($data['cart_items'], $userId, $productId);
-            $currentQuantity = $existingIndex !== null ? (int) $data['cart_items'][$existingIndex]['quantity'] : 0;
-            $desiredQuantity = $currentQuantity + $quantity;
-
-            if ($desiredQuantity > (int) $product['stock']) {
-                return ['error' => "Jumlah melebihi stok tersedia ({$product['stock']} {$product['unit']})."];
-            }
-
-            if ($existingIndex !== null) {
-                $data['cart_items'][$existingIndex]['quantity'] = $desiredQuantity;
-            } else {
-                $data['cart_items'][] = [
-                    'id' => $this->store->nextId($data['cart_items']),
-                    'user_id' => $userId,
-                    'product_id' => $productId,
-                    'quantity' => $desiredQuantity,
-                ];
-            }
-
-            return ['cart_count' => $this->totalQuantity($data['cart_items'], $userId)];
+            return ['cart_count' => $this->countFor($userId)];
         });
     }
 
     public function updateQuantity(int $userId, int $cartItemId, int $quantity): array
     {
-        return $this->store->transaction(function (array &$data) use ($userId, $cartItemId, $quantity): array {
-            $productsById = array_column($data['products'], null, 'id');
-
-            foreach ($data['cart_items'] as $index => $cartItem) {
-                if ((int) $cartItem['id'] !== $cartItemId || (int) $cartItem['user_id'] !== $userId) {
-                    continue;
-                }
-
-                $product = $productsById[(int) $cartItem['product_id']] ?? null;
-                if ($product === null || empty($product['is_active'])) {
-                    return ['error' => 'Produk sudah tidak tersedia.'];
-                }
-
-                if ($quantity > (int) $product['stock']) {
-                    return ['error' => "Stok hanya tersisa {$product['stock']} {$product['unit']}."];
-                }
-
-                $data['cart_items'][$index]['quantity'] = $quantity;
-
-                return [
-                    'ok' => true,
-                    'quantity' => $quantity,
-                    'line_subtotal' => (int) $product['price'] * $quantity,
-                    'subtotal' => $this->subtotal($data['cart_items'], $productsById, $userId),
-                    'cart_count' => $this->totalQuantity($data['cart_items'], $userId),
-                ];
-            }
-
+        $item = $this->itemsQuery($userId)->find($cartItemId);
+        if ($item === null) {
             return ['error' => 'Item keranjang tidak ditemukan.'];
-        });
+        }
+
+        $variant = $item->productVariant;
+        if (! $variant->isSellable()) {
+            return ['error' => 'Produk sudah tidak tersedia.'];
+        }
+
+        if ($quantity > $variant->availableStock()) {
+            return ['error' => "Stok hanya tersisa {$variant->availableStock()} {$variant->unit->name}."];
+        }
+
+        $item->update(['quantity' => $quantity, 'edited_via_share' => false]);
+
+        return [
+            'ok' => true,
+            'quantity' => $quantity,
+            'line_subtotal' => $variant->price * $quantity,
+            'subtotal' => $this->summaryFor($userId)['subtotal'],
+            'cart_count' => $this->countFor($userId),
+        ];
     }
 
     public function remove(int $userId, int $cartItemId): ?array
     {
-        return $this->store->transaction(function (array &$data) use ($userId, $cartItemId): ?array {
-            foreach ($data['cart_items'] as $index => $cartItem) {
-                if ((int) $cartItem['id'] === $cartItemId && (int) $cartItem['user_id'] === $userId) {
-                    array_splice($data['cart_items'], $index, 1);
-
-                    return $cartItem;
-                }
-            }
-
+        $item = CartItem::where('user_id', $userId)->find($cartItemId);
+        if ($item === null) {
             return null;
-        });
-    }
-
-    private function itemsOf(array $cartItems, int $userId): array
-    {
-        return array_values(array_filter(
-            $cartItems,
-            fn (array $cartItem): bool => (int) $cartItem['user_id'] === $userId,
-        ));
-    }
-
-    private function findIndex(array $cartItems, int $userId, int $productId): ?int
-    {
-        foreach ($cartItems as $index => $cartItem) {
-            if ((int) $cartItem['user_id'] === $userId && (int) $cartItem['product_id'] === $productId) {
-                return $index;
-            }
         }
 
-        return null;
+        $item->delete();
+
+        return ['variant_id' => $item->product_variant_id, 'quantity' => $item->quantity];
     }
 
-    private function totalQuantity(array $cartItems, int $userId): int
+    private function itemsQuery(int $userId): Builder
     {
-        return array_sum(array_map(fn (array $cartItem): int => (int) $cartItem['quantity'], $this->itemsOf($cartItems, $userId)));
+        return CartItem::where('user_id', $userId)
+            ->with(['productVariant' => fn ($query) => $query->withStock()->with([
+                'brand:id,name',
+                'unit:id,name',
+                'product:id,name,slug,is_active',
+                'product.images' => fn ($images) => $images->orderBy('sort_order'),
+            ])])
+            ->orderBy('id');
     }
 
-    private function subtotal(array $cartItems, array $productsById, int $userId): int
+    private function toLine(CartItem $item): array
     {
-        $subtotal = 0;
-        foreach ($this->itemsOf($cartItems, $userId) as $cartItem) {
-            $product = $productsById[(int) $cartItem['product_id']] ?? null;
-            if ($product !== null) {
-                $subtotal += (int) $product['price'] * (int) $cartItem['quantity'];
-            }
-        }
+        $variant = $item->productVariant;
+        $product = $variant->product;
+        $sellable = $variant->isSellable();
+        $available = $sellable ? $variant->availableStock() : 0;
 
-        return $subtotal;
+        return [
+            'id' => $item->id,
+            'quantity' => $item->quantity,
+            'product' => [
+                'name' => $product->name,
+                'label' => $variant->label(),
+                'url' => route('catalog.show', ['slug' => $product->slug, 'varian' => $variant->id]),
+                'image' => $product->images->first()?->url,
+                'price' => $variant->price,
+                'unit' => $variant->unit->name,
+            ],
+            'available' => $available,
+            'unavailable' => ! $sellable,
+            'exceeds' => $sellable && $item->quantity > $available,
+            'subtotal' => $sellable ? $variant->price * $item->quantity : 0,
+        ];
     }
 }

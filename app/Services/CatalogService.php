@@ -2,122 +2,181 @@
 
 namespace App\Services;
 
-use App\Data\DemoStore;
-use App\Support\ProductCatalog;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class CatalogService
 {
-    public function __construct(private DemoStore $store) {}
-
     public function categories(): array
     {
-        return $this->store->read()['categories'];
-    }
-
-    public function activeZones(): array
-    {
-        return array_values(array_filter(
-            $this->store->read()['shipping_zones'],
-            fn (array $zone): bool => ! empty($zone['is_active']),
-        ));
-    }
-
-    public function activeProducts(): array
-    {
-        $data = $this->store->read();
-        $categoriesById = array_column($data['categories'], null, 'id');
-
-        return array_map(
-            fn (array $product): array => $product + ['category' => $categoriesById[(int) $product['category_id']] ?? null],
-            array_values(array_filter($data['products'], fn (array $product): bool => ! empty($product['is_active']))),
-        );
+        return Category::orderBy('id')->get(['id', 'name', 'slug'])->toArray();
     }
 
     public function findCategoryBySlug(string $slug): ?array
     {
-        foreach ($this->categories() as $category) {
-            if ($category['slug'] === $slug) {
-                return $category;
-            }
-        }
+        return Category::where('slug', $slug)->first(['id', 'name', 'slug'])?->toArray();
+    }
 
-        return null;
+    public function cards(): array
+    {
+        return $this->sellable()->orderBy('id')->get()->map($this->toCard(...))->all();
     }
 
     public function browse(string $search, ?array $category, string $sort): array
     {
-        $matches = array_filter(
-            $this->activeProducts(),
-            fn (array $product): bool => $this->belongsTo($product, $category) && $this->matchesSearch($product, $search),
-        );
+        $cards = $this->sellable()
+            ->when($category !== null, fn (Builder $query) => $query->where('category_id', $category['id']))
+            ->when($search !== '', fn (Builder $query) => $this->search($query, $search))
+            ->orderBy('id')
+            ->get()
+            ->map($this->toCard(...));
 
-        $groups = ProductCatalog::groupByType(array_values($matches));
-        usort($groups, fn (array $a, array $b): int => $this->compareBy($sort, $a, $b));
+        $sorted = match ($sort) {
+            'termurah' => $cards->sortBy('min_price'),
+            'termahal' => $cards->sortByDesc('max_price'),
+            'stok' => $cards->sortByDesc('total_stock'),
+            default => $cards,
+        };
 
-        return $groups;
+        return $sorted->values()->all();
     }
 
     public function findActiveBySlug(string $slug): ?array
     {
-        foreach ($this->activeProducts() as $product) {
-            if ($product['slug'] === $slug) {
-                return $product;
-            }
-        }
+        $product = $this->sellable()->where('slug', $slug)->first();
 
-        return null;
-    }
-
-    public function variantsOf(array $product): array
-    {
-        return array_values(array_filter(
-            $this->activeProducts(),
-            fn (array $candidate): bool => $this->typeKey($candidate) === $this->typeKey($product),
-        ));
+        return $product === null ? null : $this->toCard($product) + [
+            'variants' => $product->variants->map($this->toVariant(...))->all(),
+        ];
     }
 
     public function relatedTo(array $product, int $limit = 4): array
     {
-        $others = array_filter(
-            $this->activeProducts(),
-            fn (array $candidate): bool => $this->typeKey($candidate) !== $this->typeKey($product),
-        );
-
-        $groups = ProductCatalog::groupByType(array_values($others));
-        $isSameCategory = fn (array $group): bool => (int) $group['category_id'] === (int) $product['category_id'];
-        usort($groups, fn (array $a, array $b): int => $isSameCategory($b) <=> $isSameCategory($a));
-
-        return array_slice($groups, 0, $limit);
+        return $this->sellable()
+            ->whereKeyNot($product['id'])
+            ->orderByRaw('category_id = ? desc', [$product['category_id']])
+            ->orderBy('id')
+            ->limit($limit)
+            ->get()
+            ->map($this->toCard(...))
+            ->all();
     }
 
-    private function belongsTo(array $product, ?array $category): bool
+    public function calculatorMaterials(): array
     {
-        return $category === null || (int) $product['category_id'] === (int) $category['id'];
+        return $this->sellable()
+            ->whereHas('variants', fn (Builder $query) => $query->where('is_active', true)->whereNotNull('calculator_basis'))
+            ->orderBy('category_id')
+            ->orderBy('id')
+            ->get()
+            ->map($this->toMaterial(...))
+            ->all();
     }
 
-    private function matchesSearch(array $product, string $search): bool
+    public function stats(): array
     {
-        if ($search === '') {
-            return true;
-        }
+        $products = $this->sellable()->get();
+        $variants = $products->flatMap->variants;
 
-        $haystack = mb_strtolower($product['name'].' '.$product['description'].' '.$product['unit']);
-
-        return str_contains($haystack, mb_strtolower($search));
+        return [
+            'brands' => $variants->pluck('brand.name')->reject(fn (string $name): bool => $name === Brand::NONE)->unique()->count(),
+            'products' => $products->count(),
+            'categories' => $products->pluck('category_id')->unique()->count(),
+            'variants' => $variants->count(),
+        ];
     }
 
-    private function compareBy(string $sort, array $a, array $b): int
+    private function sellable(): Builder
     {
-        return match ($sort) {
-            'termurah' => $a['min_price'] <=> $b['min_price'],
-            'termahal' => $b['max_price'] <=> $a['max_price'],
-            'stok' => $b['total_stock'] <=> $a['total_stock'],
-            default => (int) $a['id'] <=> (int) $b['id'],
-        };
+        $activeVariants = fn ($query) => $query->where('is_active', true);
+
+        return Product::query()
+            ->where('is_active', true)
+            ->whereHas('variants', $activeVariants)
+            ->with([
+                'category:id,name,slug',
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+                'variants' => fn ($query) => $activeVariants($query)
+                    ->with(['brand:id,name', 'unit:id,name'])
+                    ->withStock()
+                    ->orderBy('price')
+                    ->orderBy('id'),
+            ]);
     }
 
-    private function typeKey(array $product): string
+    private function search(Builder $query, string $search): Builder
     {
-        return $product['type_slug'] ?? $product['slug'];
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
+        return $query->where(fn (Builder $inner) => $inner
+            ->where('name', 'like', $like)
+            ->orWhere('description', 'like', $like)
+            ->orWhereHas('category', fn (Builder $category) => $category->where('name', 'like', $like))
+            ->orWhereHas('variants', fn (Builder $variant) => $variant
+                ->where('is_active', true)
+                ->where(fn (Builder $match) => $match
+                    ->where('variant_name', 'like', $like)
+                    ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like)))));
+    }
+
+    private function toCard(Product $product): array
+    {
+        $variants = $product->variants;
+        $cheapest = $variants->first();
+
+        return [
+            'id' => $product->id,
+            'slug' => $product->slug,
+            'name' => $product->name,
+            'description' => (string) $product->description,
+            'image' => $product->images->first()?->url,
+            'category_id' => $product->category_id,
+            'category' => $product->category->only(['name', 'slug']),
+            'unit' => $cheapest->unit->name,
+            'price' => $cheapest->price,
+            'min_price' => $cheapest->price,
+            'max_price' => $variants->max('price'),
+            'total_stock' => $this->stockOf($variants),
+            'variant_count' => $variants->count(),
+        ];
+    }
+
+    private function toVariant(ProductVariant $variant): array
+    {
+        return [
+            'id' => $variant->id,
+            'brand' => $variant->brandName(),
+            'name' => $variant->variant_name,
+            'label' => $variant->label(),
+            'price' => $variant->price,
+            'stock' => $variant->availableStock(),
+            'unit' => $variant->unit->name,
+        ];
+    }
+
+    private function toMaterial(Product $product): array
+    {
+        $variants = $product->variants->whereNotNull('calculator_basis')->values();
+
+        return [
+            'name' => $product->name,
+            'category' => $product->category->name,
+            'url' => route('catalog.show', $product->slug),
+            'slug' => $product->slug,
+            'basis' => $variants->first()->calculator_basis,
+            'variants' => $variants->map(fn (ProductVariant $variant): array => $this->toVariant($variant) + [
+                'capacity' => (float) $variant->capacity_per_unit,
+                'waste_percent' => $variant->waste_percent,
+            ])->all(),
+        ];
+    }
+
+    private function stockOf(Collection $variants): int
+    {
+        return $variants->sum(fn (ProductVariant $variant): int => $variant->availableStock());
     }
 }

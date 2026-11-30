@@ -3,21 +3,9 @@ export default (initialValue = '', initialLabel = 'Pilih opsi', autoSubmit = fal
     value: String(initialValue ?? ''),
     label: initialLabel,
 
-    init() {
-        this.$refs.native?.addEventListener('sync-custom', () => this.syncFromNative());
-    },
-
-    syncFromNative() {
-        const native = this.$refs.native;
-        if (!native) return;
-        this.value = native.value;
-        const opt = Array.from(native.options).find((o) => o.value === this.value);
-        this.label = opt ? opt.textContent.trim() : initialLabel;
-    },
-
-    choose(val, lbl) {
-        this.value = String(val);
-        this.label = lbl;
+    choose(value, label) {
+        this.value = String(value);
+        this.label = label;
         this.open = false;
         const native = this.$refs.native;
         if (!native) return;

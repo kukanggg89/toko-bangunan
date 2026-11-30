@@ -4,21 +4,23 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuthService;
-use App\Services\CatalogService;
+use App\Services\FulfillmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class PageController extends Controller
 {
     public function __construct(
-        private CatalogService $catalogService,
+        private FulfillmentService $fulfillment,
         private AuthService $authService,
     ) {}
 
     public function contact(): View
     {
         return view('store.contact', [
-            'zones' => $this->catalogService->activeZones(),
+            'rates' => $this->fulfillment->isDeliveryOpen() ? $this->fulfillment->rates() : [],
+            'storePoint' => $this->fulfillment->storePoint(),
+            'directionsUrl' => $this->fulfillment->directionsUrl(),
         ]);
     }
 
@@ -29,8 +31,8 @@ class PageController extends Controller
 
     public function ownerPlaceholder(): View|RedirectResponse
     {
-        if (! $this->authService->isOwner()) {
-            return redirect()->route('login')->with('info', 'Masuk menggunakan akun pemilik toko untuk mengakses halaman owner.');
+        if (! $this->authService->currentUser()?->isOwner()) {
+            return redirect()->route('login')->with('info', 'Masuk dengan akun pemilik toko.');
         }
 
         return view('store.owner-placeholder');

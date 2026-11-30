@@ -2,12 +2,12 @@ import { showToast } from './toast';
 
 export function initDoubleSubmitGuard() {
     document.querySelectorAll('form[data-prevent-double]').forEach((form) => {
-        form.addEventListener('submit', () => {
-            const btn = form.querySelector('button[type="submit"]');
-            if (!btn) return;
-            btn.disabled = true;
-            const loadingText = btn.getAttribute('data-loading-text') || 'Memproses...';
-            btn.textContent = loadingText;
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (!submitButton) return;
+            submitButton.disabled = true;
+            submitButton.textContent = submitButton.dataset.loadingText || 'Memproses...';
         });
     });
 }
