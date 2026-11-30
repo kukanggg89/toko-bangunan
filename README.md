@@ -61,7 +61,7 @@ Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ik
 php artisan migrate:fresh --seed
 ```
 
-Foto produk diproses saat seed. Kalau foto produk tidak muncul, jalankan `php artisan storage:link` sekali, lalu seed ulang.
+Foto produk diproses saat seed. Kalau fotonya tidak muncul, lihat bagian 4.
 
 Saat di-hosting di balik proxy atau load balancer, isi `TRUSTED_PROXIES` di `.env` dengan IP proxy tersebut. Biarkan kosong di lokal.
 
@@ -227,3 +227,20 @@ git merge main
 ```
 
 Kalau muncul conflict, buka file yang ditandai, pilih bagian yang benar, lalu `git add` file itu, `git commit`, dan `git push`.
+
+### `Column not found` setelah `git pull`
+
+Tabel di database-mu masih versi lama. `php artisan migrate` melewati file migrasi yang pernah dijalankan, jadi kolom yang belakangan ditambahkan ke file itu tidak ikut dibuat. Pastikan sudah di `main` terbaru, lalu buat ulang tabelnya. Semua data lokal terhapus dan diganti data awal.
+
+```bash
+git switch main
+git pull
+php artisan migrate:fresh --seed
+```
+
+### Foto produk tidak muncul
+
+Cek dua hal:
+
+- Tautan folder foto belum dibuat. Jalankan `php artisan storage:link` sekali.
+- `APP_URL` di `.env` berbeda dengan alamat yang kamu buka di browser. Alamat foto dibentuk dari `APP_URL`, jadi kalau kamu membuka `http://toko-bangunan.test` lewat Laragon sementara isinya `http://localhost:8000`, foto dicari di alamat yang salah. Samakan `APP_URL`, lalu jalankan `php artisan config:clear`.
