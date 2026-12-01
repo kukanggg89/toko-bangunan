@@ -7,12 +7,14 @@
         'variant' => (object) ($v['name'] !== '' ? ['Varian' => $v['name']] : []),
         'price' => $v['price'],
         'stock' => $v['stock'],
+        'min_stock' => $v['min_stock'],
         'unit' => $v['unit'],
     ], $variants);
     $brandNames = array_values(array_unique(array_filter(array_column($variants, 'brand'))));
     $showBrandRow = count($brandNames) > 1;
     $showVariantRow = count(array_unique(array_column($variants, 'name'))) > 1;
     $isOut = $selected['stock'] <= 0;
+    $isLow = ! $isOut && $selected['stock'] <= $selected['min_stock'];
     $breadcrumbs = [
         'Beranda' => route('home'),
         'Katalog' => route('catalog.index'),
@@ -50,7 +52,7 @@
                         </p>
                     @endif
 
-                    <form action="{{ route('cart.store') }}" method="POST" data-ajax-cart-add class="mt-7 border-t border-line pt-6">
+                    <form id="product-buy-form" action="{{ route('cart.store') }}" method="POST" data-ajax-cart-add class="mt-7 border-t border-line pt-6">
                         @csrf
                         <input type="hidden" name="variant_id" :value="currentId" value="{{ $selected['id'] }}">
 
@@ -93,11 +95,14 @@
                                     size="lg"
                                     id="product-qty"
                                     x-ref="quantity"
+                                    x-on:input="setQuantity($event.target.value)"
+                                    x-on:change="setQuantity($event.target.value)"
                                     x-bind:max="Math.max(1, current.stock)"
                                     :max="max(1, $selected['stock'])"
                                 />
                                 <p class="text-sm tabular-nums" :class="current.stock > 0 ? 'text-ink-muted' : 'text-danger font-medium'" aria-live="polite">
-                                    <span x-show="current.stock > 0" @if ($isOut) style="display: none" @endif>Stok <span class="font-medium text-ink" x-text="current.stock">{{ $selected['stock'] }}</span></span>
+                                    <span x-show="current.stock > 0 && ! isLowStock" @if ($isOut || $isLow) style="display: none" @endif>Stok <span class="font-medium text-ink" x-text="current.stock">{{ $selected['stock'] }}</span></span>
+                                    <span x-show="isLowStock" class="inline-flex items-center gap-1 font-medium text-warning" @unless ($isLow) style="display: none" @endunless><x-icon name="alert" class="w-4 h-4" />Sisa <span x-text="current.stock">{{ $selected['stock'] }}</span></span>
                                     <span x-show="current.stock <= 0" @unless ($isOut) style="display: none" @endunless>Stok habis</span>
                                 </p>
                             </div>
@@ -105,7 +110,12 @@
 
                         <x-form.error name="quantity" class="mt-2.5" />
 
-                        <div class="mt-6 grid grid-cols-2 gap-3">
+                        <div class="mt-6 flex items-baseline justify-between gap-4 border-t border-line pt-5">
+                            <p class="text-sm text-ink-muted">Subtotal</p>
+                            <p class="font-display text-xl font-semibold text-ink tabular-nums" aria-live="polite" x-text="formattedSubtotal">@rupiah($selected['price'])</p>
+                        </div>
+
+                        <div x-ref="buyActions" class="mt-4 grid grid-cols-2 gap-3">
                             <x-button
                                 type="submit"
                                 variant="outline"
@@ -126,7 +136,40 @@
                                 <span x-show="current.stock <= 0" @unless ($isOut) style="display: none" @endunless>Stok Habis</span>
                             </x-button>
                         </div>
+
+                        @if ($product['calculable'])
+                            <x-subtle-link :href="route('calculator', ['bahan' => $product['slug']])" icon="ruler" trailingIcon="arrow-right" class="mt-3">
+                                Hitung kebutuhan bahan
+                            </x-subtle-link>
+                        @endif
                     </form>
+
+                    <div
+                        x-show="showStickyBar"
+                        x-cloak
+                        x-transition:enter="motion-safe:transition motion-safe:duration-200 motion-safe:ease-out"
+                        x-transition:enter-start="motion-safe:translate-y-full opacity-0"
+                        x-transition:leave="motion-safe:transition motion-safe:duration-150 motion-safe:ease-in"
+                        x-transition:leave-end="motion-safe:translate-y-full opacity-0"
+                        class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
+                    >
+                        <div class="page-gutter flex items-center justify-between gap-4 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-xs text-ink-muted">{{ $title }}</p>
+                                <p class="whitespace-nowrap font-display text-lg font-semibold text-ink tabular-nums" x-text="formattedSubtotal">@rupiah($selected['price'])</p>
+                            </div>
+                            <x-button
+                                type="submit"
+                                form="product-buy-form"
+                                size="lg"
+                                class="shrink-0"
+                                x-bind:disabled="current.stock <= 0"
+                                :disabled="$isOut"
+                            >
+                                <span x-text="current.stock > 0 ? 'Tambah ke Keranjang' : 'Stok Habis'">{{ $isOut ? 'Stok Habis' : 'Tambah ke Keranjang' }}</span>
+                            </x-button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -134,7 +177,7 @@
                 <div class="mt-16 sm:mt-20">
                     <div class="flex items-center justify-between gap-4">
                         <h2 class="heading-subpage">Material Lainnya</h2>
-                        <x-button variant="outline" :href="route('catalog.index')" trailingIcon="arrow-up-right">Lihat semua</x-button>
+                        <x-button variant="outline" :href="route('catalog.index')" trailingIcon="arrow-up-right" class="shrink-0 whitespace-nowrap">Lihat semua</x-button>
                     </div>
                     <x-product.grid class="mt-7">
                         @foreach ($relatedProducts as $related)

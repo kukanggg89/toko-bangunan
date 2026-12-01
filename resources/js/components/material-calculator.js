@@ -9,9 +9,9 @@ const DEFAULT_AMOUNT = '10';
 
 const parseAmount = (value) => Number(String(value).trim().replace(',', '.'));
 
-export default (materials) => ({
+export default (materials, initialIndex = 0) => ({
     materials,
-    materialIndex: 0,
+    materialIndex: initialIndex,
     variantIndex: 0,
     amount: DEFAULT_AMOUNT,
 

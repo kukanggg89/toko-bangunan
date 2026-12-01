@@ -51,6 +51,7 @@ class CatalogService
 
         return $product === null ? null : $this->toCard($product) + [
             'variants' => $product->variants->map($this->toVariant(...))->all(),
+            'calculable' => $product->variants->contains(fn (ProductVariant $variant): bool => $variant->calculator_basis !== null),
         ];
     }
 
@@ -177,6 +178,7 @@ class CatalogService
             'label' => $variant->label(),
             'price' => $variant->price,
             'stock' => $variant->availableStock(),
+            'min_stock' => $variant->min_stock,
             'unit' => $variant->unit->name,
         ];
     }

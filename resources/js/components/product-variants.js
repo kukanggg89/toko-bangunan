@@ -3,6 +3,41 @@ import { formatRupiah } from '../lib/format';
 export default (variants, currentId) => ({
     variants,
     currentId,
+    quantity: 1,
+    buyActionsVisible: true,
+    footerVisible: false,
+
+    init() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.target === this.$refs.buyActions) this.buyActionsVisible = entry.isIntersecting;
+                else this.footerVisible = entry.isIntersecting;
+            });
+        });
+        observer.observe(this.$refs.buyActions);
+        const footer = document.querySelector('footer');
+        if (footer) observer.observe(footer);
+    },
+
+    get showStickyBar() {
+        return !this.buyActionsVisible && !this.footerVisible;
+    },
+
+    setQuantity(value) {
+        this.quantity = Number.parseInt(value, 10) || 1;
+    },
+
+    get clampedQuantity() {
+        return Math.min(Math.max(1, this.quantity), Math.max(1, this.current.stock));
+    },
+
+    get isLowStock() {
+        return this.current.stock > 0 && this.current.stock <= this.current.min_stock;
+    },
+
+    get formattedSubtotal() {
+        return formatRupiah(this.current.price * this.clampedQuantity);
+    },
 
     get current() {
         return this.variants.find((variant) => variant.id === this.currentId);

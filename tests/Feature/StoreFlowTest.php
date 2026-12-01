@@ -66,6 +66,15 @@ class StoreFlowTest extends TestCase
         $this->getJson('/produk/saran?q=tidakada999')->assertOk()->assertExactJson(['items' => []]);
     }
 
+    public function test_product_detail_links_calculable_material_to_preselected_calculator(): void
+    {
+        $this->get('/produk/semen')->assertOk()->assertSee('/kalkulator?bahan=semen', false);
+        $this->get('/produk/kuas-cat')->assertOk()->assertDontSee('Hitung kebutuhan bahan');
+        $preselected = $this->get('/kalkulator?bahan=pasir-campur')->assertOk();
+        $this->assertSame('pasir-campur', $preselected->viewData('materials')[$preselected->viewData('selectedIndex')]['slug']);
+        $this->assertSame(0, $this->get('/kalkulator?bahan=tidakada')->viewData('selectedIndex'));
+    }
+
     public function test_calculator_lists_only_sellable_materials_with_capacity(): void
     {
         $this->get('/kalkulator')

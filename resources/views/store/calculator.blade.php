@@ -21,10 +21,10 @@
                 :actionHref="route('catalog.index')"
             />
         @else
-            <div x-data="materialCalculator(@js($materials))" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div x-data="materialCalculator(@js($materials), {{ $selectedIndex }})" class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
                 <div class="lg:col-span-7 space-y-7">
                     <x-form.field label="Bahan" for="calc-material" x-on:change="selectMaterial($event.target.value)">
-                        <x-select id="calc-material" name="material" :options="$materialOptions" selected="0" placeholder="" />
+                        <x-select id="calc-material" name="material" :options="$materialOptions" :selected="$selectedIndex" placeholder="" />
                     </x-form.field>
 
                     <div x-show="material.variants.length > 1" x-cloak>
@@ -48,7 +48,7 @@
                         <input type="hidden" name="variant_id" x-bind:value="variant.id">
                         <input type="hidden" name="quantity" x-bind:value="units">
                         <x-button type="submit" class="w-full" x-bind:disabled="! hasAmount || isShort">Masukkan ke Keranjang</x-button>
-                        <x-button variant="outline" :href="$materials[0]['url']" x-bind:href="productUrl" class="w-full">Lihat Produk</x-button>
+                        <x-button variant="outline" :href="$materials[$selectedIndex]['url']" x-bind:href="productUrl" class="w-full">Lihat Produk</x-button>
                     </form>
                 </x-panel>
             </div>
