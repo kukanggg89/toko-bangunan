@@ -20,6 +20,7 @@ use App\Services\ProductImageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -173,12 +174,15 @@ class StoreFlowTest extends TestCase
 
         $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('km, gratis ongkir');
 
+        // Geocode server mengembalikan titik yang sama dengan pin client.
+        $this->fakePhoton(-6.33176, 106.83512);
+
         $payload = [
             'fulfillment_method' => 'delivery',
             'saved_address_id' => 'new',
             'recipient_name' => 'Rina Kusuma',
             'recipient_phone' => '0813-8821-4402',
-            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'street' => 'Jl. Lenteng Agung Raya No. 3, Jagakarsa, Jakarta Selatan',
             'latitude' => -6.33176,
             'longitude' => 106.83512,
             'address_label' => 'Proyek Beji',
@@ -200,6 +204,10 @@ class StoreFlowTest extends TestCase
     {
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
         $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        // Geocode mengembalikan titik yang sama dengan pin, jadi penolakan
+        // tetap karena jaraknya di luar jangkauan kirim, bukan karena verifikasi.
+        $this->fakePhoton(-6.2, 106.83512);
 
         $this->post('/checkout', [
             'fulfillment_method' => 'delivery',
@@ -223,6 +231,157 @@ class StoreFlowTest extends TestCase
         $this->assertSame(0, Order::count());
         $this->assertSame(1, Address::count());
         $this->assertSame(1, CartItem::count());
+    }
+
+    public function test_checkout_rejects_forged_coordinates_near_store(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        // Alamat asli di Beji (~8 km dari toko), tapi pin dipalsukan ke
+        // koordinat toko supaya ongkir jadi gratis. Geocode server tidak
+        // menemukan alamatnya, dan reverse-geocode pin toko mengembalikan
+        // Jalan Tole Iskandar — tidak cocok dengan teks alamat.
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-forged-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+    }
+
+    public function test_checkout_accepts_address_verified_by_reverse_geocoding(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        // Alamat tidak ditemukan geocode maju, tapi reverse-geocode pin
+        // mengembalikan nama jalan yang sama dengan teks alamat.
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Raya Tole Iskandar No. 5, Pancoran Mas, Depok',
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-reverse-001',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertEqualsWithDelta(0.0, (float) $order->shipping_distance_km, 0.05);
+    }
+
+    public function test_checkout_rejects_delivery_when_address_cannot_be_verified(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        Http::fake([
+            'photon.komoot.io/*' => Http::response(null, 500),
+            'nominatim.openstreetmap.org/*' => Http::response(null, 500),
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-unverified-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+    }
+
+    public function test_checkout_rejects_saved_address_with_forged_coordinates(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        // Alamat tersimpan "Rumah" dibuat sebelum perbaikan; koordinatnya
+        // dipalsukan ke titik toko. Geocode alamatnya tidak ketemu, dan
+        // reverse-geocode pin toko tidak cocok dengan teks alamatnya.
+        Address::where('label', 'Rumah')->update([
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+        ]);
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => (string) Address::where('label', 'Rumah')->value('id'),
+            'idempotency_key' => 'test-saved-forged-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        // Koordinat palsu di alamat tersimpan tidak ikut tersimpan ulang.
+        $this->assertEqualsWithDelta(-6.40376, (float) Address::where('label', 'Rumah')->value('latitude'), 0.00001);
+    }
+
+    private function fakePhoton(float $latitude, float $longitude): void
+    {
+        Http::fake([
+            'photon.komoot.io/*' => Http::response([
+                'features' => [[
+                    'geometry' => ['coordinates' => [$longitude, $latitude]],
+                    'properties' => ['name' => 'Jl. Proyek Baru'],
+                ]],
+            ], 200),
+        ]);
+    }
+
+    private function fakePhotonEmpty(): void
+    {
+        Http::fake([
+            'photon.komoot.io/*' => Http::response(['features' => []], 200),
+        ]);
+    }
+
+    private function fakeNominatimReverse(array $address): void
+    {
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([
+                'address' => $address,
+            ], 200),
+        ]);
     }
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void

@@ -1,0 +1,619 @@
+From df2e885f0d8c4b8d6abc8c440f8dfd21d36dbed3 Mon Sep 17 00:00:00 2001
+From: renhorizon <274474433+renhorizon@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 17:53:06 +0000
+Subject: [PATCH] verifikasi koordinat alamat checkout di server
+
+---
+ .env.example                                |   5 +
+ app/Http/Requests/Store/CheckoutRequest.php |   2 +
+ app/Services/AddressGeocoder.php            | 166 ++++++++++++++++++++
+ app/Services/AddressService.php             | 102 +++++++++++-
+ app/Services/CheckoutService.php            |  24 ++-
+ app/Services/FulfillmentService.php         |   2 +-
+ config/services.php                         |  21 +++
+ tests/Feature/StoreFlowTest.php             | 161 ++++++++++++++++++-
+ 8 files changed, 477 insertions(+), 6 deletions(-)
+ create mode 100644 app/Services/AddressGeocoder.php
+
+diff --git a/.env.example b/.env.example
+index 072dd29..ee0fa00 100644
+--- a/.env.example
++++ b/.env.example
+@@ -64,3 +64,8 @@ AWS_BUCKET=
+ AWS_USE_PATH_STYLE_ENDPOINT=false
+ 
+ VITE_APP_NAME="${APP_NAME}"
++
++PHOTON_URL=https://photon.komoot.io/api/
++NOMINATIM_URL=https://nominatim.openstreetmap.org
++GEOCODING_TIMEOUT=5
++GEOCODING_MAX_MISMATCH_KM=3
+diff --git a/app/Http/Requests/Store/CheckoutRequest.php b/app/Http/Requests/Store/CheckoutRequest.php
+index e532b90..82d4ed8 100644
+--- a/app/Http/Requests/Store/CheckoutRequest.php
++++ b/app/Http/Requests/Store/CheckoutRequest.php
+@@ -26,6 +26,8 @@ public function rules(FulfillmentService $fulfillment): array
+             'recipient_name' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:2', 'max:100'],
+             'recipient_phone' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', new PhoneNumber],
+             'street' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:8', 'max:400'],
++            // Titik dari client hanya petunjuk: CheckoutService memverifikasi
++            // ulang alamat jalan di server sebelum menghitung ongkir.
+             'latitude' => [Rule::requiredIf($isNewAddress), 'nullable', 'numeric', 'between:-90,90'],
+             'longitude' => [Rule::requiredIf($isNewAddress), 'nullable', 'numeric', 'between:-180,180'],
+             'address_note' => ['nullable', 'string', 'max:255'],
+diff --git a/app/Services/AddressGeocoder.php b/app/Services/AddressGeocoder.php
+new file mode 100644
+index 0000000..1f0b427
+--- /dev/null
++++ b/app/Services/AddressGeocoder.php
+@@ -0,0 +1,166 @@
++<?php
++
++namespace App\Services;
++
++use Illuminate\Support\Facades\Cache;
++use Illuminate\Support\Facades\Http;
++use Throwable;
++
++class AddressGeocoder
++{
++    /**
++     * Geocode alamat jalan memakai Photon (provider yang sama dengan
++     * pencarian alamat di halaman checkout) dan kembalikan titik hasil
++     * geocode, atau null bila alamat tidak ditemukan / layanan gagal.
++     *
++     * Alamat bebas di Indonesia sering tidak ditemukan apa adanya (nomor
++     * rumah / nama perumahan tidak ada di OpenStreetMap), jadi dicoba
++     * bertahap: alamat lengkap, lalu dua bagian terakhir (mis. kecamatan,
++     * kota), lalu bagian terakhir saja.
++     *
++     * Hasilnya di-cache per alamat supaya checkout berulang tidak
++     * memanggil layanan geocode setiap kali.
++     *
++     * @return array{lat: float, lng: float}|null
++     */
++    public function geocode(string $street, ?array $near = null): ?array
++    {
++        $street = trim($street);
++
++        if ($street === '') {
++            return null;
++        }
++
++        $key = 'geocode:photon:'.md5(mb_strtolower($street));
++
++        return Cache::remember($key, now()->addDays(30), function () use ($street, $near): ?array {
++            foreach ($this->queries($street) as $query) {
++                $point = $this->searchPhoton($query, $near);
++
++                if ($point !== null) {
++                    return $point;
++                }
++            }
++
++            return null;
++        });
++    }
++
++    /**
++     * Reverse-geocode titik memakai Nominatim dan kembalikan bagian-bagian
++     * alamat yang spesifik (jalan, kelurahan, kecamatan, kode pos) untuk
++     * dicocokkan dengan teks alamat yang ditulis pembeli. Nama kota juga
++     * dikembalikan, bukan untuk dicocokkan, melainkan untuk mengecualikan
++     * bagian lain yang nilainya sama dengan nama kota (Nominatim kadang
++     * mengisi kelurahan dengan nama kota) karena terlalu luas untuk
++     * membuktikan kecocokan titik.
++     *
++     * @return array{road: ?string, suburb: ?string, village: ?string, neighbourhood: ?string, city_district: ?string, city: ?string, postcode: ?string}|null
++     */
++    public function reverseGeocode(float $latitude, float $longitude): ?array
++    {
++        $key = 'reverse-geocode:'.round($latitude, 4).','.round($longitude, 4);
++
++        return Cache::remember($key, now()->addDays(30), function () use ($latitude, $longitude): ?array {
++            try {
++                $response = Http::withHeaders([
++                    'User-Agent' => 'TB-Sumber-Jaya/1.0 (verifikasi-alamat-checkout)',
++                ])
++                    ->timeout((int) config('services.geocoding.timeout', 5))
++                    ->get((string) config('services.geocoding.nominatim_url', 'https://nominatim.openstreetmap.org').'/reverse', [
++                        'lat' => $latitude,
++                        'lon' => $longitude,
++                        'format' => 'json',
++                        'addressdetails' => 1,
++                    ]);
++            } catch (Throwable) {
++                return null;
++            }
++
++            if (! $response->ok()) {
++                return null;
++            }
++
++            $address = $response->json('address');
++
++            if (! is_array($address)) {
++                return null;
++            }
++
++            return [
++                'road' => $address['road'] ?? null,
++                'suburb' => $address['suburb'] ?? null,
++                'village' => $address['village'] ?? null,
++                'neighbourhood' => $address['neighbourhood'] ?? null,
++                'city_district' => $address['city_district'] ?? null,
++                'city' => $address['city'] ?? $address['town'] ?? null,
++                'postcode' => $address['postcode'] ?? null,
++            ];
++        });
++    }
++
++    /**
++     * @return list<string>
++     */
++    private function queries(string $street): array
++    {
++        $parts = array_values(array_filter(
++            array_map('trim', explode(',', $street)),
++            fn (string $part): bool => $part !== '',
++        ));
++
++        $queries = [$street];
++
++        if (count($parts) >= 2) {
++            $queries[] = implode(', ', array_slice($parts, -2));
++        }
++
++        if (count($parts) >= 1) {
++            $queries[] = end($parts);
++        }
++
++        return array_values(array_unique($queries));
++    }
++
++    /**
++     * @return array{lat: float, lng: float}|null
++     */
++    private function searchPhoton(string $query, ?array $near): ?array
++    {
++        try {
++            $response = Http::withHeaders([
++                'User-Agent' => 'TB-Sumber-Jaya/1.0 (verifikasi-alamat-checkout)',
++            ])
++                ->timeout((int) config('services.geocoding.timeout', 5))
++                ->get((string) config('services.geocoding.photon_url', 'https://photon.komoot.io/api/'), array_filter([
++                    'q' => $query,
++                    'limit' => 1,
++                    // Photon hanya mendukung default/de/en/fr; 'default'
++                    // sama seperti yang dipakai pencarian alamat di frontend.
++                    'lang' => 'default',
++                    'lat' => $near['lat'] ?? null,
++                    'lon' => $near['lng'] ?? null,
++                ], fn ($value): bool => $value !== null));
++        } catch (Throwable) {
++            return null;
++        }
++
++        if (! $response->ok()) {
++            return null;
++        }
++
++        $feature = $response->json('features.0');
++
++        if (! is_array($feature)) {
++            return null;
++        }
++
++        $coordinates = $feature['geometry']['coordinates'] ?? null;
++
++        if (! is_array($coordinates) || count($coordinates) < 2) {
++            return null;
++        }
++
++        return ['lat' => (float) $coordinates[1], 'lng' => (float) $coordinates[0]];
++    }
++}
+diff --git a/app/Services/AddressService.php b/app/Services/AddressService.php
+index e0bac86..0fc74b0 100644
+--- a/app/Services/AddressService.php
++++ b/app/Services/AddressService.php
+@@ -9,7 +9,10 @@ class AddressService
+ {
+     public const MAX_PER_USER = 10;
+ 
+-    public function __construct(private FulfillmentService $fulfillment) {}
++    public function __construct(
++        private FulfillmentService $fulfillment,
++        private AddressGeocoder $geocoder,
++    ) {}
+ 
+     public function optionsFor(User $user): array
+     {
+@@ -42,6 +45,103 @@ public function makeFor(User $user, array $input): Address
+         ]);
+     }
+ 
++    /**
++     * Verifikasi titik alamat dari client dengan dua lapis pengecekan di
++     * server, lalu kembalikan titik yang boleh dipakai menghitung ongkir:
++     *
++     * 1. Geocode alamat jalan (Photon). Bila hasilnya cukup dekat dengan
++     *    titik client, kembalikan titik hasil geocode — ongkir dihitung
++     *    dari kebenaran server, bukan dari koordinat client.
++     * 2. Bila alamat tidak bisa di-geocode (umum untuk alamat bebas di
++     *    Indonesia), reverse-geocode titik client (Nominatim) dan cocokkan
++     *    nama jalan / kelurahan / kecamatan / kode pos hasilnya dengan
++     *    teks alamat. Bila cocok, kembalikan titik client.
++     *
++     * Mengembalikan null bila alamat tidak bisa diverifikasi dengan cara
++     * apa pun — checkout harus ditolak daripada memakai koordinat yang
++     * belum terverifikasi.
++     *
++     * @return array{lat: float, lng: float}|null
++     */
++    public function verifiedCoordinates(string $street, float $latitude, float $longitude): ?array
++    {
++        $geocoded = $this->geocoder->geocode($street, $this->fulfillment->storePoint());
++
++        if ($geocoded !== null) {
++            $mismatch = $this->fulfillment->distanceKm($geocoded['lat'], $geocoded['lng'], $latitude, $longitude);
++
++            if ($mismatch <= (float) config('services.geocoding.max_mismatch_km', 3)) {
++                return $geocoded;
++            }
++
++            return null;
++        }
++
++        $reversed = $this->geocoder->reverseGeocode($latitude, $longitude);
++
++        if ($reversed !== null && $this->matchesReverseAddress($street, $reversed)) {
++            return ['lat' => $latitude, 'lng' => $longitude];
++        }
++
++        return null;
++    }
++
++    /**
++     * Apakah teks alamat menyebut salah satu bagian spesifik dari hasil
++     * reverse-geocode (nama jalan, kelurahan, kecamatan, atau kode pos)?
++     * Nama kota/kabupaten sengaja tidak dipakai karena terlalu luas untuk
++     * membuktikan titiknya cocok.
++     */
++    private function matchesReverseAddress(string $street, array $parts): bool
++    {
++        $text = $this->normalizeAddress($street);
++        $city = $this->normalizeAddress((string) ($parts['city'] ?? ''));
++
++        foreach (['road', 'suburb', 'village', 'neighbourhood', 'city_district'] as $key) {
++            $place = $this->normalizeAddress((string) ($parts[$key] ?? ''));
++
++            // Abaikan bagian yang nilainya sama dengan nama kota.
++            if ($place === '' || ($city !== '' && $place === $city)) {
++                continue;
++            }
++
++            if ($this->mentionsPlace($text, $place)) {
++                return true;
++            }
++        }
++
++        $postcode = (string) ($parts['postcode'] ?? '');
++
++        return $postcode !== '' && str_contains($text, $postcode);
++    }
++
++    private function mentionsPlace(string $normalizedStreet, string $place): bool
++    {
++        $words = array_filter(
++            explode(' ', $this->normalizeAddress($place)),
++            fn (string $word): bool => mb_strlen($word) >= 4
++                && ! in_array($word, ['jalan', 'raya', 'blok', 'nomor', 'rumah', 'gang', 'kecamatan', 'kelurahan'], true),
++        );
++
++        foreach ($words as $word) {
++            if (str_contains($normalizedStreet, $word)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    private function normalizeAddress(string $address): string
++    {
++        $address = mb_strtolower($address);
++        $address = str_replace(['jl.', 'jl '], 'jalan ', $address);
++        $address = (string) preg_replace('/[^a-z0-9 ]/', ' ', $address);
++        $address = (string) preg_replace('/\s+/', ' ', $address);
++
++        return trim($address);
++    }
++
+     private function toOption(Address $address): array
+     {
+         return [
+diff --git a/app/Services/CheckoutService.php b/app/Services/CheckoutService.php
+index 026018f..dcb86b9 100644
+--- a/app/Services/CheckoutService.php
++++ b/app/Services/CheckoutService.php
+@@ -162,14 +162,32 @@ private function deliveryDetails(User $user, array $input): array
+             return ['error' => 'Alamat tidak ditemukan. Pilih alamat lain.'];
+         }
+ 
++        // Jangan percaya koordinat dari client untuk menghitung ongkir:
++        // verifikasi dulu alamat jalan di server, lalu hitung ongkir dari
++        // titik hasil verifikasi. Bila alamat tidak bisa diverifikasi
++        // (geocode gagal / titik tidak cocok), tolak checkout daripada
++        // memakai koordinat yang belum terverifikasi.
++        $verified = $this->addressService->verifiedCoordinates(
++            $address->street,
++            (float) $address->latitude,
++            (float) $address->longitude,
++        );
++
++        if ($verified === null) {
++            return ['error' => $isNew
++                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
++                : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
++        }
++
++        $address->latitude = $verified['lat'];
++        $address->longitude = $verified['lng'];
++
+         $quote = $this->fulfillment->quote((float) $address->latitude, (float) $address->longitude);
+         if ($quote === null) {
+             return ['error' => 'Alamat di luar jangkauan kirim (maksimal '.Kilometer::format((float) $this->fulfillment->maxDistanceKm()).' km dari toko).'];
+         }
+ 
+-        if ($isNew) {
+-            $address->save();
+-        }
++        $address->save();
+ 
+         return [
+             'fulfillment_method' => 'delivery',
+diff --git a/app/Services/FulfillmentService.php b/app/Services/FulfillmentService.php
+index cde5b90..b682159 100644
+--- a/app/Services/FulfillmentService.php
++++ b/app/Services/FulfillmentService.php
+@@ -93,7 +93,7 @@ public function pickupDates(): array
+         return $dates;
+     }
+ 
+-    private function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
++    public function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
+     {
+         $latDelta = deg2rad($toLat - $fromLat);
+         $lngDelta = deg2rad($toLng - $fromLng);
+diff --git a/config/services.php b/config/services.php
+index ec226a4..3aecbad 100644
+--- a/config/services.php
++++ b/config/services.php
+@@ -35,4 +35,25 @@
+         ],
+     ],
+ 
++    /*
++    |--------------------------------------------------------------------------
++    | Geocoding (verifikasi alamat checkout)
++    |--------------------------------------------------------------------------
++    |
++    | Dipakai server untuk memverifikasi titik alamat saat checkout: alamat
++    | jalan di-geocode lewat Photon, lalu dibandingkan dengan titik yang
++    | dikirim client; bila tidak ketemu, titik client di-reverse-geocode
++    | lewat Nominatim dan dicocokkan dengan teks alamat. max_mismatch_km
++    | adalah selisih maksimal yang masih dianggap cocok antara titik
++    | client dan hasil geocode.
++    |
++    */
++
++    'geocoding' => [
++        'photon_url' => env('PHOTON_URL', 'https://photon.komoot.io/api/'),
++        'nominatim_url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
++        'timeout' => env('GEOCODING_TIMEOUT', 5),
++        'max_mismatch_km' => env('GEOCODING_MAX_MISMATCH_KM', 3),
++    ],
++
+ ];
+diff --git a/tests/Feature/StoreFlowTest.php b/tests/Feature/StoreFlowTest.php
+index 5c70a43..91c0104 100644
+--- a/tests/Feature/StoreFlowTest.php
++++ b/tests/Feature/StoreFlowTest.php
+@@ -20,6 +20,7 @@
+ use Illuminate\Foundation\Testing\RefreshDatabase;
+ use Illuminate\Http\UploadedFile;
+ use Illuminate\Support\Carbon;
++use Illuminate\Support\Facades\Http;
+ use Illuminate\Support\Facades\RateLimiter;
+ use Illuminate\Support\Facades\Storage;
+ use RuntimeException;
+@@ -173,12 +174,15 @@ public function test_cart_checkout_delivers_by_distance_saves_address_and_clears
+ 
+         $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('km, gratis ongkir');
+ 
++        // Geocode server mengembalikan titik yang sama dengan pin client.
++        $this->fakePhoton(-6.33176, 106.83512);
++
+         $payload = [
+             'fulfillment_method' => 'delivery',
+             'saved_address_id' => 'new',
+             'recipient_name' => 'Rina Kusuma',
+             'recipient_phone' => '0813-8821-4402',
+-            'street' => 'Jl. Proyek Baru No. 3, Beji',
++            'street' => 'Jl. Lenteng Agung Raya No. 3, Jagakarsa, Jakarta Selatan',
+             'latitude' => -6.33176,
+             'longitude' => 106.83512,
+             'address_label' => 'Proyek Beji',
+@@ -201,6 +205,10 @@ public function test_checkout_rejects_far_address_and_closed_pickup_day(): void
+         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+         $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+ 
++        // Geocode mengembalikan titik yang sama dengan pin, jadi penolakan
++        // tetap karena jaraknya di luar jangkauan kirim, bukan karena verifikasi.
++        $this->fakePhoton(-6.2, 106.83512);
++
+         $this->post('/checkout', [
+             'fulfillment_method' => 'delivery',
+             'saved_address_id' => 'new',
+@@ -225,6 +233,157 @@ public function test_checkout_rejects_far_address_and_closed_pickup_day(): void
+         $this->assertSame(1, CartItem::count());
+     }
+ 
++    public function test_checkout_rejects_forged_coordinates_near_store(): void
++    {
++        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
++        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
++
++        // Alamat asli di Beji (~8 km dari toko), tapi pin dipalsukan ke
++        // koordinat toko supaya ongkir jadi gratis. Geocode server tidak
++        // menemukan alamatnya, dan reverse-geocode pin toko mengembalikan
++        // Jalan Tole Iskandar — tidak cocok dengan teks alamat.
++        $this->fakePhotonEmpty();
++        $this->fakeNominatimReverse([
++            'road' => 'Jalan Tole Iskandar',
++            'village' => 'Depok',
++            'city_district' => 'Pancoran Mas',
++            'city' => 'Depok',
++            'postcode' => '16436',
++        ]);
++
++        $this->post('/checkout', [
++            'fulfillment_method' => 'delivery',
++            'saved_address_id' => 'new',
++            'recipient_name' => 'Rina Kusuma',
++            'recipient_phone' => '0813-8821-4402',
++            'street' => 'Jl. Proyek Baru No. 3, Beji',
++            'latitude' => -6.40376,
++            'longitude' => 106.83512,
++            'idempotency_key' => 'test-forged-001',
++        ])->assertSessionHas('error');
++
++        $this->assertSame(0, Order::count());
++        $this->assertSame(1, Address::count());
++    }
++
++    public function test_checkout_accepts_address_verified_by_reverse_geocoding(): void
++    {
++        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
++        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
++
++        // Alamat tidak ditemukan geocode maju, tapi reverse-geocode pin
++        // mengembalikan nama jalan yang sama dengan teks alamat.
++        $this->fakePhotonEmpty();
++        $this->fakeNominatimReverse([
++            'road' => 'Jalan Tole Iskandar',
++            'village' => 'Depok',
++            'city_district' => 'Pancoran Mas',
++            'city' => 'Depok',
++            'postcode' => '16436',
++        ]);
++
++        $this->post('/checkout', [
++            'fulfillment_method' => 'delivery',
++            'saved_address_id' => 'new',
++            'recipient_name' => 'Rina Kusuma',
++            'recipient_phone' => '0813-8821-4402',
++            'street' => 'Jl. Raya Tole Iskandar No. 5, Pancoran Mas, Depok',
++            'latitude' => -6.40376,
++            'longitude' => 106.83512,
++            'idempotency_key' => 'test-reverse-001',
++        ])->assertRedirect();
++
++        $order = Order::sole();
++        $this->assertSame('delivery', $order->fulfillment_method);
++        $this->assertSame(0, $order->shipping_fee);
++        $this->assertEqualsWithDelta(0.0, (float) $order->shipping_distance_km, 0.05);
++    }
++
++    public function test_checkout_rejects_delivery_when_address_cannot_be_verified(): void
++    {
++        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
++        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
++
++        Http::fake([
++            'photon.komoot.io/*' => Http::response(null, 500),
++            'nominatim.openstreetmap.org/*' => Http::response(null, 500),
++        ]);
++
++        $this->post('/checkout', [
++            'fulfillment_method' => 'delivery',
++            'saved_address_id' => 'new',
++            'recipient_name' => 'Rina Kusuma',
++            'recipient_phone' => '0813-8821-4402',
++            'street' => 'Jl. Proyek Baru No. 3, Beji',
++            'latitude' => -6.33176,
++            'longitude' => 106.83512,
++            'idempotency_key' => 'test-unverified-001',
++        ])->assertSessionHas('error');
++
++        $this->assertSame(0, Order::count());
++        $this->assertSame(1, Address::count());
++    }
++
++    public function test_checkout_rejects_saved_address_with_forged_coordinates(): void
++    {
++        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
++        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
++
++        // Alamat tersimpan "Rumah" dibuat sebelum perbaikan; koordinatnya
++        // dipalsukan ke titik toko. Geocode alamatnya tidak ketemu, dan
++        // reverse-geocode pin toko tidak cocok dengan teks alamatnya.
++        Address::where('label', 'Rumah')->update([
++            'latitude' => -6.40376,
++            'longitude' => 106.83512,
++        ]);
++        $this->fakePhotonEmpty();
++        $this->fakeNominatimReverse([
++            'road' => 'Jalan Tole Iskandar',
++            'village' => 'Depok',
++            'city_district' => 'Pancoran Mas',
++            'city' => 'Depok',
++            'postcode' => '16436',
++        ]);
++
++        $this->post('/checkout', [
++            'fulfillment_method' => 'delivery',
++            'saved_address_id' => (string) Address::where('label', 'Rumah')->value('id'),
++            'idempotency_key' => 'test-saved-forged-001',
++        ])->assertSessionHas('error');
++
++        $this->assertSame(0, Order::count());
++        // Koordinat palsu di alamat tersimpan tidak ikut tersimpan ulang.
++        $this->assertEqualsWithDelta(-6.40376, (float) Address::where('label', 'Rumah')->value('latitude'), 0.00001);
++    }
++
++    private function fakePhoton(float $latitude, float $longitude): void
++    {
++        Http::fake([
++            'photon.komoot.io/*' => Http::response([
++                'features' => [[
++                    'geometry' => ['coordinates' => [$longitude, $latitude]],
++                    'properties' => ['name' => 'Jl. Proyek Baru'],
++                ]],
++            ], 200),
++        ]);
++    }
++
++    private function fakePhotonEmpty(): void
++    {
++        Http::fake([
++            'photon.komoot.io/*' => Http::response(['features' => []], 200),
++        ]);
++    }
++
++    private function fakeNominatimReverse(array $address): void
++    {
++        Http::fake([
++            'nominatim.openstreetmap.org/*' => Http::response([
++                'address' => $address,
++            ], 200),
++        ]);
++    }
++
+     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
+     {
+         $response = $this->from('/produk/semen')->post('/keranjang', [
+-- 
+2.43.0
+
