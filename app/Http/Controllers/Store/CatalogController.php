@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\CatalogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -23,6 +25,15 @@ class CatalogController extends Controller
             'selectedCategory' => $selectedCategory,
             'search' => $search,
             'sort' => $sort,
+        ]);
+    }
+
+    public function suggest(Request $request): JsonResponse
+    {
+        $search = Str::limit(trim((string) $request->query('q', '')), 60, '');
+
+        return response()->json([
+            'items' => mb_strlen($search) < 2 ? [] : $this->catalogService->suggest($search),
         ]);
     }
 

@@ -54,6 +54,24 @@ class CatalogService
         ];
     }
 
+    public function suggest(string $search, int $limit = 6): array
+    {
+        return $this->search($this->sellable(), $search)
+            ->orderByRaw('name like ? desc', [$this->likePattern($search)])
+            ->orderBy('name')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'name' => $product->name,
+                'category' => $product->category->name,
+                'url' => route('catalog.show', $product->slug),
+                'image' => $product->images->first()?->url,
+                'price' => $product->variants->first()->price,
+                'unit' => $product->variants->first()->unit->name,
+            ])
+            ->all();
+    }
+
     public function relatedTo(array $product, int $limit = 4): array
     {
         return $this->sellable()
@@ -110,7 +128,7 @@ class CatalogService
 
     private function search(Builder $query, string $search): Builder
     {
-        $like = '%'.addcslashes($search, '%_\\').'%';
+        $like = $this->likePattern($search);
 
         return $query->where(fn (Builder $inner) => $inner
             ->where('name', 'like', $like)
@@ -121,6 +139,11 @@ class CatalogService
                 ->where(fn (Builder $match) => $match
                     ->where('variant_name', 'like', $like)
                     ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like)))));
+    }
+
+    private function likePattern(string $search): string
+    {
+        return '%'.addcslashes($search, '%_\\').'%';
     }
 
     private function toCard(Product $product): array

@@ -132,11 +132,9 @@
 
         <div id="header-search-bar" x-show="searchOpen" x-cloak x-transition.opacity.duration.150ms class="border-t border-line/60 bg-canvas">
             <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4">
-                <form action="{{ route('catalog.index') }}" method="GET" role="search" class="flex items-center gap-2">
-                    <x-search-input id="global-search-input" label="Cari bahan bangunan" :value="request('q')" placeholder="Cari semen, bata ringan, besi, cat, granit..." variant="filled" inputRef="searchInput" />
-                    <x-button type="submit">Cari</x-button>
+                <x-search-suggest id="global-search-input" placeholder="Cari semen, besi, cat, kayu..." inputRef="searchInput">
                     <x-icon-button icon="x" label="Tutup pencarian" x-on:click="closeSearch()" />
-                </form>
+                </x-search-suggest>
             </div>
         </div>
     </header>
@@ -149,10 +147,7 @@
                 <x-icon-button icon="x" label="Tutup menu" x-on:click="closeDrawer()" />
             </div>
 
-            <form action="{{ route('catalog.index') }}" method="GET" role="search" class="mt-4 flex items-center gap-2 sm:hidden">
-                <x-search-input id="drawer-search-input" label="Cari bahan bangunan" :value="request('q')" placeholder="Cari semen, besi, cat..." variant="filled" />
-                <x-button type="submit">Cari</x-button>
-            </form>
+            <x-search-suggest id="drawer-search-input" placeholder="Cari semen, besi, cat..." class="mt-4 sm:hidden" />
 
             <nav aria-label="Navigasi seluler" class="mt-4 flex flex-col gap-1">
                 @foreach ($drawerLinks as $link)

@@ -8,7 +8,7 @@ export default () => ({
     toggleSearch() {
         this.searchOpen = !this.searchOpen;
         if (this.searchOpen) {
-            this.$nextTick(() => this.$refs.searchInput?.focus());
+            this.$nextTick(() => document.getElementById('global-search-input')?.focus());
         }
     },
 

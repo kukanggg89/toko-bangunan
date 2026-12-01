@@ -53,6 +53,19 @@ class StoreFlowTest extends TestCase
         $this->get('/register')->assertOk()->assertSee('Buat akun');
     }
 
+    public function test_search_suggestions_match_products_and_ignore_short_terms(): void
+    {
+        $this->getJson('/produk/saran?q=Gresik')
+            ->assertOk()
+            ->assertJsonPath('items.0.name', 'Semen')
+            ->assertJsonPath('items.0.price', 50000)
+            ->assertJsonPath('items.0.unit', 'sak')
+            ->assertJsonMissing(['name' => 'Kayu Meranti']);
+        $this->getJson('/produk/saran?q=besi')->assertOk()->assertJsonPath('items.0.name', 'Besi Beton');
+        $this->getJson('/produk/saran?q=s')->assertOk()->assertExactJson(['items' => []]);
+        $this->getJson('/produk/saran?q=tidakada999')->assertOk()->assertExactJson(['items' => []]);
+    }
+
     public function test_calculator_lists_only_sellable_materials_with_capacity(): void
     {
         $this->get('/kalkulator')

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::get('/produk', [CatalogController::class, 'index'])->name('catalog.index');
+    Route::get('/produk/saran', [CatalogController::class, 'suggest'])->middleware('throttle:60,1')->withoutMiddleware(ExpireOverdueOrders::class)->name('catalog.suggest');
     Route::get('/produk/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
     Route::get('/kalkulator', [CalculatorController::class, 'index'])->name('calculator');
     Route::get('/kontak', [PageController::class, 'contact'])->name('contact');
