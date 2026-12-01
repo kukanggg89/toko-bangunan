@@ -162,14 +162,32 @@ class CheckoutService
             return ['error' => 'Alamat tidak ditemukan. Pilih alamat lain.'];
         }
 
+        // Jangan percaya koordinat dari client untuk menghitung ongkir:
+        // verifikasi dulu alamat jalan di server, lalu hitung ongkir dari
+        // titik hasil verifikasi. Bila alamat tidak bisa diverifikasi
+        // (geocode gagal / titik tidak cocok), tolak checkout daripada
+        // memakai koordinat yang belum terverifikasi.
+        $verified = $this->addressService->verifiedCoordinates(
+            $address->street,
+            (float) $address->latitude,
+            (float) $address->longitude,
+        );
+
+        if ($verified === null) {
+            return ['error' => $isNew
+                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
+                : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
+        }
+
+        $address->latitude = $verified['lat'];
+        $address->longitude = $verified['lng'];
+
         $quote = $this->fulfillment->quote((float) $address->latitude, (float) $address->longitude);
         if ($quote === null) {
             return ['error' => 'Alamat di luar jangkauan kirim (maksimal '.Kilometer::format((float) $this->fulfillment->maxDistanceKm()).' km dari toko).'];
         }
 
-        if ($isNew) {
-            $address->save();
-        }
+        $address->save();
 
         return [
             'fulfillment_method' => 'delivery',

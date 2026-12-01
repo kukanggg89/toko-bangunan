@@ -35,4 +35,25 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Geocoding (verifikasi alamat checkout)
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai server untuk memverifikasi titik alamat saat checkout: alamat
+    | jalan di-geocode lewat Photon, lalu dibandingkan dengan titik yang
+    | dikirim client; bila tidak ketemu, titik client di-reverse-geocode
+    | lewat Nominatim dan dicocokkan dengan teks alamat. max_mismatch_km
+    | adalah selisih maksimal yang masih dianggap cocok antara titik
+    | client dan hasil geocode.
+    |
+    */
+
+    'geocoding' => [
+        'photon_url' => env('PHOTON_URL', 'https://photon.komoot.io/api/'),
+        'nominatim_url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'timeout' => env('GEOCODING_TIMEOUT', 5),
+        'max_mismatch_km' => env('GEOCODING_MAX_MISMATCH_KM', 3),
+    ],
+
 ];
