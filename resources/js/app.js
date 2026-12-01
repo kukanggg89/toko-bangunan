@@ -10,6 +10,7 @@ import productVariants from './components/product-variants';
 import searchSuggest from './components/search-suggest';
 import storeMap from './components/store-map';
 import { initAjaxAddToCart, initCartAutoUpdate } from './features/cart';
+import { initChipRowFades } from './features/chip-row';
 import { releasePointerFocusOnLeave } from './features/focus';
 import { initCopyButtons, initDoubleSubmitGuard } from './features/forms';
 import { initMotion } from './features/motion';
@@ -38,6 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initToasts();
     initFormValidation();
     initQuantitySteppers();
+    initChipRowFades();
     initAjaxAddToCart();
     initCartAutoUpdate();
     initDoubleSubmitGuard();
