@@ -18,7 +18,7 @@ Interaksi di browser memakai Alpine.js dan animasi GSAP. Stack tidak dikunci: li
 
 Tahap pertama area owner hanya front-end dengan data dummy. Aksi seperti verifikasi pembayaran mengubah state Alpine (badge, jumlah per tab, jejak status) dan kembali ke data awal saat halaman dimuat ulang.
 
-Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, halaman owner, dan reset password oleh owner (bagian 5.6 sampai 5.8).
+Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, halaman owner selain dashboard (masih data dummy), dan reset password oleh owner (bagian 5.6 sampai 5.8).
 
 ## 2. Struktur Folder Modular
 
@@ -35,7 +35,8 @@ app/
 │   └── PaymentStatus.php         # Status bukti transfer dan labelnya
 ├── Support/
 │   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
-│   └── Kilometer.php             # Format jarak km gaya Indonesia (12,5)
+│   ├── Kilometer.php             # Format jarak km gaya Indonesia (12,5)
+│   └── OwnerDemoData.php         # Data dummy dashboard owner (penjualan harian, antrian, stok menipis)
 ├── Models/
 │   └── User.php                  # Termasuk isOwner(), first_name, initials untuk header
 ├── Policies/
@@ -59,7 +60,8 @@ app/
     │   ├── AddSecurityHeaders.php    # X-Frame-Options dan X-Content-Type-Options di semua halaman web
     │   ├── EnsureUserIsLoggedIn.php  # Arahkan tamu ke login
     │   ├── ExpireOverdueOrders.php   # Batalkan pesanan lewat batas bayar di tiap request, agar stok tidak tersangkut walau tanpa cron
-    │   └── (menyusul)                # EnsureUserIsOwner, EnsurePasswordChanged (tahan akun must_change_password di form ganti password)
+    │   ├── EnsureUserIsOwner.php     # Selain owner dapat 404 di /owner/*
+    │   └── (menyusul)                # EnsurePasswordChanged (tahan akun must_change_password di form ganti password)
     ├── Controllers/
     │   ├── Store/
     │   │   ├── HomeController.php
@@ -72,7 +74,9 @@ app/
     │   │   ├── LoginController.php         # Form login, masuk, keluar
     │   │   ├── RegisterController.php      # Form daftar, simpan akun
     │   │   └── PageController.php
-    │   └── Owner/                # Menyusul: Dashboard, Product, Category, Stock, StoreSale, Order, Buyer, Setting
+    │   └── Owner/
+    │       ├── DashboardController.php     # Ringkasan, grafik, antrian, stok menipis dari OwnerDemoData
+    │       └── (menyusul)                  # Product, Category, Stock, StoreSale, Order, Buyer, Setting
     └── Requests/
         ├── Store/
         │   ├── AddToCartRequest.php
@@ -98,7 +102,7 @@ resources/
 │   └── lib/                      # Helper kecil (format, request JSON, kunci scroll, motion, geo, pencarian alamat Photon, peta pin)
 └── views/
     ├── components/
-    │   ├── layouts/              # store, store-header, store-footer, footer-link (owner menyusul)
+    │   ├── layouts/              # store, store-header, store-footer, footer-link, owner, owner-sidebar
     │   ├── form/                 # field (label + error), input, textarea, error
     │   ├── button, chip, icon-button, arrow-button        # Tombol dengan varian dan ukuran
     │   ├── page, page-header, card, panel, option-card    # Kerangka halaman dan kartu
@@ -109,17 +113,17 @@ resources/
     │   ├── calculator/           # amount-field, estimate (dipakai beranda dan /kalkulator)
     │   ├── home/                 # Bagian beranda: hero, brand-marquee, featured-products, material-calculator, reasons, cta-banner
     │   └── icon, notice, confirm-action, empty-state, dll.
-    ├── store/                    # Beranda, katalog, detail, kalkulator, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/, placeholder owner
+    ├── store/                    # Beranda, katalog, detail, kalkulator, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/
     ├── errors/                   # 403 dan 404 pakai layout toko; 500 dan 503 berdiri sendiri tanpa database agar tetap tampil saat database mati
-    └── owner/                    # Menyusul: dashboard, produk, kategori, stok, penjualan, pesanan, pembeli, pengaturan
+    └── owner/                    # dashboard, placeholder untuk menu yang belum dibangun
 
 lang/id/validation.php            # Pesan validasi bawaan dan nama field dalam bahasa Indonesia
 config/trustedproxy.php           # Proxy tepercaya dari TRUSTED_PROXIES, kosong berarti header X-Forwarded-* diabaikan
 
 routes/
-├── web.php                       # Memuat store.php (dan owner.php saat sudah ada)
-├── store.php                     # Rute publik, pembeli, dan placeholder /owner
-└── owner.php                     # Menyusul: rute dashboard owner (/owner/*)
+├── web.php                       # Memuat store.php dan owner.php
+├── store.php                     # Rute publik dan pembeli
+└── owner.php                     # Rute owner (/owner/*), selain dashboard masih placeholder
 
 database/seeders/
 ├── ProductImageSeeder.php        # Pasang foto dari images/products/{slug} ke produk, dilewati saat test
