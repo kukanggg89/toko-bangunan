@@ -6,19 +6,19 @@
 
 Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), serta lapisan `Services` untuk aturan bisnis inti.
 
-Interaksi di browser memakai Alpine.js dan animasi GSAP. Stack tidak dikunci: library yang memudahkan boleh dipakai lalu disesuaikan dengan `docs/DESIGN.md`, asal tidak memaksakan gaya sendiri. Untuk area owner (menyusul):
+Interaksi di browser memakai Alpine.js dan animasi GSAP. Stack tidak dikunci: library yang memudahkan boleh dipakai lalu disesuaikan dengan `docs/DESIGN.md`, asal tidak memaksakan gaya sendiri. Untuk area owner:
 
 | Kebutuhan | Pilihan | Catatan |
 | --- | --- | --- |
 | Komponen yang sudah ada | Komponen Blade toko di `resources/views/components` | Dipakai ulang, tidak dibuat ulang |
-| Dialog, sheet, dropdown, tab, tooltip, date picker | Pines (pola Alpine + Tailwind yang disalin ke proyek) | Class diganti token tema |
-| Kunci fokus, posisi dropdown, buka-tutup | Plugin resmi Alpine: focus, anchor, collapse | Pines tidak mengunci fokus keyboard |
+| Dialog, dropdown, tab, date picker | Komponen Blade `components/owner` dengan Alpine | Dialog jadi bottom sheet di HP; date picker rentang dibuat sendiri karena UI bawaan browser tidak dipakai |
+| Kunci fokus, buka-tutup | Plugin resmi Alpine: focus, collapse | `x-trap` di dialog, `x-collapse` di panel kalkulator varian |
 | Grafik penjualan | Chart.js | Font, warna, dan tooltip HTML mengikuti tema |
 | Tabel (sortir, filter, pilih banyak, halaman) | Alpine langsung | Library tabel headless butuh kode penghubung yang lebih panjang; nanti filter dan halaman pindah ke server |
 
-Tahap pertama area owner hanya front-end dengan data dummy. Aksi seperti verifikasi pembayaran mengubah state Alpine (badge, jumlah per tab, jejak status) dan kembali ke data awal saat halaman dimuat ulang.
+Tahap pertama area owner hanya front-end. Katalog, stok, pengaturan, dan tarif dibaca dari database asli lewat `OwnerDemoData`, sedangkan pesanan, nota, dan pembeli digenerate deterministik per tanggal. Semua aksi (verifikasi pembayaran, simpan produk, barang masuk, reset password, simpan pengaturan) hanya mengubah state Alpine lalu menampilkan toast, dan kembali ke data awal saat halaman dimuat ulang.
 
-Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, halaman owner selain dashboard (masih data dummy), dan reset password oleh owner (bagian 5.6 sampai 5.8).
+Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, aksi owner yang tersimpan ke database (halaman owner masih front-end), dan reset password oleh owner (bagian 5.6 sampai 5.8).
 
 ## 2. Struktur Folder Modular
 
@@ -36,7 +36,7 @@ app/
 ├── Support/
 │   ├── Rupiah.php                # Format rupiah, dipakai directive @rupiah
 │   ├── Kilometer.php             # Format jarak km gaya Indonesia (12,5)
-│   └── OwnerDemoData.php         # Data dummy dashboard owner (penjualan harian, antrian, stok menipis)
+│   └── OwnerDemoData.php         # Data area owner: katalog dan stok dari DB, pesanan, nota, pembeli, riwayat stok digenerate per tanggal
 ├── Models/
 │   └── User.php                  # Termasuk isOwner(), first_name, initials untuk header
 ├── Policies/
@@ -75,8 +75,14 @@ app/
     │   │   ├── RegisterController.php      # Form daftar, simpan akun
     │   │   └── PageController.php
     │   └── Owner/
-    │       ├── DashboardController.php     # Ringkasan, grafik, antrian, stok menipis dari OwnerDemoData
-    │       └── (menyusul)                  # Product, Category, Stock, StoreSale, Order, Buyer, Setting
+    │       ├── DashboardController.php     # Ringkasan, grafik, antrian, stok menipis
+    │       ├── OrderController.php         # Daftar, detail, gambar bukti transfer (SVG)
+    │       ├── StoreSaleController.php     # Daftar nota, form kasir, detail nota
+    │       ├── ProductController.php       # Daftar, form tambah dan ubah
+    │       ├── CategoryController.php
+    │       ├── StockController.php         # Level stok semua varian dan riwayatnya
+    │       ├── BuyerController.php         # Daftar dan detail pembeli
+    │       └── SettingController.php
     └── Requests/
         ├── Store/
         │   ├── AddToCartRequest.php
@@ -99,10 +105,12 @@ resources/
 │   ├── app.js                    # Daftarkan komponen Alpine dan jalankan fitur halaman
 │   ├── components/               # Komponen Alpine (header, select, katalog beranda, kalkulator, peta toko, varian, accordion, dialog)
 │   ├── features/                 # Perilaku halaman (keranjang, checkout, pembayaran, animasi, toast)
+│   ├── owner/                    # Komponen halaman owner; shared.js berisi ownerPage (dialog + helper format) dan paginated
 │   └── lib/                      # Helper kecil (format, request JSON, kunci scroll, motion, geo, pencarian alamat Photon, peta pin)
 └── views/
     ├── components/
-    │   ├── layouts/              # store, store-header, store-footer, footer-link, owner, owner-sidebar
+    │   ├── layouts/              # store, store-header, store-footer, footer-link, owner, owner-sidebar, owner-quick-actions
+    │   ├── owner/                # card, card-header, stat, dialog, field, select, switch, checkbox, search, segmented, date-range, pagination, empty, settings-section
     │   ├── form/                 # field (label + error), input, textarea, error
     │   ├── button, chip, icon-button, arrow-button        # Tombol dengan varian dan ukuran
     │   ├── page, page-header, card, panel, option-card    # Kerangka halaman dan kartu
@@ -115,7 +123,7 @@ resources/
     │   └── icon, notice, confirm-action, empty-state, dll.
     ├── store/                    # Beranda, katalog, detail, kalkulator, keranjang, checkout, bayar, pesanan, kontak, privasi, auth/
     ├── errors/                   # 403 dan 404 pakai layout toko; 500 dan 503 berdiri sendiri tanpa database agar tetap tampil saat database mati
-    └── owner/                    # dashboard, placeholder untuk menu yang belum dibangun
+    └── owner/                    # dashboard, orders/, store-sales/, products/, categories/, stock/, buyers/, settings
 
 lang/id/validation.php            # Pesan validasi bawaan dan nama field dalam bahasa Indonesia
 config/trustedproxy.php           # Proxy tepercaya dari TRUSTED_PROXIES, kosong berarti header X-Forwarded-* diabaikan
@@ -123,7 +131,7 @@ config/trustedproxy.php           # Proxy tepercaya dari TRUSTED_PROXIES, kosong
 routes/
 ├── web.php                       # Memuat store.php dan owner.php
 ├── store.php                     # Rute publik dan pembeli
-└── owner.php                     # Rute owner (/owner/*), selain dashboard masih placeholder
+└── owner.php                     # Rute owner (/owner/*)
 
 database/seeders/
 ├── ProductImageSeeder.php        # Pasang foto dari images/products/{slug} ke produk, dilewati saat test
