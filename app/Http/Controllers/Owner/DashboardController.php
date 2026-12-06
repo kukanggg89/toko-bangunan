@@ -16,7 +16,7 @@ class DashboardController extends Controller
         return view('owner.dashboard', [
             'month' => OwnerDemoData::monthSummary($now),
             'queue' => OwnerDemoData::actionQueue($now),
-            'lowStock' => OwnerDemoData::lowStock(),
+            'lowStock' => OwnerDemoData::lowStock($now),
             'salesSeries' => OwnerDemoData::salesSeries($now),
         ]);
     }

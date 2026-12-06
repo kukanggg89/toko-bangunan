@@ -20,7 +20,7 @@
 
     <nav aria-label="Menu owner" class="mt-4 flex flex-col gap-0.5">
         @foreach ($menu as $item)
-            @php($active = request()->routeIs($item['route']))
+            @php($active = request()->routeIs($item['route'], str_replace('.index', '.*', $item['route'])))
             <a
                 href="{{ route($item['route']) }}"
                 @if ($active) aria-current="page" @endif

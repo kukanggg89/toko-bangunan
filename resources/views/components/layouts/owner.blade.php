@@ -1,7 +1,7 @@
-@props(['title'])
+@props(['title', 'back' => null])
 
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="max-lg:[scrollbar-gutter:stable]">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,18 +26,28 @@
         </aside>
 
         <div class="min-w-0 flex-1 lg:py-2 lg:pr-2">
-            <div class="flex min-h-dvh flex-col bg-canvas lg:h-[calc(100dvh-1rem)] lg:min-h-0 lg:overflow-y-auto lg:rounded-2xl lg:shadow-float">
-                <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+            <div class="relative flex min-h-dvh flex-col bg-surface lg:h-[calc(100dvh-1rem)] lg:min-h-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:rounded-2xl lg:shadow-float lg:ring-1 lg:ring-ink/[0.06]">
+                <header class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6">
                     <button
                         type="button"
                         @click="openDrawer()"
                         :aria-expanded="drawerOpen"
                         aria-controls="owner-nav-drawer"
-                        class="-ml-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink hover:bg-surface lg:hidden"
+                        class="-ml-1.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink hover:bg-ink/5 lg:hidden"
                     >
                         <x-icon name="menu" class="h-5 w-5" />
                         <span>Menu</span>
                     </button>
+                    @if ($back)
+                        <a href="{{ $back['href'] }}" aria-label="Kembali ke {{ $back['label'] }}" class="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink lg:hidden">
+                            <x-icon name="arrow-left" class="h-5 w-5" />
+                        </a>
+                        <a href="{{ $back['href'] }}" class="-ml-1.5 hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink lg:inline-flex">
+                            <x-icon name="arrow-left" class="h-4 w-4" />
+                            {{ $back['label'] }}
+                        </a>
+                        <span class="hidden text-ink-muted/50 lg:inline" aria-hidden="true">/</span>
+                    @endif
                     <h1 class="min-w-0 flex-1 truncate font-display text-md font-medium text-ink">{{ $title }}</h1>
                     @isset($actions)
                         <div class="flex shrink-0 items-center gap-2">{{ $actions }}</div>
