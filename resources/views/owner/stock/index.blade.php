@@ -34,7 +34,10 @@
                             <tr @click="openRow($event, variant)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
                                 <td class="py-2.5 pl-5 pr-4">
                                     <p class="font-medium" :class="variant.sellable ? 'text-ink' : 'text-ink-muted'" x-text="variant.name"></p>
-                                    <p class="mt-0.5 text-xs text-ink-muted" x-text="variant.sellable ? variant.category : `${variant.category} · Tidak dijual`"></p>
+                                    <p class="mt-0.5 flex gap-x-3 text-xs text-ink-muted">
+                                        <span x-text="variant.category"></span>
+                                        <span x-show="!variant.sellable" class="font-medium">Tidak dijual</span>
+                                    </p>
                                 </td>
                                 <td class="py-2.5 pr-4 text-right">
                                     <span class="inline-flex items-center justify-end gap-2">
@@ -65,7 +68,10 @@
                                     <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="`${variant.stock} ${variant.unit}`"></span>
                                 </span>
                                 <span class="mt-1.5 flex items-center justify-between gap-3">
-                                    <span class="truncate text-xs text-ink-muted tabular-nums" x-text="`Min ${variant.min_stock} · ${daysLeft(variant)}`"></span>
+                                    <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                        <span class="shrink-0" x-text="`Min ${variant.min_stock}`"></span>
+                                        <span class="truncate" x-text="daysLeft(variant)"></span>
+                                    </span>
                                     <span x-show="stockTag(variant)" :class="stockTag(variant)?.tone" class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium" x-text="stockTag(variant)?.label"></span>
                                 </span>
                             </button>
@@ -83,13 +89,16 @@
             </div>
         </x-owner.card>
 
-        <x-owner.dialog name="history" title="Riwayat stok" description-expr="target ? `${target.name} · sisa ${target.stock} ${target.unit}` : ''" wide>
+        <x-owner.dialog name="history" title="Riwayat stok" description-expr="target?.name ?? ''" meta-expr="target ? `Sisa ${target.stock} ${target.unit}` : ''" wide>
             <ol x-show="history.length > 0" class="-my-2 divide-y divide-line">
                 <template x-for="(movement, index) in history" :key="index">
                     <li class="flex items-center justify-between gap-4 py-2.5">
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-ink" x-text="movement.type"></p>
-                            <p class="mt-0.5 truncate text-xs text-ink-muted" x-text="`${dateTime(movement.at)} · ${movement.note}`"></p>
+                            <p class="mt-0.5 flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                <span class="shrink-0" x-text="dateTime(movement.at)"></span>
+                                <span class="truncate" x-text="movement.note"></span>
+                            </p>
                         </div>
                         <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="signed(movement.quantity)"></span>
                     </li>
@@ -148,7 +157,7 @@
             </x-slot:footer>
         </x-owner.dialog>
 
-        <x-owner.dialog name="correction" title="Koreksi stok" description-expr="target ? `${target.name} · tercatat ${target.stock} ${target.unit}` : ''">
+        <x-owner.dialog name="correction" title="Koreksi stok" description-expr="target?.name ?? ''" meta-expr="target ? `Tercatat ${target.stock} ${target.unit}` : ''">
             <div class="space-y-4">
                 <x-owner.field label="Jumlah hasil hitung di gudang" for="correction-counted" error="errors.counted">
                     <div class="relative">

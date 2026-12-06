@@ -86,7 +86,11 @@
                                     <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="rupiah(order.total)"></span>
                                 </span>
                                 <span class="mt-1.5 flex items-center justify-between gap-3">
-                                    <span class="truncate text-xs text-ink-muted" x-text="`${relative(order.created_at)} · ${order.fulfillment === 'pickup' ? 'Ambil' : 'Kirim'} · ${order.number}`"></span>
+                                    <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                        <span class="shrink-0" x-text="relative(order.created_at)"></span>
+                                        <span class="shrink-0" x-text="order.fulfillment === 'pickup' ? 'Ambil' : 'Kirim'"></span>
+                                        <span class="truncate" x-text="order.number"></span>
+                                    </span>
                                     <span :class="statusBadge(order.status)" x-text="statusShort(order.status)"></span>
                                 </span>
                                 <span x-show="isOverdue(order)" class="mt-1 block text-xs font-medium text-warning">Lewat tanggal ambil</span>

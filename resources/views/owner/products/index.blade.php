@@ -38,7 +38,10 @@
                                         </span>
                                         <div class="min-w-0">
                                             <a :href="editUrl(product)" class="block truncate font-medium transition-colors hover:text-accent" :class="product.is_active ? 'text-ink' : 'text-ink-muted'" x-text="product.name"></a>
-                                            <p class="mt-0.5 text-xs text-ink-muted" x-text="product.is_active ? product.category : `${product.category} · Tersembunyi`"></p>
+                                            <p class="mt-0.5 flex gap-x-3 text-xs text-ink-muted">
+                                                <span x-text="product.category"></span>
+                                                <span x-show="!product.is_active" class="font-medium">Tersembunyi</span>
+                                            </p>
                                         </div>
                                     </div>
                                 </td>

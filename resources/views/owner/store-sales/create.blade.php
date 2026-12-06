@@ -19,7 +19,10 @@
                         <button type="button" @click="add(variant)" :disabled="variant.stock === 0" class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60 disabled:pointer-events-none disabled:opacity-50 sm:px-5">
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-medium text-ink" x-text="variant.name"></span>
-                                <span class="mt-0.5 block text-xs text-ink-muted tabular-nums" x-text="`${rupiah(variant.price)} / ${variant.unit} · ${variant.stock === 0 ? 'Stok habis' : 'Stok ' + variant.stock}`"></span>
+                                <span class="mt-0.5 flex gap-x-3 text-xs text-ink-muted tabular-nums">
+                                    <span x-text="`${rupiah(variant.price)} / ${variant.unit}`"></span>
+                                    <span x-text="variant.stock === 0 ? 'Stok habis' : `Stok ${variant.stock}`"></span>
+                                </span>
                             </span>
                             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors" :class="inCart(variant) ? 'bg-ink text-white' : 'bg-surface text-ink-muted'">
                                 <x-icon name="plus" class="h-4 w-4" x-show="!inCart(variant)" />
@@ -105,7 +108,7 @@
             </div>
         </x-owner.card>
 
-        <x-owner.dialog name="saved" title="Nota tersimpan" description-expr="saved ? `${saved.number} · ${methodLabel(saved.method)}` : ''">
+        <x-owner.dialog name="saved" title="Nota tersimpan" description-expr="saved?.number ?? ''" meta-expr="saved ? methodLabel(saved.method) : ''">
             <div class="flex flex-col items-center py-2 text-center">
                 <span class="grid h-12 w-12 place-items-center rounded-full bg-success-soft text-success">
                     <x-icon name="check" class="h-6 w-6" />

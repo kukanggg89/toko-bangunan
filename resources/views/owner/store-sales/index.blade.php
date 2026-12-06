@@ -66,7 +66,10 @@
                                         <span class="shrink-0 text-sm font-medium tabular-nums" :class="sale.cancelled ? 'text-ink-muted line-through' : 'text-ink'" x-text="rupiah(sale.total)"></span>
                                     </span>
                                     <span class="mt-1.5 flex items-center justify-between gap-3">
-                                        <span class="truncate text-xs text-ink-muted" x-text="`${dateTime(sale.created_at)} · ${itemSummary(sale)}`"></span>
+                                        <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                            <span class="shrink-0" x-text="dateTime(sale.created_at)"></span>
+                                            <span class="truncate" x-text="itemSummary(sale)"></span>
+                                        </span>
                                         <span class="shrink-0 text-xs text-ink-muted" x-text="sale.cancelled ? 'Dibatalkan' : methodLabel(sale.method)"></span>
                                     </span>
                                 </a>

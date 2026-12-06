@@ -139,7 +139,8 @@
                         </div>
                         <div>
                             <dt class="text-ink-muted">Penerima</dt>
-                            <dd class="mt-0.5 text-ink">{{ $order['recipient_name'] }} · {{ $order['recipient_phone'] }}</dd>
+                            <dd class="mt-0.5 text-ink">{{ $order['recipient_name'] }}</dd>
+                            <dd class="text-ink-muted tabular-nums">{{ $order['recipient_phone'] }}</dd>
                         </div>
                         <div>
                             <dt class="text-ink-muted">Jarak</dt>
@@ -197,7 +198,10 @@
                             <div class="min-w-0">
                                 <p class="text-sm" :class="index === 0 ? 'font-medium text-ink' : 'text-ink'" x-text="statusLabel(log.status)"></p>
                                 <p class="mt-0.5 text-sm text-ink-muted" x-text="logText(log, index)"></p>
-                                <p class="mt-1 text-xs text-ink-muted tabular-nums" x-text="`${dateTime(log.at)} · ${log.actor}`"></p>
+                                <p class="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-muted tabular-nums">
+                                    <span x-text="dateTime(log.at)"></span>
+                                    <span x-text="log.actor"></span>
+                                </p>
                             </div>
                         </li>
                     </template>
@@ -206,7 +210,7 @@
         </div>
 
         @if ($order['proof'])
-            <x-owner.dialog name="proof" title="Bukti transfer" :description="$order['number'].' · '.\App\Support\Rupiah::format($order['proof']['amount'])">
+            <x-owner.dialog name="proof" title="Bukti transfer" :description="$order['number']" :meta="\App\Support\Rupiah::format($order['proof']['amount'])">
                 <img src="{{ route('owner.orders.proof', $order['number']) }}" alt="Bukti transfer {{ $order['number'] }}" class="mx-auto w-full max-w-xs rounded-2xl border border-ink/[0.07]">
             </x-owner.dialog>
         @endif

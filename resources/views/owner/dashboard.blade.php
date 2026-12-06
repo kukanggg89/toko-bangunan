@@ -77,7 +77,11 @@
                             <a href="{{ route('owner.orders.show', $order['number']) }}" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface sm:px-5">
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-sm font-medium text-ink">{{ $order['buyer'] }}</span>
-                                    <span class="mt-0.5 block truncate text-xs text-ink-muted tabular-nums">{{ \Carbon\CarbonImmutable::parse($order['created_at'])->diffForHumans() }} · {{ $order['fulfillment'] === 'pickup' ? 'Ambil' : 'Kirim' }} · {{ $order['number'] }}</span>
+                                    <span class="mt-0.5 flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                        <span class="shrink-0">{{ \Carbon\CarbonImmutable::parse($order['created_at'])->diffForHumans() }}</span>
+                                        <span class="shrink-0">{{ $order['fulfillment'] === 'pickup' ? 'Ambil' : 'Kirim' }}</span>
+                                        <span class="truncate">{{ $order['number'] }}</span>
+                                    </span>
                                 </span>
                                 <span class="flex shrink-0 flex-col items-end gap-1">
                                     <span class="text-sm font-medium tabular-nums text-ink">@rupiah($order['total'])</span>
@@ -103,7 +107,10 @@
                         <li class="flex items-center gap-3 px-4 py-3 sm:px-5">
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-medium text-ink">{{ $variant['name'] }}</span>
-                                <span class="mt-0.5 block text-xs text-ink-muted tabular-nums">Sisa {{ $variant['stock'] }} {{ $variant['unit'] }} · minimal {{ $variant['min_stock'] }}</span>
+                                <span class="mt-0.5 flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                    <span>Sisa {{ $variant['stock'] }} {{ $variant['unit'] }}</span>
+                                    <span>Minimal {{ $variant['min_stock'] }}</span>
+                                </span>
                             </span>
                             <span class="shrink-0 text-right text-sm tabular-nums {{ $variant['days_left'] === null ? 'text-ink-muted' : 'font-medium text-ink' }}">
                                 {{ $variant['days_left'] === null ? 'Belum ada penjualan' : 'Habis ± '.$variant['days_left'].' hari' }}

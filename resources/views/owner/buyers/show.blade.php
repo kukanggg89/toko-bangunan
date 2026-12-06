@@ -53,7 +53,11 @@
                         <a href="{{ route('owner.orders.show', $order['number']) }}" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface sm:px-5">
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-medium tabular-nums text-ink">{{ $order['number'] }}</span>
-                                <span class="mt-0.5 block truncate text-xs text-ink-muted">{{ \Carbon\CarbonImmutable::parse($order['created_at'])->translatedFormat('j M Y') }} · {{ $order['fulfillment'] === 'pickup' ? 'Ambil' : 'Kirim' }} · {{ count($order['items']) }} barang</span>
+                                <span class="mt-0.5 flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                    <span class="shrink-0">{{ \Carbon\CarbonImmutable::parse($order['created_at'])->translatedFormat('j M Y') }}</span>
+                                    <span class="shrink-0">{{ $order['fulfillment'] === 'pickup' ? 'Ambil' : 'Kirim' }}</span>
+                                    <span class="truncate">{{ count($order['items']) }} barang</span>
+                                </span>
                             </span>
                             <span class="flex shrink-0 flex-col items-end gap-1">
                                 <span class="text-sm font-medium tabular-nums text-ink">@rupiah($order['total'])</span>

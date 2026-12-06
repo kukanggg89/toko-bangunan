@@ -47,7 +47,10 @@
                                     <span class="truncate text-sm font-medium text-ink" x-text="buyer.name"></span>
                                     <span :class="buyer.is_active ? 'bg-success-soft text-success' : 'bg-surface text-ink-muted'" class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
                                 </span>
-                                <span class="mt-1 block truncate text-xs text-ink-muted tabular-nums" x-text="`${buyer.phone} · ${buyer.orders} pesanan`"></span>
+                                <span class="mt-1 flex items-baseline justify-between gap-3 text-xs text-ink-muted tabular-nums">
+                                    <span class="truncate" x-text="buyer.phone"></span>
+                                    <span class="shrink-0" x-text="`${buyer.orders} pesanan`"></span>
+                                </span>
                             </a>
                         </li>
                     </template>

@@ -1,4 +1,4 @@
-@props(['name', 'title' => null, 'titleExpr' => null, 'description' => null, 'descriptionExpr' => null, 'wide' => false])
+@props(['name', 'title' => null, 'titleExpr' => null, 'description' => null, 'descriptionExpr' => null, 'meta' => null, 'metaExpr' => null, 'wide' => false])
 
 <template x-teleport="body">
     <div
@@ -29,10 +29,13 @@
             <div class="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
                 <div class="min-w-0">
                     <h2 id="dialog-{{ $name }}-title" class="font-display text-lg font-semibold text-ink" @if ($titleExpr) x-text="{{ $titleExpr }}" @endif>{{ $title }}</h2>
-                    @if ($descriptionExpr)
-                        <p class="mt-1 text-sm text-ink-muted" x-text="{{ $descriptionExpr }}"></p>
-                    @elseif ($description)
-                        <p class="mt-1 text-sm text-ink-muted">{{ $description }}</p>
+                    @if ($descriptionExpr || $description)
+                        <p class="mt-1 flex flex-wrap gap-x-3 text-sm text-ink-muted">
+                            <span @if ($descriptionExpr) x-text="{{ $descriptionExpr }}" @endif>{{ $description }}</span>
+                            @if ($metaExpr || $meta)
+                                <span class="tabular-nums" @if ($metaExpr) x-text="{{ $metaExpr }}" @endif>{{ $meta }}</span>
+                            @endif
+                        </p>
                     @endif
                 </div>
                 <x-icon-button icon="x" label="Tutup" variant="ghost" x-on:click="closeDialog()" class="-mr-2 -mt-2" />
