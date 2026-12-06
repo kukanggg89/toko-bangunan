@@ -1,4 +1,4 @@
-@props(['status'])
+@props(['status', 'short' => false])
 
 @use('App\Enums\OrderStatus')
 @use('App\Enums\PaymentStatus')
@@ -14,5 +14,5 @@
 @endphp
 
 <span {{ $attributes->merge(['class' => 'inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap '.$tone]) }}>
-    {{ $status->label() }}
+    {{ $short ? $status->shortLabel() : $status->label() }}
 </span>

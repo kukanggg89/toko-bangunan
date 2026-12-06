@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Owner\DashboardController;
 use App\Http\Middleware\EnsureUserIsLoggedIn;
 use App\Http\Middleware\EnsureUserIsOwner;
 use App\Http\Middleware\ExpireOverdueOrders;
@@ -9,7 +10,7 @@ Route::middleware([ExpireOverdueOrders::class, EnsureUserIsLoggedIn::class, Ensu
     ->prefix('owner')
     ->name('owner.')
     ->group(function (): void {
-        Route::view('/', 'owner.placeholder', ['title' => 'Dashboard'])->name('dashboard');
+        Route::get('/', DashboardController::class)->name('dashboard');
         Route::view('/pesanan', 'owner.placeholder', ['title' => 'Pesanan'])->name('orders.index');
         Route::view('/penjualan', 'owner.placeholder', ['title' => 'Penjualan Toko'])->name('store-sales.index');
         Route::view('/produk', 'owner.placeholder', ['title' => 'Produk'])->name('products.index');
