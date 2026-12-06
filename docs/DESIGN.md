@@ -74,7 +74,8 @@ Token fungsional:
 
 - **Arah rasa:** Mengacu pada rasa Linear, bukan meniru tampilannya. Kanvas putih mengambang di atas latar `surface`, sidebar tenang berisi teks dan ikon garis tipis, tabel tanpa garis grid dengan header kolom kecil `ink-muted`, tab berbentuk pill, dan filter berupa tombol ikon. Hampir monokrom: warna hanya untuk badge status dan satu aksi utama per layar. Palet, font, ikon, dan badge status tetap memakai bagian 2 sampai 4.
 - **Kepadatan:** Lebih padat dari halaman toko karena dipakai kerja harian (tabel, grafik, banyak aksi), tapi tetap lega. Semua angka memakai `tabular-nums`, kolom angka rata kanan.
-- **Navigasi:** Sidebar berisi daftar rata tanpa grup: Dashboard, Pesanan, Penjualan Toko, Produk, Kategori, Stok, Pembeli, Pengaturan.
+- **Navigasi:** Sidebar selalu lebar (tidak bisa diciutkan) berisi daftar rata tanpa grup dan tanpa angka penanda: Dashboard, Pesanan, Penjualan Toko, Produk, Kategori, Stok, Pembeli, Pengaturan. Di HP, sidebar yang sama masuk sebagai drawer dari kiri lewat tombol menu di top bar.
+- **Top bar:** Judul halaman di kiri dan aksi utama halaman itu di kanan. Tanpa pencarian global dan tanpa lonceng notifikasi.
 - **Dashboard:** Strip angka hari ini (omzet, jumlah pesanan, perlu ditindak, stok menipis), grafik penjualan online dibanding penjualan di toko dengan pilihan 7 hari, 30 hari, dan 12 bulan, lalu daftar pesanan yang perlu ditindak dan produk dengan stok menipis.
 - **Daftar pesanan:** Tab pill per status beserta jumlahnya, berisi tabel padat yang bisa diurutkan, difilter, dicari, dan dipilih banyak sekaligus.
 - **Grafik:** Chart.js dengan font `DM Sans`, garis memakai `ink` dan abu, grid tipis atau tanpa grid, dan tooltip HTML bergaya kartu melayang dengan angka berformat rupiah.
