@@ -11,7 +11,7 @@ export default function slidePill(Alpine) {
         let placed = false;
 
         const move = () => {
-            const active = el.querySelector('[aria-pressed="true"]');
+            const active = el.querySelector('[aria-pressed="true"], [aria-current="true"]');
             pill.style.opacity = active ? '1' : '0';
             if (!active) return;
 
@@ -29,7 +29,7 @@ export default function slidePill(Alpine) {
         };
 
         const mutations = new MutationObserver(move);
-        mutations.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'] });
+        mutations.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-current'] });
         const resizes = new ResizeObserver(() => {
             placed = false;
             move();

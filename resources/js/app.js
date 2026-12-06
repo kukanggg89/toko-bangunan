@@ -1,6 +1,10 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import focus from '@alpinejs/focus';
+import morph from '@alpinejs/morph';
+import ajax from '@imacrayon/alpine-ajax';
+import './elements/flow-number';
+import ownerInteractions from './owner/interactions';
 import checkoutForm from './components/checkout-form';
 import confirmDialog from './components/confirm-dialog';
 import customSelect from './components/custom-select';
@@ -36,6 +40,9 @@ import { initFormValidation } from './features/validation';
 Alpine.plugin(focus);
 Alpine.plugin(collapse);
 Alpine.plugin(slidePill);
+Alpine.plugin(morph);
+Alpine.plugin(ajax);
+Alpine.plugin(ownerInteractions);
 
 Alpine.data('headerNav', headerNav);
 Alpine.data('ownerShell', ownerShell);

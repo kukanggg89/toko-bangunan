@@ -1,0 +1,9 @@
+.tone-brand {
+    --tone: var(--color-accent);
+    --tone-ink: var(--color-accent);
+}
+
+.tone-neutral {
+    --tone: var(--color-series-2);
+    --tone-ink: var(--color-ink);
+}

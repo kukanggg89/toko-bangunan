@@ -1,8 +1,7 @@
 import { formatRupiah } from '../lib/format';
 import { prefersReducedMotion } from '../lib/motion';
 
-const ONLINE_COLOR = '#b84214';
-const STORE_COLOR = '#71717a';
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 const RANGE_CAPTIONS = { '7d': '7 hari terakhir', '30d': '30 hari terakhir', '12m': '12 bulan terakhir' };
 const compactNumber = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -36,8 +35,8 @@ function tooltipElement(frame) {
     element.innerHTML = `
         <p data-title class="font-medium"></p>
         <div class="mt-2 grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1.5">
-            <span class="w-3 border-t-2 border-accent"></span><span class="text-ink-muted">Online</span><span data-online class="text-right font-medium tabular-nums"></span>
-            <span class="w-3 border-t-2 border-dashed border-control"></span><span class="text-ink-muted">Di toko</span><span data-store class="text-right font-medium tabular-nums"></span>
+            <span class="size-2 rounded-full bg-series-1"></span><span class="text-ink-muted">Online</span><span data-online class="text-right font-medium tabular-nums"></span>
+            <span class="size-2 rounded-full bg-series-2"></span><span class="text-ink-muted">Di toko</span><span data-store class="text-right font-medium tabular-nums"></span>
             <span></span><span class="text-ink-muted">Total</span><span data-total class="text-right font-medium tabular-nums"></span>
         </div>`;
     frame.appendChild(element);
@@ -68,18 +67,30 @@ function showTooltip(frame, series, { chart, tooltip }) {
     element.style.opacity = '1';
 }
 
-function lineDataset(label, color, values, dash = []) {
+function areaGradient(color) {
+    return ({ chart }) => {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return 'transparent';
+        const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        gradient.addColorStop(0, `${color}2e`);
+        gradient.addColorStop(1, `${color}00`);
+        return gradient;
+    };
+}
+
+function lineDataset(label, color, values) {
     return {
         label,
         data: values,
         borderColor: color,
-        backgroundColor: color,
+        backgroundColor: areaGradient(color),
+        pointBackgroundColor: color,
+        fill: 'origin',
         borderWidth: 2,
-        borderDash: dash,
         cubicInterpolationMode: 'monotone',
         pointRadius: 0,
-        pointHoverRadius: 5,
-        pointHoverBorderWidth: 2,
+        pointHoverRadius: 6,
+        pointHoverBorderWidth: 3,
         pointHoverBorderColor: '#ffffff',
     };
 }
@@ -106,8 +117,8 @@ export default (seriesByRange) => {
         rupiah: formatRupiah,
 
         async init() {
-            const { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip } = await import('chart.js');
-            Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip);
+            const { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler } = await import('chart.js');
+            Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler);
             await document.fonts.ready;
 
             Chart.defaults.font.family = '"DM Sans", ui-sans-serif, system-ui, sans-serif';
@@ -119,13 +130,13 @@ export default (seriesByRange) => {
                 data: {
                     labels: rawSeries(this.range).labels,
                     datasets: [
-                        lineDataset('Online', ONLINE_COLOR, rawSeries(this.range).online),
-                        lineDataset('Di toko', STORE_COLOR, rawSeries(this.range).store, [5, 4]),
+                        lineDataset('Online', token('series-1'), rawSeries(this.range).online),
+                        lineDataset('Di toko', token('series-2'), rawSeries(this.range).store),
                     ],
                 },
                 options: {
                     maintainAspectRatio: false,
-                    animation: prefersReducedMotion() ? false : { duration: 300 },
+                    animation: prefersReducedMotion() ? false : { duration: 700, easing: 'easeOutQuart' },
                     interaction: { mode: 'index', intersect: false },
                     scales: {
                         x: {

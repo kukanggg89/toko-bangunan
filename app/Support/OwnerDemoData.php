@@ -11,6 +11,7 @@ use App\Models\StoreSetting;
 use App\Models\Unit;
 use App\Services\FulfillmentService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 final class OwnerDemoData
 {
@@ -225,6 +226,75 @@ final class OwnerDemoData
             ->all();
     }
 
+    public static function periodSummary(CarbonImmutable $now, int $days): array
+    {
+        $from = $now->startOfDay()->subDays($days - 1);
+        $orders = self::ordersBetween($now, $from, $now);
+        $sales = self::storeSalesBetween($now, $from, $now);
+        $lines = [...$orders->flatMap->items, ...$sales->flatMap->items];
+
+        return [
+            'current' => self::totals($now, $from, $now),
+            'previous' => self::totals($now, $from->subDays($days), $now->subDays($days)),
+            'new_buyers' => self::newBuyers($now, $from, $now),
+            'previous_new_buyers' => self::newBuyers($now, $from->subDays($days), $now->subDays($days)),
+            'daily_revenue' => array_map(
+                fn (array $day): array => ['label' => $day['date']->translatedFormat('D, j M'), 'value' => $day['online'] + $day['store']],
+                self::dailySales($now->startOfDay()->subDays(max($days, 7) - 1), $now),
+            ),
+            'categories' => self::topCategories($lines, 7),
+            'top_products' => self::topProducts($lines, 5),
+            'fulfillment' => [
+                'delivery' => $orders->where('fulfillment', 'delivery')->count(),
+                'pickup' => $orders->where('fulfillment', 'pickup')->count(),
+            ],
+            'payment' => [
+                'transfer' => $orders->count() + $sales->where('method', 'transfer')->count(),
+                'cash' => $sales->where('method', 'cash')->count(),
+            ],
+        ];
+    }
+
+    public static function statusCounts(CarbonImmutable $now): array
+    {
+        $counts = collect(self::orders($now))->countBy('status');
+        $statuses = [OrderStatus::AwaitingConfirmation, OrderStatus::Processing, OrderStatus::ReadyForPickup, OrderStatus::Shipped];
+
+        return collect($statuses)->mapWithKeys(fn (OrderStatus $status) => [$status->value => $counts[$status->value] ?? 0])->all();
+    }
+
+    public static function recentActivity(CarbonImmutable $now, int $limit): array
+    {
+        $loggedTypes = [
+            OrderStatus::AwaitingPayment->value => 'order',
+            OrderStatus::AwaitingConfirmation->value => 'proof',
+            OrderStatus::Completed->value => 'completed',
+            OrderStatus::Cancelled->value => 'cancelled',
+        ];
+        $events = [];
+
+        foreach (self::orders($now) as $order) {
+            foreach ($order['logs'] as $log) {
+                if (isset($loggedTypes[$log['status']])) {
+                    $events[] = ['type' => $loggedTypes[$log['status']], 'at' => $log['at'], 'subject' => $order['buyer'], 'reference' => $order['number'], 'amount' => $order['total']];
+                }
+            }
+        }
+
+        foreach (self::storeSales($now) as $sale) {
+            if (! $sale['cancelled']) {
+                $events[] = ['type' => 'store_sale', 'at' => $sale['created_at'], 'subject' => $sale['buyer_name'], 'reference' => $sale['number'], 'amount' => $sale['total']];
+            }
+        }
+
+        $restocks = collect(self::stockMovements($now))->flatten(1)->where('type', 'Barang masuk')->groupBy('at');
+        foreach ($restocks as $at => $movements) {
+            $events[] = ['type' => 'restock', 'at' => $at, 'subject' => null, 'reference' => null, 'amount' => null, 'count' => $movements->count()];
+        }
+
+        return collect($events)->sortByDesc('at')->take($limit)->values()->all();
+    }
+
     public static function stockLevels(CarbonImmutable $now): array
     {
         $soldPerDay = self::soldPerDay($now);
@@ -320,6 +390,94 @@ final class OwnerDemoData
         }
 
         return array_map(fn (int $quantity) => $quantity / 30, $sold);
+    }
+
+    private static function ordersBetween(CarbonImmutable $now, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        return collect(self::orders($now))
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->filter(fn (array $order): bool => self::isBetween($order['created_at'], $from, $to));
+    }
+
+    private static function storeSalesBetween(CarbonImmutable $now, CarbonImmutable $from, CarbonImmutable $to): Collection
+    {
+        return collect(self::storeSales($now))
+            ->where('cancelled', false)
+            ->filter(fn (array $sale): bool => self::isBetween($sale['created_at'], $from, $to));
+    }
+
+    private static function isBetween(string $at, CarbonImmutable $from, CarbonImmutable $to): bool
+    {
+        return CarbonImmutable::parse($at)->betweenIncluded($from, $to);
+    }
+
+    private static function totals(CarbonImmutable $now, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $windowStart = self::windowStart($now);
+        $orders = self::ordersBetween($now, $from->max($windowStart), $to);
+        $sales = self::storeSalesBetween($now, $from->max($windowStart), $to);
+        $estimated = $from->lt($windowStart)
+            ? array_filter(self::dailySales($from, $now), fn (array $day): bool => $day['date']->lt($windowStart) && $day['date']->lte($to))
+            : [];
+
+        return [
+            'online' => $orders->sum('total') + array_sum(array_column($estimated, 'online')),
+            'store' => $sales->sum('total') + array_sum(array_column($estimated, 'store')),
+            'online_orders' => $orders->count() + array_sum(array_column($estimated, 'online_orders')),
+            'store_notes' => $sales->count() + array_sum(array_column($estimated, 'store_notes')),
+        ];
+    }
+
+    private static function newBuyers(CarbonImmutable $now, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        return count(array_filter(self::BUYERS, fn (array $buyer): bool => $now->subDays($buyer[3])->betweenIncluded($from, $to)));
+    }
+
+    private static function topCategories(array $lines, int $limit): array
+    {
+        return self::revenueBy($lines, self::variantInfo()->map(fn (array $info) => $info['category']))
+            ->sortDesc()
+            ->take($limit)
+            ->map(fn (int $value, string $category): array => ['label' => $category, 'value' => $value])
+            ->values()
+            ->all();
+    }
+
+    private static function topProducts(array $lines, int $limit): array
+    {
+        $info = self::variantInfo();
+
+        return collect($lines)
+            ->groupBy(fn (array $line) => $info[$line['variant_id']]['product_id'])
+            ->map(fn (Collection $productLines): array => [
+                'name' => $info[$productLines->first()['variant_id']]['product'],
+                'image' => $info[$productLines->first()['variant_id']]['image'],
+                'unit' => $productLines->first()['unit'],
+                'quantity' => $productLines->sum('quantity'),
+                'revenue' => $productLines->sum('subtotal'),
+            ])
+            ->sortByDesc('revenue')
+            ->take($limit)
+            ->values()
+            ->all();
+    }
+
+    private static function revenueBy(array $lines, Collection $keyOf): Collection
+    {
+        return collect($lines)->groupBy(fn (array $line) => $keyOf[$line['variant_id']])->map(fn (Collection $group) => $group->sum('subtotal'));
+    }
+
+    private static function variantInfo(): Collection
+    {
+        return self::$cache['variantInfo'] ??= collect(self::catalog())
+            ->flatMap(fn (array $product) => array_map(fn (array $variant) => [
+                'variant_id' => $variant['id'],
+                'product_id' => $product['id'],
+                'product' => $product['name'],
+                'category' => $product['category'],
+                'image' => $product['image'],
+            ], $product['variants']))
+            ->keyBy('variant_id');
     }
 
     private static function windowStart(CarbonImmutable $now): CarbonImmutable
@@ -576,8 +734,8 @@ final class OwnerDemoData
             $storeNotes = ($date->isWeekend() ? 7 : 4) + (int) floor(self::noise($date, 2) * 4);
             $days[] = [
                 'date' => $date,
-                'online' => self::roundToFiveHundred($onlineOrders * (900000 + self::noise($date, 3) * 900000)),
-                'store' => self::roundToFiveHundred($storeNotes * (450000 + self::noise($date, 4) * 500000)),
+                'online' => self::roundToFiveHundred($onlineOrders * (450000 + self::noise($date, 3) * 600000)),
+                'store' => self::roundToFiveHundred($storeNotes * (300000 + self::noise($date, 4) * 400000)),
                 'online_orders' => $onlineOrders,
                 'store_notes' => $storeNotes,
             ];

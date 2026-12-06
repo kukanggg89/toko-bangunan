@@ -23,12 +23,16 @@
     --color-warning-soft: #fef3c7;
     --color-info: #1e40af;
     --color-info-soft: #dbeafe;
+    --color-series-1: #b84214;
+    --color-series-2: #8a8a93;
     --color-notice: #fdba74;
     --color-night: #141416;
     --color-night-ink: #d4d4d8;
     --color-night-muted: #a1a1aa;
 
     --text-md: 0.9375rem;
+    --text-kpi: 1.875rem;
+    --text-greeting: 1.5rem;
     --text-title: 1.75rem;
     --text-page-title: clamp(1.85rem, 3vw, 2.6rem);
 

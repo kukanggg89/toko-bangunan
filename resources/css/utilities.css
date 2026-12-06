@@ -46,7 +46,8 @@
         background-color 150ms ease,
         color 150ms ease,
         border-color 150ms ease,
-        box-shadow 150ms ease;
+        box-shadow 150ms ease,
+        scale 160ms var(--ease-snappy);
 }
 
 @utility scroll-bleed {

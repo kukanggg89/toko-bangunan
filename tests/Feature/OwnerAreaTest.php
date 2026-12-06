@@ -62,9 +62,20 @@ class OwnerAreaTest extends TestCase
         $this->assertNotEmpty($lowStock);
         $this->get('/owner')
             ->assertOk()
-            ->assertSee('Omzet bulan ini')
-            ->assertSee(OwnerDemoData::actionQueue($now)[0]['buyer'])
+            ->assertSee('Kategori terlaris')
+            ->assertSee('Ringkasan 7 hari')
+            ->assertSee(OwnerDemoData::periodSummary($now, 7)['top_products'][0]['name'])
+            ->assertSee('status=processing', false)
             ->assertSee($lowStock[0]['name']);
+    }
+
+    public function test_dashboard_period_follows_query_and_falls_back_to_seven_days(): void
+    {
+        $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin']);
+
+        $this->get('/owner?periode=30-hari')->assertOk()->assertSee('Ringkasan 30 hari');
+        $this->get('/owner?periode=hari-ini')->assertOk()->assertSee('Ringkasan hari ini');
+        $this->get('/owner?periode[]=x')->assertOk()->assertSee('Ringkasan 7 hari');
     }
 
     public function test_owner_opens_detail_and_form_pages(): void
