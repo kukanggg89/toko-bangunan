@@ -28,16 +28,14 @@
             <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
 
                 <div x-show="filtered.length > 0">
-                    <table class="hidden w-full text-sm md:table">
-                        <thead class="bg-ink text-white">
-                            <tr class="text-left text-xs">
-                                <th scope="col" class="py-3 pl-5 pr-4 font-medium">Nota</th>
-                                <th scope="col" class="py-3 pr-4 font-medium">Waktu</th>
-                                <th scope="col" class="py-3 pr-4 font-medium">Barang</th>
-                                <th scope="col" class="py-3 pr-4 font-medium">Metode</th>
-                                <th scope="col" class="py-3 pr-5 text-right font-medium">Total</th>
-                            </tr>
-                        </thead>
+                    <table class="hidden w-full table-fixed text-sm md:table">
+                        <x-owner.table-head>
+                            <th scope="col" class="pl-5 pr-4">Nota</th>
+                            <th scope="col" class="w-36 pr-4">Waktu</th>
+                            <th scope="col" class="hidden w-64 pr-4 xl:table-cell">Barang</th>
+                            <th scope="col" class="w-28 pr-4">Metode</th>
+                            <th scope="col" class="w-32 pr-5 text-right">Total</th>
+                        </x-owner.table-head>
                         <tbody>
                             <template x-for="sale in paged" :key="sale.number">
                                 <tr @click="openRow($event, sale)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
@@ -46,7 +44,7 @@
                                         <p class="mt-0.5 text-xs text-ink-muted" x-text="sale.buyer_name ?? 'Pembeli umum'"></p>
                                     </td>
                                     <td class="py-3 pr-4 text-ink-muted tabular-nums" x-text="dateTime(sale.created_at)"></td>
-                                    <td class="max-w-64 truncate py-3 pr-4 text-ink-muted" x-text="itemSummary(sale)"></td>
+                                    <td class="hidden truncate py-3 pr-4 text-ink-muted xl:table-cell" x-text="itemSummary(sale)"></td>
                                     <td class="py-3 pr-4">
                                         <span x-show="!sale.cancelled" class="text-ink-muted" x-text="methodLabel(sale.method)"></span>
                                         <span x-show="sale.cancelled" class="inline-flex w-fit items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-muted">Dibatalkan</span>

@@ -19,16 +19,14 @@
         <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
 
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full text-sm md:table">
-                    <thead class="bg-ink text-white">
-                        <tr class="text-left text-xs">
-                            <th scope="col" class="py-3 pl-5 pr-4 font-medium">Barang</th>
-                            <th scope="col" class="py-3 pr-4 text-right font-medium">Stok</th>
-                            <th scope="col" class="py-3 pr-4 text-right font-medium">Minimum</th>
-                            <th scope="col" class="hidden py-3 pr-4 font-medium lg:table-cell">Perkiraan habis</th>
-                            <th scope="col" class="py-3 pr-5 text-right font-medium"><span class="sr-only">Aksi</span></th>
-                        </tr>
-                    </thead>
+                <table class="hidden w-full table-fixed text-sm md:table">
+                    <x-owner.table-head>
+                        <th scope="col" class="pl-5 pr-4">Barang</th>
+                        <th scope="col" class="w-24 pr-4 text-right">Stok</th>
+                        <th scope="col" class="w-24 pr-4 text-right">Minimum</th>
+                        <th scope="col" class="hidden w-40 pr-4 xl:table-cell">Perkiraan habis</th>
+                        <th scope="col" class="w-32 pr-5 text-right"><span class="sr-only">Aksi</span></th>
+                    </x-owner.table-head>
                     <tbody>
                         <template x-for="variant in paged" :key="variant.id">
                             <tr @click="openRow($event, variant)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
@@ -46,7 +44,7 @@
                                     </span>
                                 </td>
                                 <td class="py-2.5 pr-4 text-right text-ink-muted tabular-nums" x-text="variant.min_stock"></td>
-                                <td class="hidden py-2.5 pr-4 text-ink-muted tabular-nums lg:table-cell" x-text="daysLeft(variant)"></td>
+                                <td class="hidden py-2.5 pr-4 text-ink-muted tabular-nums xl:table-cell" x-text="daysLeft(variant)"></td>
                                 <td class="py-2.5 pr-3">
                                     <div class="flex justify-end">
                                         <button type="button" @click="openIncoming(variant)" :aria-label="`Barang masuk ${variant.name}`" title="Barang masuk" class="{{ $iconButton }}"><x-icon name="plus" class="h-4 w-4" /></button>

@@ -27,27 +27,25 @@
 
         <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full text-sm md:table">
-                    <thead class="bg-ink text-white">
-                        <tr class="text-left text-xs">
-                            <th scope="col" class="w-12 py-3 pl-5 pr-2 font-medium">
-                                <x-owner.checkbox inverse label="Pilih semua pesanan di halaman ini" x-bind:checked="allPageSelected" x-effect="$el.indeterminate = somePageSelected" x-on:change="toggleAll()" />
-                            </th>
-                            <th scope="col" class="py-3 pr-4 font-medium">Pesanan</th>
-                            <th scope="col" class="py-3 pr-4 font-medium" :aria-sort="ariaSort('created_at')">
-                                <button type="button" @click="sortBy('created_at')" class="-ml-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 transition-colors hover:text-white/80">
-                                    Dibuat <x-icon name="sort" class="h-3.5 w-3.5" x-bind:class="sortKey === 'created_at' ? 'opacity-100' : 'opacity-50'" />
-                                </button>
-                            </th>
-                            <th scope="col" class="py-3 pr-4 font-medium">Cara ambil</th>
-                            <th scope="col" class="py-3 pr-4 font-medium">Status</th>
-                            <th scope="col" class="py-3 pr-5 text-right font-medium" :aria-sort="ariaSort('total')">
-                                <button type="button" @click="sortBy('total')" class="-mr-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 transition-colors hover:text-white/80">
-                                    Total <x-icon name="sort" class="h-3.5 w-3.5" x-bind:class="sortKey === 'total' ? 'opacity-100' : 'opacity-50'" />
-                                </button>
-                            </th>
-                        </tr>
-                    </thead>
+                <table class="hidden w-full table-fixed text-sm md:table">
+                    <x-owner.table-head>
+                        <th scope="col" class="w-12 pl-5 pr-2">
+                            <x-owner.checkbox inverse label="Pilih semua pesanan di halaman ini" x-bind:checked="allPageSelected" x-effect="$el.indeterminate = somePageSelected" x-on:change="toggleAll()" />
+                        </th>
+                        <th scope="col" class="pr-4">Pesanan</th>
+                        <th scope="col" class="w-32 pr-4" :aria-sort="ariaSort('created_at')">
+                            <button type="button" @click="sortBy('created_at')" class="-ml-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 transition-colors hover:text-white/80">
+                                Dibuat <x-icon name="sort" class="h-3.5 w-3.5" x-bind:class="sortKey === 'created_at' ? 'opacity-100' : 'opacity-50'" />
+                            </button>
+                        </th>
+                        <th scope="col" class="hidden w-28 pr-4 xl:table-cell">Cara ambil</th>
+                        <th scope="col" class="w-32 pr-4">Status</th>
+                        <th scope="col" class="w-32 pr-5 text-right" :aria-sort="ariaSort('total')">
+                            <button type="button" @click="sortBy('total')" class="-mr-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1 transition-colors hover:text-white/80">
+                                Total <x-icon name="sort" class="h-3.5 w-3.5" x-bind:class="sortKey === 'total' ? 'opacity-100' : 'opacity-50'" />
+                            </button>
+                        </th>
+                    </x-owner.table-head>
                     <tbody>
                         <template x-for="order in paged" :key="order.number">
                             <tr @click="openRow($event, order)" :class="selected.includes(order.number) ? 'bg-surface/70' : 'hover:bg-surface/50'" class="cursor-pointer border-t border-line transition-colors">
@@ -61,7 +59,7 @@
                                 <td class="py-3 pr-4 text-ink-muted">
                                     <span x-text="relative(order.created_at)" :title="dateTime(order.created_at)"></span>
                                 </td>
-                                <td class="py-3 pr-4 text-ink-muted" x-text="order.fulfillment === 'pickup' ? 'Ambil di toko' : 'Kirim'"></td>
+                                <td class="hidden py-3 pr-4 text-ink-muted xl:table-cell" x-text="order.fulfillment === 'pickup' ? 'Ambil di toko' : 'Kirim'"></td>
                                 <td class="py-3 pr-4">
                                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span :class="statusBadge(order.status)" x-text="statusShort(order.status)"></span>

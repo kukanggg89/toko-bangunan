@@ -8,16 +8,14 @@
         <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
 
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full text-sm md:table">
-                    <thead class="bg-ink text-white">
-                        <tr class="text-left text-xs">
-                            <th scope="col" class="py-3 pl-5 pr-4 font-medium">Nama</th>
-                            <th scope="col" class="py-3 pr-4 font-medium">No. HP</th>
-                            <th scope="col" class="py-3 pr-4 text-right font-medium">Pesanan</th>
-                            <th scope="col" class="hidden py-3 pr-4 font-medium lg:table-cell">Pesan terakhir</th>
-                            <th scope="col" class="py-3 pr-5 text-right font-medium">Status</th>
-                        </tr>
-                    </thead>
+                <table class="hidden w-full table-fixed text-sm md:table">
+                    <x-owner.table-head>
+                        <th scope="col" class="pl-5 pr-4">Nama</th>
+                        <th scope="col" class="w-36 pr-4">No. HP</th>
+                        <th scope="col" class="w-24 pr-4 text-right">Pesanan</th>
+                        <th scope="col" class="hidden w-40 pr-4 xl:table-cell">Pesan terakhir</th>
+                        <th scope="col" class="w-32 pr-5 text-right">Status</th>
+                    </x-owner.table-head>
                     <tbody>
                         <template x-for="buyer in paged" :key="buyer.id">
                             <tr @click="openRow($event, buyer)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
@@ -30,7 +28,7 @@
                                     <span class="text-ink" x-text="buyer.orders"></span>
                                     <p x-show="buyer.running_orders > 0" class="mt-0.5 text-xs text-ink-muted" x-text="`${buyer.running_orders} berjalan`"></p>
                                 </td>
-                                <td class="hidden py-3 pr-4 text-ink-muted lg:table-cell" x-text="buyer.last_order_at ? relative(buyer.last_order_at) : 'Belum pernah'"></td>
+                                <td class="hidden py-3 pr-4 text-ink-muted xl:table-cell" x-text="buyer.last_order_at ? relative(buyer.last_order_at) : 'Belum pernah'"></td>
                                 <td class="py-3 pr-5 text-right">
                                     <span :class="buyer.is_active ? 'bg-success-soft text-success' : 'bg-surface text-ink-muted'" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
                                 </td>

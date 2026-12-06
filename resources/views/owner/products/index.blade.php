@@ -18,15 +18,13 @@
         <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
 
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full text-sm md:table">
-                    <thead class="bg-ink text-white">
-                        <tr class="text-left text-xs">
-                            <th scope="col" class="py-3 pl-5 pr-4 font-medium">Produk</th>
-                            <th scope="col" class="py-3 pr-4 font-medium">Varian</th>
-                            <th scope="col" class="py-3 pr-4 font-medium">Harga</th>
-                            <th scope="col" class="py-3 pr-5 text-right font-medium">Stok</th>
-                        </tr>
-                    </thead>
+                <table class="hidden w-full table-fixed text-sm md:table">
+                    <x-owner.table-head>
+                        <th scope="col" class="pl-5 pr-4">Produk</th>
+                        <th scope="col" class="w-24 pr-4">Varian</th>
+                        <th scope="col" class="w-44 pr-4">Harga</th>
+                        <th scope="col" class="w-24 pr-5 text-right">Stok</th>
+                    </x-owner.table-head>
                     <tbody>
                         <template x-for="product in paged" :key="product.id">
                             <tr @click="openRow($event, product)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
