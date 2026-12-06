@@ -61,6 +61,13 @@ Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ik
 php artisan migrate:fresh --seed
 ```
 
+Untuk memperbarui katalog (produk, varian, warna, deskripsi) tanpa menghapus pesanan dan akun:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=CatalogSeeder
+```
+
 Foto produk diproses saat seed. Kalau fotonya tidak muncul, lihat bagian 4.
 
 Saat di-hosting di balik proxy atau load balancer, isi `TRUSTED_PROXIES` di `.env` dengan IP proxy tersebut. Biarkan kosong di lokal.
