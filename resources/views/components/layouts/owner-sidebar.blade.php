@@ -26,7 +26,7 @@
                 @if ($active) aria-current="page" @endif
                 @class([$itemClass, 'bg-surface-alt font-medium text-ink' => $active, 'text-ink-muted hover:bg-surface-alt/70 hover:text-ink' => ! $active])
             >
-                <x-icon :name="$item['icon']" class="h-[18px] w-[18px] shrink-0" />
+                <x-icon :name="$item['icon']" @class(['h-[18px] w-[18px] shrink-0', 'text-accent' => $active]) />
                 <span class="truncate">{{ $item['label'] }}</span>
             </a>
         @endforeach
