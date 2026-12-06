@@ -67,3 +67,15 @@ Token fungsional:
 - **Peta:** MapLibre GL JS dengan gaya Positron dari OpenFreeMap (vektor, abu-abu terang, tanpa ikon tempat, tanpa key), satu pin beraksen, dan atribusi OpenFreeMap, OpenMapTiles, dan OpenStreetMap (teks 9px, tombol (i) 14px) yang terbuka di awal lalu menciut jadi tombol (i) setelah 5 detik atau saat peta diklik atau digeser. Atribusi tidak boleh dihapus atau dipindah ke halaman lain (aturan OpenStreetMap dan OpenFreeMap). Dipakai di checkout; kartu toko di halaman kontak dan detail pesanan owner menyusul. Form alamat punya kolom cari dengan dropdown saran dan pin yang bisa digeser; kartu toko memakai tombol Petunjuk Arah ke Google Maps, detail pesanan owner tombol Buka di Google Maps.
 - **Notifikasi:** Toast melayang di tengah atas tepat di bawah navbar (`components/toast/`), muncul turun dari atas, tanpa menggeser layout. Posisi ini selalu di atas konten terang, tidak bertumpuk dengan footer gelap; interaksi keranjang & stepper berjalan via AJAX tanpa page refresh agar foto tidak flickering.
 - **Aset foto:** Foto hero dan banner di `public/images/`, foto produk di `storage/app/public/products/`. Semuanya AVIF, lalu WebP, lalu format aslinya (JPG, atau PNG untuk logo), disajikan lewat `components/picture.blade.php`. Foto produk persegi 1024 px dengan gaya studio yang sama: latar dan lantai abu hangat terang tanpa sambungan, cahaya lembut dari kiri atas, bayangan lantai halus, produk di tengah dengan sudut 3/4. Produk yang belum punya foto memakai placeholder netral berlatar `surface`.
+
+## 5. Area Owner
+
+> Status: Arah sudah disepakati, halaman belum dibangun.
+
+- **Arah rasa:** Mengacu pada rasa Linear, bukan meniru tampilannya. Kanvas putih mengambang di atas latar `surface`, sidebar tenang berisi teks dan ikon garis tipis, tabel tanpa garis grid dengan header kolom kecil `ink-muted`, tab berbentuk pill, dan filter berupa tombol ikon. Hampir monokrom: warna hanya untuk badge status dan satu aksi utama per layar. Palet, font, ikon, dan badge status tetap memakai bagian 2 sampai 4.
+- **Kepadatan:** Lebih padat dari halaman toko karena dipakai kerja harian (tabel, grafik, banyak aksi), tapi tetap lega. Semua angka memakai `tabular-nums`, kolom angka rata kanan.
+- **Navigasi:** Sidebar berisi daftar rata tanpa grup: Dashboard, Pesanan, Penjualan Toko, Produk, Kategori, Stok, Pembeli, Pengaturan.
+- **Dashboard:** Strip angka hari ini (omzet, jumlah pesanan, perlu ditindak, stok menipis), grafik penjualan online dibanding penjualan di toko dengan pilihan 7 hari, 30 hari, dan 12 bulan, lalu daftar pesanan yang perlu ditindak dan produk dengan stok menipis.
+- **Daftar pesanan:** Tab pill per status beserta jumlahnya, berisi tabel padat yang bisa diurutkan, difilter, dicari, dan dipilih banyak sekaligus.
+- **Grafik:** Chart.js dengan font `DM Sans`, garis memakai `ink` dan abu, grid tipis atau tanpa grid, dan tooltip HTML bergaya kartu melayang dengan angka berformat rupiah.
+- **Layar HP:** Semua halaman owner dioptimasi untuk HP sejak awal, setara dengan desktop.
