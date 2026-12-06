@@ -55,6 +55,4 @@ Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
             Route::post('/{order:order_number}/pesan-ulang', 'reorder')->name('reorder')->can('manage', 'order');
         });
     });
-
-    Route::get('/owner', [PageController::class, 'ownerPlaceholder'])->name('owner.dashboard');
 });

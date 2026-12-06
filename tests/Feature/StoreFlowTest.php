@@ -471,7 +471,7 @@ class StoreFlowTest extends TestCase
 
         $this->post('/logout')->assertRedirect('/');
         $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');
-        $this->get('/owner')->assertOk()->assertSee('Halo, Pak Hendra');
+        $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
         $this->get('/login')->assertRedirect('/owner');
         $this->get($orderUrl)->assertOk();
         $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);

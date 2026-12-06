@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import focus from '@alpinejs/focus';
 import checkoutForm from './components/checkout-form';
 import confirmDialog from './components/confirm-dialog';
 import customSelect from './components/custom-select';
@@ -6,6 +7,7 @@ import accordion from './components/accordion';
 import headerNav from './components/header-nav';
 import homeCatalog from './components/home-catalog';
 import materialCalculator from './components/material-calculator';
+import ownerShell from './components/owner-shell';
 import productVariants from './components/product-variants';
 import searchSuggest from './components/search-suggest';
 import storeMap from './components/store-map';
@@ -19,7 +21,10 @@ import { initQuantitySteppers } from './features/quantity-stepper';
 import { initToasts } from './features/toast';
 import { initFormValidation } from './features/validation';
 
+Alpine.plugin(focus);
+
 Alpine.data('headerNav', headerNav);
+Alpine.data('ownerShell', ownerShell);
 Alpine.data('customSelect', customSelect);
 Alpine.data('homeCatalog', homeCatalog);
 Alpine.data('materialCalculator', materialCalculator);
