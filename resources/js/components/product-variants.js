@@ -3,6 +3,9 @@ import { formatRupiah } from '../lib/format';
 export default (variants, currentId) => ({
     variants,
     currentId,
+    colorQuery: '',
+    colorsOpen: false,
+    hovered: null,
 
     get current() {
         return this.variants.find((variant) => variant.id === this.currentId);
@@ -44,6 +47,36 @@ export default (variants, currentId) => ({
         this.currentId = next.id;
         window.history.replaceState(null, '', next.url);
         this.$nextTick(() => this.$refs.quantity?.dispatchEvent(new Event('change', { bubbles: true })));
+    },
+
+    get previewed() {
+        return this.hovered ?? this.current;
+    },
+
+    get shownSwatches() {
+        const query = this.colorQuery.trim().toLowerCase();
+        return this.brandVariants.filter((variant) => !query || `${variant.variant.Varian} ${variant.color.code}`.toLowerCase().includes(query));
+    },
+
+    openColors() {
+        this.colorsOpen = true;
+        if (window.matchMedia('(pointer: fine)').matches) this.$nextTick(() => this.$refs.colorSearch?.focus());
+    },
+
+    closeColors() {
+        this.colorsOpen = false;
+        this.hovered = null;
+        this.colorQuery = '';
+    },
+
+    chooseColor(variant) {
+        this.goTo([variant]);
+        this.closeColors();
+        this.$refs.colorTrigger.focus();
+    },
+
+    colorLabel(variant) {
+        return `${variant.variant.Varian}, kode ${variant.color.code}`;
     },
 
     get formattedPrice() {

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Address;
+use App\Models\Brand;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Payment;
@@ -17,6 +18,7 @@ use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\PaymentService;
 use App\Services\ProductImageService;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -51,6 +53,25 @@ class StoreFlowTest extends TestCase
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
+    }
+
+    public function test_catalog_seeder_updates_old_catalog_without_duplicating_stock(): void
+    {
+        $tinerB = Product::where('slug', 'tiner-b')->firstOrFail();
+        $tinerB->variants()->update(['brand_id' => Brand::firstOrCreate(['name' => 'Avian'])->id]);
+        $paint = Product::where('slug', 'cat-kayu-1-kg')->firstOrFail();
+        $oldPaint = $paint->variants()->create(['brand_id' => $paint->variants()->value('brand_id'), 'unit_id' => $paint->variants()->value('unit_id'), 'variant_name' => 'Putih', 'price' => 85000]);
+        $stockBefore = StockMovement::count();
+
+        $this->seed(CatalogSeeder::class);
+
+        $this->assertSame(['Srikaya Emas'], $tinerB->variants()->with('brand')->get()->pluck('brand.name')->unique()->values()->all());
+        $this->assertFalse($oldPaint->fresh()->is_active);
+        $this->assertSame($stockBefore, StockMovement::count());
+        $this->get(route('catalog.show', ['slug' => 'cat-tembok-5-kg']))
+            ->assertOk()
+            ->assertSee('Cari nama atau kode')
+            ->assertSee('Stone Grey');
     }
 
     public function test_calculator_lists_only_sellable_materials_with_capacity(): void
