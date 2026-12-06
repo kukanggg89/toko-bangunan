@@ -522,11 +522,12 @@ final class OwnerDemoData
 
     private static function pickItems(CarbonImmutable $day, int $salt, int $lines, bool $smallQuantity): array
     {
-        $variants = self::sellableVariants();
+        $products = array_values(collect(self::sellableVariants())->groupBy('product_id')->map->values()->all());
         $items = [];
 
         for ($line = 0; $line < $lines; $line++) {
-            $variant = $variants[(int) floor(self::noise($day, $salt + $line * 3) * count($variants))];
+            $variants = $products[(int) floor(self::noise($day, $salt + $line * 3) * count($products))];
+            $variant = $variants[(int) floor(self::noise($day, $salt + $line * 3 + 2) * count($variants))];
             if (isset($items[$variant['id']])) {
                 continue;
             }
