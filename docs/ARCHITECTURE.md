@@ -6,6 +6,18 @@
 
 Aplikasi memakai **Laravel + Blade + Tailwind CSS** (peta alamat: MapLibre GL JS dengan gaya Positron dari OpenFreeMap dan pencarian alamat Photon, keduanya dari data OpenStreetMap) dengan pemisahan modular per domain (`Store` untuk sisi publik/pembeli dan `Owner` untuk sisi pemilik toko), serta lapisan `Services` untuk aturan bisnis inti.
 
+Interaksi di browser memakai Alpine.js dan animasi GSAP. Stack tidak dikunci: library yang memudahkan boleh dipakai lalu disesuaikan dengan `docs/DESIGN.md`, asal tidak memaksakan gaya sendiri. Untuk area owner (menyusul):
+
+| Kebutuhan | Pilihan | Catatan |
+| --- | --- | --- |
+| Komponen yang sudah ada | Komponen Blade toko di `resources/views/components` | Dipakai ulang, tidak dibuat ulang |
+| Dialog, sheet, dropdown, tab, tooltip, date picker | Pines (pola Alpine + Tailwind yang disalin ke proyek) | Class diganti token tema |
+| Kunci fokus, posisi dropdown, buka-tutup | Plugin resmi Alpine: focus, anchor, collapse | Pines tidak mengunci fokus keyboard |
+| Grafik penjualan | Chart.js | Font, warna, dan tooltip HTML mengikuti tema |
+| Tabel (sortir, filter, pilih banyak, halaman) | Alpine langsung | Library tabel headless butuh kode penghubung yang lebih panjang; nanti filter dan halaman pindah ke server |
+
+Tahap pertama area owner hanya front-end dengan data dummy. Aksi seperti verifikasi pembayaran mengubah state Alpine (badge, jumlah per tab, jejak status) dan kembali ke data awal saat halaman dimuat ulang.
+
 Semua data toko tersimpan di MariaDB lewat Eloquent Model, dengan migrasi sesuai `docs/PRD.md` bagian 9 dan `docs/PDM.drawio`. Autentikasi memakai Laravel Auth dan tabel `users`, dengan akun bawaan dari seeder `user@mail.com`/`user` (pembeli) dan `admin@mail.com`/`admin` (owner). Login hanya memakai email. Yang belum dibangun: keranjang bersama, profil & alamat tersimpan, halaman owner, dan reset password oleh owner (bagian 5.6 sampai 5.8).
 
 ## 2. Struktur Folder Modular
