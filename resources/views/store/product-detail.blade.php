@@ -9,10 +9,12 @@
         'stock' => $v['stock'],
         'min_stock' => $v['min_stock'],
         'unit' => $v['unit'],
+        'color' => $v['color'],
     ], $variants);
     $brandNames = array_values(array_unique(array_filter(array_column($variants, 'brand'))));
     $showBrandRow = count($brandNames) > 1;
-    $showVariantRow = count(array_unique(array_column($variants, 'name'))) > 1;
+    $hasColors = count(array_filter(array_column($variants, 'color'))) === count($variants);
+    $showVariantRow = ! $hasColors && count(array_unique(array_column($variants, 'name'))) > 1;
     $isOut = $selected['stock'] <= 0;
     $isLow = ! $isOut && $selected['stock'] <= $selected['min_stock'];
     $breadcrumbs = [
@@ -69,7 +71,73 @@
                                 <p class="text-sm font-medium text-ink">{{ $brandNames[0] }}</p>
                             @endif
 
-                            @if ($showVariantRow)
+                            @if ($hasColors)
+                                <p id="variant-color" class="text-sm text-ink-muted">Warna</p>
+                                <div class="relative min-w-0" x-on:click.outside="closeColors()" x-on:keydown.escape="closeColors(); $refs.colorTrigger.focus()">
+                                    <button
+                                        type="button"
+                                        x-ref="colorTrigger"
+                                        x-on:click="colorsOpen ? closeColors() : openColors()"
+                                        aria-haspopup="dialog"
+                                        aria-controls="color-panel"
+                                        aria-labelledby="variant-color color-current"
+                                        x-bind:aria-expanded="colorsOpen"
+                                        class="transition-control relative flex h-11 w-full items-center gap-2.5 rounded-xl border border-ink/20 bg-canvas pl-2 pr-10 text-left text-sm font-medium text-ink hover:border-ink hover:bg-surface"
+                                    >
+                                        <span class="size-7 shrink-0 rounded-md inset-ring inset-ring-ink/10" style="background-color: {{ $selected['color']['hex'] }}" x-bind:style="{ backgroundColor: previewed.color.hex }"></span>
+                                        <span id="color-current" class="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                                            <span class="truncate" x-text="previewed.variant.Varian">{{ $selected['name'] }}</span>
+                                            <span class="shrink-0 text-xs font-normal text-ink-muted tabular-nums" x-text="previewed.color.code">{{ $selected['color']['code'] }}</span>
+                                        </span>
+                                        <x-icon name="chevron-down" class="absolute right-3.5 h-4 w-4 text-ink-muted transition-transform duration-150" x-bind:class="colorsOpen ? 'rotate-180' : ''" />
+                                    </button>
+
+                                    <div
+                                        id="color-panel"
+                                        x-show="colorsOpen"
+                                        x-cloak
+                                        x-transition.opacity.duration.120ms
+                                        role="dialog"
+                                        aria-label="Pilih warna"
+                                        class="absolute -left-24 right-0 z-40 mt-2 rounded-2xl bg-canvas p-3 shadow-overlay sm:left-0"
+                                    >
+                                        @if (count($variants) > 12)
+                                            <div class="relative mb-2">
+                                                <label for="color-search" class="sr-only">Cari warna</label>
+                                                <x-icon name="search" class="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-ink-muted" />
+                                                <input
+                                                    id="color-search"
+                                                    type="text"
+                                                    x-ref="colorSearch"
+                                                    x-model="colorQuery"
+                                                    x-on:keydown.enter.prevent
+                                                    autocomplete="off"
+                                                    placeholder="Cari nama atau kode"
+                                                    class="h-10 w-full rounded-xl border border-ink/20 bg-canvas pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                                                >
+                                            </div>
+                                        @endif
+
+                                        <div class="grid max-h-60 grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1.5 overflow-y-auto overscroll-contain p-1" x-on:mouseleave="hovered = null">
+                                            <template x-for="variant in shownSwatches" :key="variant.id">
+                                                <button
+                                                    type="button"
+                                                    x-on:click="chooseColor(variant)"
+                                                    x-on:mouseenter="hovered = variant"
+                                                    x-on:focus="hovered = variant"
+                                                    x-bind:aria-pressed="variant.id === currentId"
+                                                    x-bind:aria-label="colorLabel(variant)"
+                                                    x-bind:style="{ backgroundColor: variant.color.hex }"
+                                                    class="aspect-square rounded-lg inset-ring inset-ring-ink/10 transition-[scale] duration-100 hover:scale-110 aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-canvas motion-reduce:transition-none"
+                                                ></button>
+                                            </template>
+                                        </div>
+
+                                        <p x-show="shownSwatches.length === 0" x-cloak class="px-1 py-2 text-sm text-ink-muted">Warna tidak ketemu.</p>
+                                        <p class="mt-2 px-1 text-xs text-ink-muted">Warna di layar bisa sedikit beda dari cat asli.</p>
+                                    </div>
+                                </div>
+                            @elseif ($showVariantRow)
                                 <p id="variant-name" class="text-sm text-ink-muted">Varian</p>
                                 <div role="group" aria-labelledby="variant-name" class="flex flex-wrap gap-2">
                                     <template x-for="value in optionsFor('Varian')" :key="value">

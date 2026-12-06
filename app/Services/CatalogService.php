@@ -180,6 +180,7 @@ class CatalogService
             'stock' => $variant->availableStock(),
             'min_stock' => $variant->min_stock,
             'unit' => $variant->unit->name,
+            'color' => $variant->color_hex === null ? null : ['hex' => $variant->color_hex, 'code' => $variant->color_code],
         ];
     }
 
