@@ -44,7 +44,7 @@
                     @endisset
                 </header>
 
-                <main id="main-content" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+                <main id="main-content" class="flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8">
                     {{ $slot }}
                 </main>
             </div>
@@ -70,5 +70,7 @@
             <x-layouts.owner-sidebar />
         </div>
     </div>
+
+    <x-layouts.owner-quick-actions />
 </body>
 </html>

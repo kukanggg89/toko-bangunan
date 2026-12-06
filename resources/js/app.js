@@ -8,6 +8,7 @@ import headerNav from './components/header-nav';
 import homeCatalog from './components/home-catalog';
 import materialCalculator from './components/material-calculator';
 import ownerShell from './components/owner-shell';
+import quickActions from './components/quick-actions';
 import salesChart from './components/sales-chart';
 import productVariants from './components/product-variants';
 import searchSuggest from './components/search-suggest';
@@ -26,6 +27,7 @@ Alpine.plugin(focus);
 
 Alpine.data('headerNav', headerNav);
 Alpine.data('ownerShell', ownerShell);
+Alpine.data('quickActions', quickActions);
 Alpine.data('salesChart', salesChart);
 Alpine.data('customSelect', customSelect);
 Alpine.data('homeCatalog', homeCatalog);

@@ -49,6 +49,7 @@ class OwnerAreaTest extends TestCase
 
             $this->assertMatchesRegularExpression('/href="'.preg_quote(url($url), '/').'"\s+aria-current="page"/', $html);
             $this->assertSame(2, substr_count($html, 'aria-current="page"'));
+            $this->assertStringContainsString('aria-controls="owner-quick-actions"', $html);
         }
     }
 
