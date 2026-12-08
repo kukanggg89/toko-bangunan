@@ -26,8 +26,6 @@ class CheckoutRequest extends FormRequest
             'recipient_name' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:2', 'max:100'],
             'recipient_phone' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', new PhoneNumber],
             'street' => [Rule::requiredIf($isNewAddress), 'nullable', 'string', 'min:8', 'max:400'],
-            // Titik dari client hanya petunjuk: CheckoutService memverifikasi
-            // ulang alamat jalan di server sebelum menghitung ongkir.
             'latitude' => [Rule::requiredIf($isNewAddress), 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => [Rule::requiredIf($isNewAddress), 'nullable', 'numeric', 'between:-180,180'],
             'address_note' => ['nullable', 'string', 'max:255'],

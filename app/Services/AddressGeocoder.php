@@ -8,21 +8,6 @@ use Throwable;
 
 class AddressGeocoder
 {
-    /**
-     * Geocode alamat jalan memakai Photon (provider yang sama dengan
-     * pencarian alamat di halaman checkout) dan kembalikan titik hasil
-     * geocode, atau null bila alamat tidak ditemukan / layanan gagal.
-     *
-     * Alamat bebas di Indonesia sering tidak ditemukan apa adanya (nomor
-     * rumah / nama perumahan tidak ada di OpenStreetMap), jadi dicoba
-     * bertahap: alamat lengkap, lalu dua bagian terakhir (mis. kecamatan,
-     * kota), lalu bagian terakhir saja.
-     *
-     * Hasilnya di-cache per alamat supaya checkout berulang tidak
-     * memanggil layanan geocode setiap kali.
-     *
-     * @return array{lat: float, lng: float}|null
-     */
     public function geocode(string $street, ?array $near = null): ?array
     {
         $street = trim($street);
@@ -46,17 +31,6 @@ class AddressGeocoder
         });
     }
 
-    /**
-     * Reverse-geocode titik memakai Nominatim dan kembalikan bagian-bagian
-     * alamat yang spesifik (jalan, kelurahan, kecamatan, kode pos) untuk
-     * dicocokkan dengan teks alamat yang ditulis pembeli. Nama kota juga
-     * dikembalikan, bukan untuk dicocokkan, melainkan untuk mengecualikan
-     * bagian lain yang nilainya sama dengan nama kota (Nominatim kadang
-     * mengisi kelurahan dengan nama kota) karena terlalu luas untuk
-     * membuktikan kecocokan titik.
-     *
-     * @return array{road: ?string, suburb: ?string, village: ?string, neighbourhood: ?string, city_district: ?string, city: ?string, postcode: ?string}|null
-     */
     public function reverseGeocode(float $latitude, float $longitude): ?array
     {
         $key = 'reverse-geocode:'.round($latitude, 4).','.round($longitude, 4);
@@ -99,9 +73,6 @@ class AddressGeocoder
         });
     }
 
-    /**
-     * @return list<string>
-     */
     private function queries(string $street): array
     {
         $parts = array_values(array_filter(
@@ -122,9 +93,6 @@ class AddressGeocoder
         return array_values(array_unique($queries));
     }
 
-    /**
-     * @return array{lat: float, lng: float}|null
-     */
     private function searchPhoton(string $query, ?array $near): ?array
     {
         try {
@@ -135,8 +103,6 @@ class AddressGeocoder
                 ->get((string) config('services.geocoding.photon_url', 'https://photon.komoot.io/api/'), array_filter([
                     'q' => $query,
                     'limit' => 1,
-                    // Photon hanya mendukung default/de/en/fr; 'default'
-                    // sama seperti yang dipakai pencarian alamat di frontend.
                     'lang' => 'default',
                     'lat' => $near['lat'] ?? null,
                     'lon' => $near['lng'] ?? null,

@@ -56,16 +56,26 @@ class CheckoutService
 
     public function placeOrder(User $user, array $input, ?array $directItem): array
     {
+        $verified = null;
+
+        if (($input['fulfillment_method'] ?? null) === 'delivery') {
+            $verified = $this->verifyDeliveryAddress($user, $input);
+
+            if (isset($verified['error'])) {
+                return $verified;
+            }
+        }
+
         $doneKey = "checkout-done:{$user->id}:{$input['idempotency_key']}";
 
         try {
-            return Cache::lock('checkout', 10)->block(5, function () use ($user, $input, $directItem, $doneKey): array {
+            return Cache::lock('checkout', 10)->block(5, function () use ($user, $input, $directItem, $doneKey, $verified): array {
                 $doneOrder = Cache::get($doneKey);
                 if ($doneOrder !== null) {
                     return ['order_number' => $doneOrder];
                 }
 
-                $result = DB::transaction(fn (): array => $this->createOrder($user, $input, $directItem));
+                $result = DB::transaction(fn (): array => $this->createOrder($user, $input, $directItem, $verified));
 
                 if (isset($result['order_number'])) {
                     Cache::put($doneKey, $result['order_number'], now()->addDay());
@@ -76,6 +86,44 @@ class CheckoutService
         } catch (LockTimeoutException) {
             return ['error' => 'Toko sedang memproses pesanan lain. Coba lagi sebentar.'];
         }
+    }
+
+    private function verifyDeliveryAddress(User $user, array $input): array
+    {
+        if (! $this->fulfillment->isDeliveryOpen()) {
+            return ['error' => 'Pengiriman belum tersedia. Pilih Ambil di Toko.'];
+        }
+
+        $isNew = $input['saved_address_id'] === 'new';
+        if ($isNew && ! $this->addressService->canAdd($user)) {
+            return ['error' => 'Alamat tersimpan sudah '.AddressService::MAX_PER_USER.'. Hapus salah satu di profil dulu.'];
+        }
+
+        $address = $isNew
+            ? $this->addressService->makeFor($user, $input)
+            : $user->addresses()->find((int) $input['saved_address_id']);
+
+        if ($address === null) {
+            return ['error' => 'Alamat tidak ditemukan. Pilih alamat lain.'];
+        }
+
+        $verified = $this->addressService->verifiedCoordinates(
+            $address->street,
+            (float) $address->latitude,
+            (float) $address->longitude,
+        );
+
+        if ($verified === null) {
+            return ['error' => $isNew
+                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
+                : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
+        }
+
+        return [
+            'lat' => $verified['lat'],
+            'lng' => $verified['lng'],
+            'street' => $address->street,
+        ];
     }
 
     public static function shortageError(array $shortages): string
@@ -91,7 +139,7 @@ class CheckoutService
         ));
     }
 
-    private function createOrder(User $user, array $input, ?array $directItem): array
+    private function createOrder(User $user, array $input, ?array $directItem, ?array $verified = null): array
     {
         $requested = $this->requestedItems($user->id, $directItem);
         if ($requested === []) {
@@ -106,7 +154,7 @@ class CheckoutService
 
         $fulfillment = $input['fulfillment_method'] === 'pickup'
             ? $this->pickupDetails($input)
-            : $this->deliveryDetails($user, $input);
+            : $this->deliveryDetails($user, $input, $verified);
         if (isset($fulfillment['error'])) {
             return $fulfillment;
         }
@@ -143,7 +191,7 @@ class CheckoutService
         return ['order_number' => $order->order_number];
     }
 
-    private function deliveryDetails(User $user, array $input): array
+    private function deliveryDetails(User $user, array $input, ?array $verified = null): array
     {
         if (! $this->fulfillment->isDeliveryOpen()) {
             return ['error' => 'Pengiriman belum tersedia. Pilih Ambil di Toko.'];
@@ -162,32 +210,24 @@ class CheckoutService
             return ['error' => 'Alamat tidak ditemukan. Pilih alamat lain.'];
         }
 
-        // Jangan percaya koordinat dari client untuk menghitung ongkir:
-        // verifikasi dulu alamat jalan di server, lalu hitung ongkir dari
-        // titik hasil verifikasi. Bila alamat tidak bisa diverifikasi
-        // (geocode gagal / titik tidak cocok), tolak checkout daripada
-        // memakai koordinat yang belum terverifikasi.
-        $verified = $this->addressService->verifiedCoordinates(
-            $address->street,
-            (float) $address->latitude,
-            (float) $address->longitude,
-        );
-
-        if ($verified === null) {
+        if ($verified === null
+            || $verified['street'] !== $address->street
+            || (float) $verified['lat'] !== (float) $address->latitude
+            || (float) $verified['lng'] !== (float) $address->longitude
+        ) {
             return ['error' => $isNew
                 ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
                 : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
         }
 
-        $address->latitude = $verified['lat'];
-        $address->longitude = $verified['lng'];
-
-        $quote = $this->fulfillment->quote((float) $address->latitude, (float) $address->longitude);
+        $quote = $this->fulfillment->quote((float) $verified['lat'], (float) $verified['lng']);
         if ($quote === null) {
             return ['error' => 'Alamat di luar jangkauan kirim (maksimal '.Kilometer::format((float) $this->fulfillment->maxDistanceKm()).' km dari toko).'];
         }
 
-        $address->save();
+        if ($isNew) {
+            $address->save();
+        }
 
         return [
             'fulfillment_method' => 'delivery',

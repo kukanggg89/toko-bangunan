@@ -45,24 +45,6 @@ class AddressService
         ]);
     }
 
-    /**
-     * Verifikasi titik alamat dari client dengan dua lapis pengecekan di
-     * server, lalu kembalikan titik yang boleh dipakai menghitung ongkir:
-     *
-     * 1. Geocode alamat jalan (Photon). Bila hasilnya cukup dekat dengan
-     *    titik client, kembalikan titik hasil geocode — ongkir dihitung
-     *    dari kebenaran server, bukan dari koordinat client.
-     * 2. Bila alamat tidak bisa di-geocode (umum untuk alamat bebas di
-     *    Indonesia), reverse-geocode titik client (Nominatim) dan cocokkan
-     *    nama jalan / kelurahan / kecamatan / kode pos hasilnya dengan
-     *    teks alamat. Bila cocok, kembalikan titik client.
-     *
-     * Mengembalikan null bila alamat tidak bisa diverifikasi dengan cara
-     * apa pun — checkout harus ditolak daripada memakai koordinat yang
-     * belum terverifikasi.
-     *
-     * @return array{lat: float, lng: float}|null
-     */
     public function verifiedCoordinates(string $street, float $latitude, float $longitude): ?array
     {
         $geocoded = $this->geocoder->geocode($street, $this->fulfillment->storePoint());
@@ -71,10 +53,8 @@ class AddressService
             $mismatch = $this->fulfillment->distanceKm($geocoded['lat'], $geocoded['lng'], $latitude, $longitude);
 
             if ($mismatch <= (float) config('services.geocoding.max_mismatch_km', 3)) {
-                return $geocoded;
+                return ['lat' => $latitude, 'lng' => $longitude];
             }
-
-            return null;
         }
 
         $reversed = $this->geocoder->reverseGeocode($latitude, $longitude);
@@ -86,12 +66,6 @@ class AddressService
         return null;
     }
 
-    /**
-     * Apakah teks alamat menyebut salah satu bagian spesifik dari hasil
-     * reverse-geocode (nama jalan, kelurahan, kecamatan, atau kode pos)?
-     * Nama kota/kabupaten sengaja tidak dipakai karena terlalu luas untuk
-     * membuktikan titiknya cocok.
-     */
     private function matchesReverseAddress(string $street, array $parts): bool
     {
         $text = $this->normalizeAddress($street);
@@ -100,7 +74,6 @@ class AddressService
         foreach (['road', 'suburb', 'village', 'neighbourhood', 'city_district'] as $key) {
             $place = $this->normalizeAddress((string) ($parts[$key] ?? ''));
 
-            // Abaikan bagian yang nilainya sama dengan nama kota.
             if ($place === '' || ($city !== '' && $place === $city)) {
                 continue;
             }
@@ -117,19 +90,27 @@ class AddressService
 
     private function mentionsPlace(string $normalizedStreet, string $place): bool
     {
-        $words = array_filter(
+        $words = array_values(array_filter(
             explode(' ', $this->normalizeAddress($place)),
             fn (string $word): bool => mb_strlen($word) >= 4
                 && ! in_array($word, ['jalan', 'raya', 'blok', 'nomor', 'rumah', 'gang', 'kecamatan', 'kelurahan'], true),
-        );
+        ));
+
+        if ($words === []) {
+            return false;
+        }
+
+        if (count($words) === 1 && in_array($words[0], ['taman', 'indah'], true)) {
+            return false;
+        }
 
         foreach ($words as $word) {
-            if (str_contains($normalizedStreet, $word)) {
-                return true;
+            if (! str_contains($normalizedStreet, $word)) {
+                return false;
             }
         }
 
-        return false;
+        return true;
     }
 
     private function normalizeAddress(string $address): string
