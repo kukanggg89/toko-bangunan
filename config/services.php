@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'geocoding' => [
+        'photon_url' => env('PHOTON_URL', 'https://photon.komoot.io/api/'),
+        'nominatim_url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
+        'timeout' => env('GEOCODING_TIMEOUT', 5),
+        'max_mismatch_km' => env('GEOCODING_MAX_MISMATCH_KM', 3),
+    ],
+
 ];
