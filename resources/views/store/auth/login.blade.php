@@ -1,5 +1,5 @@
 <x-layouts.store :title="'Masuk'" :bare="true">
-    <x-auth-card :store-name="$storeSettings['store_name']" title="Selamat datang kembali">
+    <x-card.auth :store-name="$storeSettings['store_name']" title="Selamat datang kembali">
         <form action="{{ route('login.store') }}" method="POST" class="mt-8" x-data="{ forgotOpen: false }">
             @csrf
 
@@ -8,7 +8,7 @@
                     <x-form.input type="email" name="email" :value="old('email')" required autocomplete="email" inputmode="email" placeholder="nama@email.com" />
                 </x-form.field>
 
-                <x-form.field label="Kata Sandi" for="password">
+                <x-form.field label="Kata sandi" for="password">
                     <x-form.password name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
                 </x-form.field>
             </div>
@@ -39,5 +39,5 @@
             Belum punya akun?
             <a href="{{ route('register') }}" class="font-medium text-accent hover:underline">Daftar</a>
         </x-slot:footer>
-    </x-auth-card>
+    </x-card.auth>
 </x-layouts.store>

@@ -6,7 +6,7 @@
     $theme = $themes[$order['proof']['style']] ?? $themes[0];
     $uploadedAt = \Carbon\CarbonImmutable::parse($order['proof']['uploaded_at']);
     $rows = [
-        ['Tanggal', $uploadedAt->translatedFormat('j M Y, H:i').' WIB'],
+        ['Tanggal', $uploadedAt->translatedFormat('j M Y, H.i').' WIB'],
         ['Dari', $order['buyer']],
         ['Rekening tujuan', $settings['bank_account_number'] ?? '-'],
         ['Nama penerima', $settings['bank_account_holder'] ?? '-'],

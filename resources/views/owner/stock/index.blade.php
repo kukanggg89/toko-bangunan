@@ -1,7 +1,3 @@
-@php
-    $iconButton = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink lg:h-9 lg:w-9';
-@endphp
-
 <x-layouts.owner title="Stok">
     <x-slot:actions>
         <x-button size="sm" x-data x-on:click="$dispatch('open-incoming')">
@@ -11,45 +7,43 @@
     </x-slot:actions>
 
     <div x-data="stockPage(@js($variants), @js((object) $movements))" @open-incoming.window="openIncoming(null)" class="flex flex-col gap-4">
-        <div class="flex flex-col gap-3 md:flex-row md:items-center">
-            <x-owner.search model="search" label="Cari barang" placeholder="Cari nama barang atau kategori" class="md:w-72" />
-            <x-owner.segmented model="filter" label="Filter stok" :options="['' => 'Semua', 'low' => 'Menipis', 'out' => 'Habis']" class="self-start" />
-        </div>
+        <x-table.toolbar search="search" label="Cari barang" placeholder="Cari nama barang atau kategori">
+            <x-form.dropdown model="filter" filter="Stok" :options="['' => 'Semua', 'low' => 'Menipis', 'out' => 'Habis']" />
+        </x-table.toolbar>
 
-        <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
+        <x-card.sheet x-ref="list" class="scroll-mt-20 overflow-hidden">
 
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full table-fixed text-sm md:table">
-                    <x-owner.table-head>
+                <table class="data-table hidden md:table">
+                    <x-table.head>
                         <th scope="col" class="pl-5 pr-4">Barang</th>
-                        <th scope="col" class="w-24 pr-4 text-right">Stok</th>
-                        <th scope="col" class="w-24 pr-4 text-right">Minimum</th>
-                        <th scope="col" class="hidden w-40 pr-4 xl:table-cell">Perkiraan habis</th>
-                        <th scope="col" class="w-32 pr-5 text-right"><span class="sr-only">Aksi</span></th>
-                    </x-owner.table-head>
+                        <th scope="col" class="col-count hidden pr-4 xl:table-cell">Kategori</th>
+                        <th scope="col" class="col-status pr-4">Status</th>
+                        <th scope="col" class="col-money pr-4 text-right">Stok</th>
+                        <th scope="col" class="col-count pr-4 text-right">Minimum</th>
+                        <th scope="col" class="col-method hidden pr-4 text-right xl:table-cell">Perkiraan habis</th>
+                        <th scope="col" class="col-actions pr-5 text-right"><span class="sr-only">Aksi</span></th>
+                    </x-table.head>
                     <tbody>
                         <template x-for="variant in paged" :key="variant.id">
-                            <tr @click="openRow($event, variant)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
-                                <td class="py-2.5 pl-5 pr-4">
-                                    <p class="font-medium" :class="variant.sellable ? 'text-ink' : 'text-ink-muted'" x-text="variant.name"></p>
-                                    <p class="mt-0.5 flex gap-x-3 text-xs text-ink-muted">
-                                        <span x-text="variant.category"></span>
-                                        <span x-show="!variant.sellable" class="font-medium">Tidak dijual</span>
-                                    </p>
+                            <tr @click="openRow($event, variant)">
+                                <td class="pl-5 pr-4">
+                                    <div class="flex min-w-0 items-center gap-3">
+                                        <x-media.thumbnail src-expr="variant.image" size="sm" />
+                                        <span class="truncate font-medium" :class="variant.sellable ? 'text-accent' : 'text-ink-muted'" x-text="variant.name" :title="variant.name"></span>
+                                        <span x-show="!variant.sellable" class="shrink-0 text-xs font-medium text-ink-muted">Tidak dijual</span>
+                                    </div>
                                 </td>
-                                <td class="py-2.5 pr-4 text-right">
-                                    <span class="inline-flex items-center justify-end gap-2">
-                                        <span x-show="stockTag(variant)" :class="stockTag(variant)?.tone" class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" x-text="stockTag(variant)?.label"></span>
-                                        <span class="font-medium tabular-nums text-ink" x-text="`${variant.stock} ${variant.unit}`"></span>
-                                    </span>
-                                </td>
-                                <td class="py-2.5 pr-4 text-right text-ink-muted tabular-nums" x-text="variant.min_stock"></td>
-                                <td class="hidden py-2.5 pr-4 text-ink-muted tabular-nums xl:table-cell" x-text="daysLeft(variant)"></td>
-                                <td class="py-2.5 pr-3">
+                                <td class="hidden pr-4 text-ink-muted xl:table-cell" x-text="variant.category"></td>
+                                <td class="pr-4"><span :data-tone="stockTag(variant).tone" :data-icon="stockTag(variant).icon" class="status-badge" x-text="stockTag(variant).label"></span></td>
+                                <td class="pr-4 text-right tabular-nums text-ink-muted" x-text="`${variant.stock} ${variant.unit}`"></td>
+                                <td class="pr-4 text-right text-ink-muted tabular-nums" x-text="variant.min_stock"></td>
+                                <td class="hidden pr-4 text-right text-ink-muted tabular-nums xl:table-cell" x-text="daysLeft(variant)"></td>
+                                <td class="pr-3">
                                     <div class="flex justify-end">
-                                        <button type="button" @click="openIncoming(variant)" :aria-label="`Barang masuk ${variant.name}`" title="Barang masuk" class="{{ $iconButton }}"><x-icon name="plus" class="h-4 w-4" /></button>
-                                        <button type="button" @click="openCorrection(variant)" :aria-label="`Koreksi stok ${variant.name}`" title="Koreksi stok" class="{{ $iconButton }}"><x-icon name="pencil" class="h-4 w-4" /></button>
-                                        <button type="button" @click="openHistory(variant)" :aria-label="`Riwayat stok ${variant.name}`" title="Riwayat" class="{{ $iconButton }}"><x-icon name="history" class="h-4 w-4" /></button>
+                                        <button type="button" @click="openIncoming(variant)" :aria-label="`Barang masuk ${variant.name}`" title="Barang masuk" class="row-action"><x-icon name="plus" class="h-4 w-4" /></button>
+                                        <button type="button" @click="openCorrection(variant)" :aria-label="`Koreksi stok ${variant.name}`" title="Koreksi stok" class="row-action"><x-icon name="pencil" class="h-4 w-4" /></button>
+                                        <button type="button" @click="openHistory(variant)" :aria-label="`Riwayat stok ${variant.name}`" title="Riwayat" class="row-action"><x-icon name="history" class="h-4 w-4" /></button>
                                     </div>
                                 </td>
                             </tr>
@@ -60,7 +54,9 @@
                 <ul class="md:hidden [&>li:first-of-type]:border-t-0">
                     <template x-for="variant in paged" :key="variant.id">
                         <li class="border-t border-line">
-                            <button type="button" @click="openHistory(variant)" class="block w-full px-4 py-3 text-left">
+                            <button type="button" @click="openHistory(variant)" class="flex w-full items-center gap-3 px-4 py-3 text-left">
+                                <x-media.thumbnail src-expr="variant.image" size="md" />
+                                <span class="min-w-0 flex-1">
                                 <span class="flex items-baseline justify-between gap-3">
                                     <span class="truncate text-sm font-medium" :class="variant.sellable ? 'text-ink' : 'text-ink-muted'" x-text="variant.name"></span>
                                     <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="`${variant.stock} ${variant.unit}`"></span>
@@ -70,24 +66,26 @@
                                         <span class="shrink-0" x-text="`Min ${variant.min_stock}`"></span>
                                         <span class="truncate" x-text="daysLeft(variant)"></span>
                                     </span>
-                                    <span x-show="stockTag(variant)" :class="stockTag(variant)?.tone" class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium" x-text="stockTag(variant)?.label"></span>
+                                    <span :data-tone="stockTag(variant).tone" :data-icon="stockTag(variant).icon" class="status-badge" x-text="stockTag(variant).label"></span>
+                                </span>
                                 </span>
                             </button>
                         </li>
                     </template>
                 </ul>
 
-                <x-owner.pagination />
             </div>
 
             <div x-show="filtered.length === 0" x-cloak>
-                <x-owner.empty icon="stack" title="Tidak ada barang di filter ini" description="Coba kata kunci lain atau lihat semua barang.">
-                    <button type="button" x-show="hasFilters" @click="clearFilters()" class="mt-4 min-h-11 rounded-full px-4 text-sm font-medium text-ink underline-offset-4 hover:underline">Lihat semua barang</button>
-                </x-owner.empty>
+                <x-feedback.empty-state icon="stack" title="Tidak ada barang di filter ini" description="Coba kata kunci atau filter lain.">
+                    <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
+                </x-feedback.empty-state>
             </div>
-        </x-owner.card>
+        </x-card.sheet>
 
-        <x-owner.dialog name="history" title="Riwayat stok" description-expr="target?.name ?? ''" meta-expr="target ? `Sisa ${target.stock} ${target.unit}` : ''" wide>
+        <x-navigation.pagination />
+
+        <x-dialog.named name="history" title="Riwayat stok" description-expr="target?.name ?? ''" meta-expr="target ? `Sisa ${target.stock} ${target.unit}` : ''" wide>
             <ol x-show="history.length > 0" class="-my-2 divide-y divide-line">
                 <template x-for="(movement, index) in history" :key="index">
                     <li class="flex items-center justify-between gap-4 py-2.5">
@@ -102,14 +100,14 @@
                     </li>
                 </template>
             </ol>
-            <p x-show="history.length === 0" class="py-6 text-center text-sm text-ink-muted">Belum ada perubahan stok.</p>
+            <x-feedback.empty-state x-show="history.length === 0" icon="history" title="Belum ada perubahan stok" class="py-8" />
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="openCorrection(target)">Koreksi stok</x-button>
                 <x-button x-on:click="openIncoming(target)">Barang masuk</x-button>
             </x-slot:footer>
-        </x-owner.dialog>
+        </x-dialog.named>
 
-        <x-owner.dialog name="incoming" title="Barang masuk" description="Stok bertambah sesuai jumlah yang datang.">
+        <x-dialog.named name="incoming" title="Barang masuk">
             <div class="space-y-4">
                 <div>
                     <p class="mb-1.5 text-sm font-medium text-ink">Barang</p>
@@ -134,44 +132,44 @@
                                     </button>
                                 </li>
                             </template>
-                            <li x-show="pickerResults.length === 0" class="px-3.5 py-4 text-center text-sm text-ink-muted">Barang tidak ditemukan.</li>
+                            <li x-show="pickerResults.length === 0" class="px-3.5 py-4 text-center text-sm text-ink-muted">Barang tidak ditemukan</li>
                         </ul>
                         <p x-show="errors.target" x-text="errors.target" class="error-text mt-1.5"></p>
                     </div>
                 </div>
-                <x-owner.field label="Jumlah masuk" for="incoming-quantity" error="errors.quantity">
+                <x-form.field label="Jumlah masuk" for="incoming-quantity" error-expr="errors.quantity">
                     <div class="relative">
                         <input id="incoming-quantity" type="text" inputmode="numeric" x-model="quantity" @input="delete errors.quantity" @keydown.enter.prevent="submitIncoming()" :aria-invalid="Boolean(errors.quantity).toString()" aria-describedby="incoming-quantity-error" class="form-control h-11 px-3.5 pr-20 tabular-nums" placeholder="0">
                         <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-muted" x-text="target?.unit ?? ''"></span>
                     </div>
-                </x-owner.field>
-                <x-owner.field label="Catatan" for="incoming-note" optional>
+                </x-form.field>
+                <x-form.field label="Catatan" for="incoming-note" optional>
                     <input id="incoming-note" type="text" x-model="note" maxlength="120" class="form-control h-11 px-3.5" placeholder="Misal: kiriman supplier, no. surat jalan">
-                </x-owner.field>
+                </x-form.field>
             </div>
             <x-slot:footer>
-                <x-button variant="outline" x-on:click="closeDialog()">Batal</x-button>
+                <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
                 <x-button x-on:click="submitIncoming()">Tambah stok</x-button>
             </x-slot:footer>
-        </x-owner.dialog>
+        </x-dialog.named>
 
-        <x-owner.dialog name="correction" title="Koreksi stok" description-expr="target?.name ?? ''" meta-expr="target ? `Tercatat ${target.stock} ${target.unit}` : ''">
+        <x-dialog.named name="correction" title="Koreksi stok" description-expr="target?.name ?? ''" meta-expr="target ? `Tercatat ${target.stock} ${target.unit}` : ''">
             <div class="space-y-4">
-                <x-owner.field label="Jumlah hasil hitung di gudang" for="correction-counted" error="errors.counted">
+                <x-form.field label="Jumlah hasil hitung di gudang" for="correction-counted" error-expr="errors.counted">
                     <div class="relative">
                         <input id="correction-counted" type="text" inputmode="numeric" x-model="counted" @input="delete errors.counted" :aria-invalid="Boolean(errors.counted).toString()" aria-describedby="correction-counted-error" class="form-control h-11 px-3.5 pr-20 tabular-nums">
                         <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-muted" x-text="target?.unit ?? ''"></span>
                     </div>
-                </x-owner.field>
+                </x-form.field>
                 <p x-show="difference !== 0" class="rounded-xl bg-surface px-3.5 py-2.5 text-sm text-ink tabular-nums" x-text="`Stok ${difference > 0 ? 'bertambah' : 'berkurang'} ${Math.abs(difference)} ${target?.unit ?? ''}.`"></p>
-                <x-owner.field label="Alasan" for="correction-reason" error="errors.reason">
+                <x-form.field label="Alasan" for="correction-reason" error-expr="errors.reason">
                     <textarea id="correction-reason" x-model="reason" @input="delete errors.reason" rows="2" maxlength="200" :aria-invalid="Boolean(errors.reason).toString()" aria-describedby="correction-reason-error" class="form-control p-3.5" placeholder="Misal: 2 sak rusak kena air"></textarea>
-                </x-owner.field>
+                </x-form.field>
             </div>
             <x-slot:footer>
-                <x-button variant="outline" x-on:click="closeDialog()">Batal</x-button>
+                <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
                 <x-button x-on:click="submitCorrection()">Simpan koreksi</x-button>
             </x-slot:footer>
-        </x-owner.dialog>
+        </x-dialog.named>
     </div>
 </x-layouts.owner>

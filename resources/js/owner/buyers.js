@@ -54,6 +54,7 @@ export function buyerDetail(buyer) {
 
         submitReset() {
             this.password = temporaryPassword();
+            this.$nextTick(() => this.$refs.resetDone.focus());
         },
 
         async copyPassword() {

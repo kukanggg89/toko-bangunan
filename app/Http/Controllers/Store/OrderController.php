@@ -23,7 +23,7 @@ class OrderController extends Controller
     {
         $statusFilter = OrderStatus::tryFrom((string) $request->query('status', ''));
 
-        return view('store.orders', [
+        return view('store.orders.index', [
             'orders' => $this->orderQueryService->listForUser($request->user()->id, $statusFilter),
             'statusFilter' => $statusFilter?->value ?? '',
         ]);
@@ -31,7 +31,7 @@ class OrderController extends Controller
 
     public function show(Request $request, Order $order, FulfillmentService $fulfillment): View
     {
-        return view('store.order-detail', [
+        return view('store.orders.show', [
             'order' => $this->orderQueryService->detail($order),
             'isBuyer' => $order->user_id === $request->user()->id,
             'directionsUrl' => $order->isPickup() ? $fulfillment->directionsUrl() : null,

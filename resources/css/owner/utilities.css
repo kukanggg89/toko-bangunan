@@ -1,0 +1,121 @@
+@utility owner-card {
+    @apply rounded-[1.25rem] bg-canvas shadow-card;
+}
+
+@utility toolbar-control {
+    @apply transition-control h-10 rounded-full bg-canvas text-sm text-ink shadow-float hover:shadow-card;
+}
+
+@utility data-table {
+    @apply w-full table-fixed text-sm;
+
+    & tbody tr {
+        @apply h-16 cursor-pointer hover:bg-surface has-focus-visible:bg-surface;
+    }
+
+    & td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@utility page-step {
+    @apply inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink disabled:pointer-events-none disabled:opacity-40 sm:px-3 lg:h-9 lg:min-w-9;
+}
+
+@utility col-id {
+    width: 11.25rem;
+
+    @variant xl {
+        width: 19%;
+    }
+}
+
+@utility col-date {
+    width: 8.75rem;
+
+    @variant xl {
+        width: 15%;
+    }
+}
+
+@utility col-status {
+    width: 8.75rem;
+
+    @variant xl {
+        width: 15%;
+    }
+}
+
+@utility col-money {
+    width: 7.25rem;
+
+    @variant xl {
+        width: 13%;
+    }
+}
+
+@utility col-method {
+    width: 7rem;
+
+    @variant xl {
+        width: 12%;
+    }
+}
+
+@utility col-count {
+    width: 6rem;
+
+    @variant xl {
+        width: 11%;
+    }
+}
+
+@utility col-text {
+    width: 9rem;
+
+    @variant xl {
+        width: 16%;
+    }
+}
+
+@utility col-actions {
+    width: 8rem;
+
+    @variant xl {
+        width: 14%;
+    }
+}
+
+@utility col-price {
+    width: 12rem;
+
+    @variant xl {
+        width: 21%;
+    }
+}
+
+@utility col-wide {
+    width: 14rem;
+
+    @variant xl {
+        width: 24%;
+    }
+}
+
+@utility meta-chip {
+    @apply inline-flex h-10 items-center gap-2 rounded-full bg-canvas px-4 text-sm font-medium whitespace-nowrap text-ink shadow-card;
+}
+
+@utility fact-grid {
+    @apply grid gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line;
+}
+
+@utility fact-cell {
+    @apply min-w-0 bg-canvas px-4 py-3.5;
+}
+
+@utility row-action {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink data-danger:hover:text-danger lg:h-9 lg:w-9;
+}

@@ -33,7 +33,7 @@
         <div class="page-gutter max-w-7xl">
             <div class="flex items-center justify-between h-18 sm:h-20 gap-3 lg:grid lg:grid-cols-12">
                 <div class="col-span-6 lg:col-span-3 flex items-center">
-                    <x-brand-logo :name="$storeSettings['store_name']" />
+                    <x-media.brand-logo :name="$storeSettings['store_name']" />
                 </div>
 
                 <nav aria-label="Navigasi utama" class="hidden lg:flex lg:col-span-6 items-center justify-center gap-1 xl:gap-2">
@@ -81,7 +81,7 @@
                                 aria-label="Menu akun {{ $currentUser->name }}"
                                 class="transition-control inline-flex h-11 items-center gap-2 rounded-full bg-surface pl-1.5 pr-3.5 text-sm font-medium text-ink hover:bg-surface-alt"
                             >
-                                <x-avatar :initials="$currentUser->initials" class="h-8 w-8" />
+                                <x-media.avatar :initials="$currentUser->initials" class="h-8 w-8" />
                                 <span class="hidden xl:inline max-w-[100px] truncate">{{ $currentUser->first_name }}</span>
                             </button>
 
@@ -92,7 +92,7 @@
                                 role="menu"
                                 class="absolute right-0 mt-2 w-56 rounded-2xl bg-canvas p-2 shadow-overlay"
                             >
-                                <x-user-summary :user="$currentUser" class="px-3 py-2.5 border-b border-line/70" />
+                                <x-layouts.user-summary :user="$currentUser" class="px-3 py-2.5 border-b border-line/70" />
                                 <div class="pt-1.5 space-y-0.5">
                                     @if ($accountLink)
                                         <a href="{{ $accountLink['href'] }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
@@ -132,9 +132,9 @@
 
         <div id="header-search-bar" x-show="searchOpen" x-cloak x-transition.opacity.duration.150ms class="border-t border-line/60 bg-canvas">
             <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4">
-                <x-search-suggest id="global-search-input" placeholder="Cari semen, besi, cat, kayu..." inputRef="searchInput">
-                    <x-icon-button icon="x" label="Tutup pencarian" x-on:click="closeSearch()" />
-                </x-search-suggest>
+                <x-product.search-suggest id="global-search-input" placeholder="Cari semen, besi, cat, kayu..." inputRef="searchInput">
+                    <x-button.icon icon="x" label="Tutup pencarian" x-on:click="closeSearch()" />
+                </x-product.search-suggest>
             </div>
         </div>
     </header>
@@ -144,10 +144,10 @@
         <div x-transition class="fixed inset-y-0 right-0 flex w-full max-w-xs flex-col bg-canvas p-5 shadow-dialog overflow-y-auto">
             <div class="flex items-center justify-between pb-4 border-b border-line">
                 <span class="font-display text-base font-semibold text-ink">{{ $storeSettings['store_name'] }}</span>
-                <x-icon-button icon="x" label="Tutup menu" x-on:click="closeDrawer()" />
+                <x-button.icon icon="x" label="Tutup menu" x-on:click="closeDrawer()" />
             </div>
 
-            <x-search-suggest id="drawer-search-input" placeholder="Cari semen, besi, cat..." class="mt-4 sm:hidden" />
+            <x-product.search-suggest id="drawer-search-input" placeholder="Cari semen, besi, cat..." class="mt-4 sm:hidden" />
 
             <nav aria-label="Navigasi seluler" class="mt-4 flex flex-col gap-1">
                 @foreach ($drawerLinks as $link)
@@ -163,8 +163,8 @@
             <div class="mt-auto pt-5 border-t border-line">
                 @if ($currentUser)
                     <div class="flex items-center gap-3 mb-3">
-                        <x-avatar :initials="$currentUser->initials" class="h-9 w-9" />
-                        <x-user-summary :user="$currentUser" />
+                        <x-media.avatar :initials="$currentUser->initials" class="h-9 w-9" />
+                        <x-layouts.user-summary :user="$currentUser" />
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf

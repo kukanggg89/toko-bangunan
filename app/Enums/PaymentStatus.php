@@ -16,4 +16,13 @@ enum PaymentStatus: string
             self::Rejected => 'Bukti Ditolak',
         };
     }
+
+    public function badgeTone(): string
+    {
+        return match ($this) {
+            self::Pending => 'review',
+            self::Confirmed => 'done',
+            self::Rejected => 'cancel',
+        };
+    }
 }

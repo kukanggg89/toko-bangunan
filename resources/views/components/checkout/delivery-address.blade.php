@@ -4,7 +4,7 @@
 @use('App\Support\Kilometer')
 @use('App\Support\Rupiah')
 
-<x-card title="Alamat Pengiriman" x-show="isDelivery" :style="$isDelivery ? null : 'display: none'">
+<x-card title="Alamat pengiriman" x-show="isDelivery" :style="$isDelivery ? null : 'display: none'">
     <fieldset class="min-w-0" x-bind:disabled="! isDelivery" @disabled(! $isDelivery)>
         <legend class="sr-only">Alamat pengiriman</legend>
 
@@ -14,7 +14,7 @@
             <div role="radiogroup" aria-label="Pilih alamat" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 @foreach ($addresses as $address)
                     @php($quote = $address['quote'])
-                    <x-option-card icon="map-pin">
+                    <x-form.option-card icon="map-pin">
                         <span class="min-w-0 flex-1 text-sm">
                             <span class="block heading-card">{{ $address['label'] }}</span>
                             <span class="mt-1 block font-medium text-ink">{{ $address['recipient_name'] }}</span>
@@ -37,14 +37,14 @@
                             @disabled($quote === null)
                             class="sr-only"
                         >
-                    </x-option-card>
+                    </x-form.option-card>
                 @endforeach
 
                 @if ($canAddAddress)
-                    <x-option-card icon="plus" align="center" dotClass="sm:absolute sm:right-5 sm:top-6" class="border-dashed border-ink/25 has-[:checked]:border-solid sm:flex-col sm:justify-center sm:gap-2.5 relative">
+                    <x-form.option-card icon="plus" align="center" dotClass="sm:absolute sm:right-5 sm:top-6" class="border-dashed border-ink/25 has-[:checked]:border-solid sm:flex-col sm:justify-center sm:gap-2.5 relative">
                         <span class="flex-1 sm:flex-none text-sm font-medium text-ink">Alamat baru</span>
                         <input type="radio" name="saved_address_id" value="new" x-model="addressId" @checked($addressId === 'new') class="sr-only">
-                    </x-option-card>
+                    </x-form.option-card>
                 @endif
             </div>
 

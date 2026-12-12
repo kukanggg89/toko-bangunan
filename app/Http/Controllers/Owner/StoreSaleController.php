@@ -20,7 +20,7 @@ class StoreSaleController extends Controller
         $todayCount = collect(OwnerDemoData::storeSales($now))->filter(fn (array $sale) => str_starts_with($sale['created_at'], $now->toDateString()))->count();
 
         return view('owner.store-sales.create', [
-            'variants' => array_map(fn (array $variant) => array_intersect_key($variant, array_flip(['id', 'name', 'unit', 'price', 'stock'])), OwnerDemoData::sellableVariants()),
+            'variants' => array_map(fn (array $variant) => array_intersect_key($variant, array_flip(['id', 'name', 'unit', 'price', 'stock', 'image'])), OwnerDemoData::sellableVariants()),
             'nextNumber' => 'TB-T-'.$now->format('Ymd').'-'.str_pad((string) ($todayCount + 1), 4, '0', STR_PAD_LEFT),
         ]);
     }

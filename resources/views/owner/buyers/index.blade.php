@@ -1,36 +1,36 @@
 <x-layouts.owner title="Pembeli">
     <div x-data="buyerList(@js($buyers), @js(url('/owner/pembeli')))" class="flex flex-col gap-4">
-        <div class="flex flex-col gap-3 md:flex-row md:items-center">
-            <x-owner.search model="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP" class="md:w-72" />
-            <x-owner.segmented model="status" label="Status akun" :options="['' => 'Semua', 'active' => 'Aktif', 'inactive' => 'Nonaktif']" class="self-start" />
-        </div>
+        <x-table.toolbar search="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP">
+            <x-form.dropdown model="status" filter="Status akun" :options="['' => 'Semua', 'active' => 'Aktif', 'inactive' => 'Nonaktif']" />
+        </x-table.toolbar>
 
-        <x-owner.card x-ref="list" class="scroll-mt-20 overflow-hidden">
+        <x-card.sheet x-ref="list" class="scroll-mt-20 overflow-hidden">
 
             <div x-show="filtered.length > 0">
-                <table class="hidden w-full table-fixed text-sm md:table">
-                    <x-owner.table-head>
+                <table class="data-table hidden md:table">
+                    <x-table.head>
                         <th scope="col" class="pl-5 pr-4">Nama</th>
-                        <th scope="col" class="w-36 pr-4">No. HP</th>
-                        <th scope="col" class="w-24 pr-4 text-right">Pesanan</th>
-                        <th scope="col" class="hidden w-40 pr-4 xl:table-cell">Pesan terakhir</th>
-                        <th scope="col" class="w-32 pr-5 text-right">Status</th>
-                    </x-owner.table-head>
+                        <th scope="col" class="col-wide hidden pr-4 xl:table-cell">Email</th>
+                        <th scope="col" class="col-text pr-4">No. HP</th>
+                        <th scope="col" class="col-date hidden pr-4 xl:table-cell">Pesan terakhir</th>
+                        <th scope="col" class="col-money pr-4 text-right">Pesanan</th>
+                        <th scope="col" class="col-status pr-5 text-right">Status</th>
+                    </x-table.head>
                     <tbody>
                         <template x-for="buyer in paged" :key="buyer.id">
-                            <tr @click="openRow($event, buyer)" class="cursor-pointer border-t border-line transition-colors hover:bg-surface/50">
-                                <td class="py-3 pl-5 pr-4">
-                                    <a :href="detailUrl(buyer)" class="font-medium text-ink transition-colors hover:text-accent" x-text="buyer.name"></a>
-                                    <p class="mt-0.5 text-xs text-ink-muted" x-text="buyer.email"></p>
+                            <tr @click="openRow($event, buyer)">
+                                <td class="pl-5 pr-4">
+                                    <a :href="detailUrl(buyer)" class="font-medium text-accent underline-offset-4 hover:underline" x-text="buyer.name" :title="buyer.name"></a>
                                 </td>
-                                <td class="py-3 pr-4 text-ink-muted tabular-nums" x-text="buyer.phone"></td>
-                                <td class="py-3 pr-4 text-right tabular-nums">
-                                    <span class="text-ink" x-text="buyer.orders"></span>
-                                    <p x-show="buyer.running_orders > 0" class="mt-0.5 text-xs text-ink-muted" x-text="`${buyer.running_orders} berjalan`"></p>
+                                <td class="hidden pr-4 text-ink-muted xl:table-cell" x-text="buyer.email"></td>
+                                <td class="pr-4 text-ink-muted tabular-nums" x-text="buyer.phone"></td>
+                                <td class="hidden pr-4 text-ink-muted tabular-nums xl:table-cell" x-text="buyer.last_order_at ? dateTime(buyer.last_order_at) : 'Belum pernah'"></td>
+                                <td class="pr-4 text-right tabular-nums">
+                                    <span x-show="buyer.running_orders > 0" class="mr-2 text-xs text-ink-muted" x-text="`${buyer.running_orders} berjalan`"></span>
+                                    <span class="text-ink-muted" x-text="buyer.orders"></span>
                                 </td>
-                                <td class="hidden py-3 pr-4 text-ink-muted xl:table-cell" x-text="buyer.last_order_at ? relative(buyer.last_order_at) : 'Belum pernah'"></td>
-                                <td class="py-3 pr-5 text-right">
-                                    <span :class="buyer.is_active ? 'bg-success-soft text-success' : 'bg-surface text-ink-muted'" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
+                                <td class="pr-5 text-right">
+                                    <span :data-tone="buyer.is_active ? 'done' : 'idle'" class="status-badge" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
                                 </td>
                             </tr>
                         </template>
@@ -43,7 +43,7 @@
                             <a :href="detailUrl(buyer)" class="block px-4 py-3">
                                 <span class="flex items-center justify-between gap-3">
                                     <span class="truncate text-sm font-medium text-ink" x-text="buyer.name"></span>
-                                    <span :class="buyer.is_active ? 'bg-success-soft text-success' : 'bg-surface text-ink-muted'" class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
+                                    <span :data-tone="buyer.is_active ? 'done' : 'idle'" class="status-badge" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
                                 </span>
                                 <span class="mt-1 flex items-baseline justify-between gap-3 text-xs text-ink-muted tabular-nums">
                                     <span class="truncate" x-text="buyer.phone"></span>
@@ -54,14 +54,15 @@
                     </template>
                 </ul>
 
-                <x-owner.pagination />
             </div>
 
             <div x-show="filtered.length === 0" x-cloak>
-                <x-owner.empty icon="users" title="Pembeli tidak ditemukan" description="Coba cari pakai nomor HP yang terdaftar.">
-                    <button type="button" x-show="hasFilters" @click="clearFilters()" class="mt-4 min-h-11 rounded-full px-4 text-sm font-medium text-ink underline-offset-4 hover:underline">Hapus semua filter</button>
-                </x-owner.empty>
+                <x-feedback.empty-state icon="users" title="Pembeli tidak ditemukan" description="Coba cari pakai nomor HP yang terdaftar.">
+                    <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
+                </x-feedback.empty-state>
             </div>
-        </x-owner.card>
+        </x-card.sheet>
+
+        <x-navigation.pagination />
     </div>
 </x-layouts.owner>

@@ -119,7 +119,9 @@ final class OwnerDemoData
 
     public static function variants(): array
     {
-        return collect(self::catalog())->flatMap(fn (array $product) => $product['variants'])->all();
+        return collect(self::catalog())
+            ->flatMap(fn (array $product) => array_map(fn (array $variant) => $variant + ['image' => $product['image']], $product['variants']))
+            ->all();
     }
 
     public static function sellableVariants(): array
@@ -242,7 +244,7 @@ final class OwnerDemoData
                 fn (array $day): array => ['label' => $day['date']->translatedFormat('D, j M'), 'value' => $day['online'] + $day['store']],
                 self::dailySales($now->startOfDay()->subDays(max($days, 7) - 1), $now),
             ),
-            'categories' => self::topCategories($lines, 7),
+            'categories' => self::topCategories($lines, 5),
             'top_products' => self::topProducts($lines, 5),
             'fulfillment' => [
                 'delivery' => $orders->where('fulfillment', 'delivery')->count(),
@@ -697,6 +699,7 @@ final class OwnerDemoData
             $items[$variant['id']] = [
                 'variant_id' => $variant['id'],
                 'name' => $variant['name'],
+                'image' => self::variantInfo()[$variant['id']]['image'] ?? null,
                 'unit' => $variant['unit'],
                 'price' => $variant['price'],
                 'quantity' => $quantity,

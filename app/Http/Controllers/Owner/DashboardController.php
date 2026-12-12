@@ -11,9 +11,9 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     private const PERIODS = [
-        'hari-ini' => ['days' => 1, 'label' => 'Hari ini', 'previous' => 'kemarin'],
-        '7-hari' => ['days' => 7, 'label' => '7 hari', 'previous' => '7 hari sebelumnya'],
-        '30-hari' => ['days' => 30, 'label' => '30 hari', 'previous' => '30 hari sebelumnya'],
+        'hari-ini' => ['days' => 1, 'label' => 'Hari ini', 'previous' => 'kemarin', 'chart' => '7d'],
+        '7-hari' => ['days' => 7, 'label' => '7 hari', 'previous' => '7 hari sebelumnya', 'chart' => '7d'],
+        '30-hari' => ['days' => 30, 'label' => '30 hari', 'previous' => '30 hari sebelumnya', 'chart' => '30d'],
     ];
 
     public function __invoke(Request $request): View
@@ -34,7 +34,7 @@ class DashboardController extends Controller
             'lowStock' => array_slice($lowStock, 0, 5),
             'lowStockCount' => count($lowStock),
             'buyerCount' => count(OwnerDemoData::buyers($now)),
-            'activity' => OwnerDemoData::recentActivity($now, 9),
+            'activity' => OwnerDemoData::recentActivity($now, 8),
             'salesSeries' => OwnerDemoData::salesSeries($now),
         ]);
     }

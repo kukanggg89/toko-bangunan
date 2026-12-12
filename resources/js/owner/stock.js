@@ -49,14 +49,14 @@ export default (variants, movements) => ownerPage(paginated('varian', 20), {
     },
 
     daysLeft(variant) {
-        if (!(variant.sold_per_day > 0)) return 'Belum ada penjualan';
+        if (!(variant.sold_per_day > 0)) return 'Belum terjual';
         return `± ${Math.floor(variant.stock / variant.sold_per_day)} hari`;
     },
 
     stockTag(variant) {
-        if (variant.stock === 0) return { label: 'Habis', tone: 'bg-danger-soft text-danger' };
-        if (this.isLow(variant)) return { label: 'Menipis', tone: 'bg-warning-soft text-warning' };
-        return null;
+        if (variant.stock === 0) return { label: 'Habis', tone: 'cancel' };
+        if (this.isLow(variant)) return { label: 'Menipis', tone: 'pending', icon: 'alert' };
+        return { label: 'Aman', tone: 'done' };
     },
 
     signed: (quantity) => (quantity > 0 ? `+${quantity}` : `${quantity}`),

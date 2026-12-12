@@ -50,7 +50,7 @@ class StoreFlowTest extends TestCase
         $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
         $this->get('/produk/semen')->assertOk()->assertSee('Rp 50.000');
-        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Jarak');
+        $this->get('/kontak')->assertOk()->assertSee('Ongkos kirim per jarak');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
@@ -109,12 +109,12 @@ class StoreFlowTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee(route('calculator'))
-            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
+            ->assertSeeInOrder(['Hitung kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
 
         ProductVariant::whereNotNull('calculator_basis')->update(['is_active' => false]);
 
         $this->get('/kalkulator')->assertOk()->assertSee('Kalkulator belum tersedia');
-        $this->get('/')->assertOk()->assertDontSee('Hitung Kebutuhan');
+        $this->get('/')->assertOk()->assertDontSee('Hitung kebutuhan');
     }
 
     public function test_product_photo_is_stored_as_square_formats_and_shown_on_card(): void
@@ -586,7 +586,7 @@ class StoreFlowTest extends TestCase
         $this->post($orderUrl.'/terima')->assertSessionHas('error');
 
         $this->advanceOrder($order, OrderStatus::Processing, OrderStatus::ReadyForPickup);
-        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah Diambil');
+        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah diambil');
 
         $this->post($orderUrl.'/terima')->assertSessionHas('success');
         $this->post($orderUrl.'/terima')->assertSessionHas('error');
@@ -625,7 +625,7 @@ class StoreFlowTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
 
         $this->get('/pesanan/'.$order->order_number.'/bayar')->assertRedirect($orderUrl);
-        $this->get($orderUrl)->assertOk()->assertSee('Anda membatalkan pesanan ini.')->assertSee('Pesan Ulang');
+        $this->get($orderUrl)->assertOk()->assertSee('Anda membatalkan pesanan ini.')->assertSee('Pesan ulang');
     }
 
     public function test_overdue_order_expires_once_and_rejects_late_proof(): void
@@ -726,7 +726,7 @@ class StoreFlowTest extends TestCase
         $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
         $this->get('/login')->assertRedirect('/owner');
         $this->get($orderUrl)->assertOk();
-        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
+        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim bukti', false);
     }
 
     public function test_buyer_cannot_open_another_users_payment_proof_through_own_order(): void

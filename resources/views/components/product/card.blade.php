@@ -10,7 +10,7 @@
     <a href="{{ route('catalog.show', $product['slug']) }}" class="block focus-visible:rounded-3xl">
         <div class="relative aspect-square w-full">
             <div class="h-full w-full overflow-hidden rounded-3xl bg-surface {{ $isOut ? 'opacity-60' : '' }}">
-                <x-picture
+                <x-media.picture
                     :src="$product['image']"
                     :alt="$title"
                     width="640"

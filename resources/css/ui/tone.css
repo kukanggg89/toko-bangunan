@@ -1,0 +1,29 @@
+.tone-brand {
+    --tone: var(--color-accent);
+    --tone-ink: var(--color-accent);
+}
+
+.tone-neutral {
+    --tone: var(--color-series-2);
+    --tone-ink: var(--color-ink);
+}
+
+.tone-muted {
+    --tone: var(--color-series-2);
+    --tone-ink: var(--color-ink-muted);
+}
+
+.tone-ink {
+    --tone: var(--color-ink);
+    --tone-ink: var(--color-ink);
+}
+
+.tone-success {
+    --tone: var(--color-success);
+    --tone-ink: var(--color-success);
+}
+
+.tone-danger {
+    --tone: var(--color-danger);
+    --tone-ink: var(--color-danger);
+}

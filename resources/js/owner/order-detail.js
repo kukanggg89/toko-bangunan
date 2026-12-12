@@ -2,14 +2,6 @@ import { nowIso, ownerPage, showToast, todayKey } from './shared';
 
 const OWNER = 'Pak Hendra';
 
-const LOG_TEXT = {
-    awaiting_confirmation: 'Pembeli mengunggah bukti transfer.',
-    processing: 'Pembayaran dikonfirmasi.',
-    shipped: 'Pesanan dikirim dengan armada toko.',
-    ready_for_pickup: 'Barang siap diambil di toko.',
-    completed: 'Pesanan selesai.',
-};
-
 export default (order, context) => ownerPage({
     order,
     dateOptions: context.dateOptions,
@@ -31,27 +23,38 @@ export default (order, context) => ownerPage({
         return this.order.status === 'ready_for_pickup' && this.order.pickup_date < todayKey();
     },
 
+    get steps() {
+        return ['awaiting_payment', 'awaiting_confirmation', 'processing', this.isPickup ? 'ready_for_pickup' : 'shipped', 'completed'];
+    },
+
+    get stepIndex() {
+        return this.steps.indexOf(this.order.status);
+    },
+
+    get dueChip() {
+        if (this.order.status === 'awaiting_payment') return `Bayar sebelum ${this.dateTime(this.order.payment_due_at)}`;
+        if (this.isPickup && this.order.pickup_date) return `Ambil ${this.date(this.order.pickup_date)}`;
+        if (this.order.estimated_arrival) return `Tiba ${this.date(this.order.estimated_arrival)}`;
+        return null;
+    },
+
+    get hasActions() {
+        return this.canCancel || ['awaiting_confirmation', 'processing', 'shipped', 'ready_for_pickup'].includes(this.order.status);
+    },
+
     get canCancel() {
         return ['processing', 'ready_for_pickup'].includes(this.order.status);
     },
 
     get hint() {
         const hints = {
-            awaiting_payment: 'Menunggu pembeli membayar dan mengunggah bukti transfer.',
-            awaiting_confirmation: 'Cocokkan nominal dan rekening di bukti transfer, lalu konfirmasi.',
-            processing: this.isPickup ? 'Siapkan barang, lalu tandai siap diambil.' : 'Siapkan barang, lalu kirim dengan armada toko.',
-            shipped: 'Barang dalam pengiriman. Pembeli menandai selesai setelah barang tiba.',
-            ready_for_pickup: this.isOverdue ? 'Tanggal ambil sudah lewat. Hubungi pembeli sebelum membatalkan.' : 'Cocokkan nomor pesanan dan nama pengambil saat barang diserahkan.',
-            completed: 'Pesanan sudah selesai.',
-            cancelled: this.order.cancel_reason ?? 'Pesanan dibatalkan.',
+            awaiting_confirmation: 'Cek nominal dan rekening.',
+            processing: this.isPickup ? 'Siapkan barang.' : 'Siapkan barang, lalu kirim.',
+            shipped: 'Selesai setelah pembeli terima.',
+            ready_for_pickup: this.isOverdue ? 'Hubungi pembeli dulu.' : 'Cocokkan nomor dan nama pengambil.',
+            cancelled: this.order.cancel_reason,
         };
-        return hints[this.order.status];
-    },
-
-    logText(log, index) {
-        if (log.note) return log.note;
-        if (log.status === 'awaiting_payment') return index === this.logs.length - 1 ? 'Pesanan dibuat.' : 'Bukti transfer ditolak.';
-        return LOG_TEXT[log.status] ?? '';
+        return hints[this.order.status] ?? null;
     },
 
     dateLabel(key) {

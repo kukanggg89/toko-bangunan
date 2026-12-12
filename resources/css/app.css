@@ -5,17 +5,22 @@
 @source '../views/**/*.blade.php';
 @source '../js/**/*.js';
 
-@import "./theme.css";
-@import "./base.css";
-@import "./utilities.css";
-@import "./motion.css";
-@import "./components/hero.css";
-@import "./components/brand-marquee.css";
-@import "./components/notch.css";
-@import "./components/product-card.css";
-@import "./components/accordion.css";
-@import "./components/chip-row.css";
-@import "./components/pin-map.css";
-@import "./components/slide-pill.css";
-@import "./components/tone.css";
-@import "./components/owner-motion.css";
+@import "./base/theme.css";
+@import "./base/base.css";
+@import "./base/utilities.css";
+@import "./base/motion.css";
+
+@import "./ui/accordion.css";
+@import "./ui/chip-row.css";
+@import "./ui/notch.css";
+@import "./ui/slide-pill.css";
+@import "./ui/tone.css";
+@import "./ui/status-badge.css";
+
+@import "./store/hero.css";
+@import "./store/brand-marquee.css";
+@import "./store/product-card.css";
+@import "./store/pin-map.css";
+
+@import "./owner/utilities.css";
+@import "./owner/motion.css";

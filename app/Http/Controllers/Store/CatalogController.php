@@ -20,7 +20,7 @@ class CatalogController extends Controller
         $sort = (string) $request->query('urut', 'terbaru');
         $selectedCategory = $categorySlug !== '' ? $this->catalogService->findCategoryBySlug($categorySlug) : null;
 
-        return view('store.catalog', [
+        return view('store.products.index', [
             'products' => $this->catalogService->browse($search, $selectedCategory, $sort),
             'selectedCategory' => $selectedCategory,
             'search' => $search,
@@ -45,7 +45,7 @@ class CatalogController extends Controller
             ?? $variants->firstWhere(fn (array $variant): bool => $variant['stock'] > 0)
             ?? $variants->first();
 
-        return view('store.product-detail', [
+        return view('store.products.show', [
             'product' => $product,
             'variants' => $product['variants'],
             'selected' => $selected,

@@ -8,6 +8,8 @@ const PRESETS = [
     { key: 'all', label: 'Semua waktu' },
 ];
 
+const ALL_LABEL = 'Semua';
+
 const monthFormat = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' });
 const shortFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
 
@@ -55,6 +57,10 @@ export default (initialPreset = 'all') => ({
         return `${shortFormat.format(parseKey(this.from))} - ${shortFormat.format(parseKey(this.to))}`;
     },
 
+    get triggerLabel() {
+        return this.preset === 'all' ? ALL_LABEL : this.label;
+    },
+
     get monthLabel() {
         return monthFormat.format(this.cursor);
     },
@@ -85,14 +91,14 @@ export default (initialPreset = 'all') => ({
         if (this.open && this.to) this.cursor = new Date(parseKey(this.to).getFullYear(), parseKey(this.to).getMonth(), 1);
     },
 
-    choosePreset(key) {
+    choosePreset(key, event) {
         this.preset = key;
         [this.from, this.to] = presetRange(key);
         this.anchor = null;
-        this.finish();
+        this.finish(event);
     },
 
-    pick(key) {
+    pick(key, event) {
         if (this.anchor === null) {
             this.anchor = key;
             return;
@@ -101,7 +107,7 @@ export default (initialPreset = 'all') => ({
         [this.from, this.to] = [this.anchor, key].sort();
         this.anchor = null;
         this.preset = 'custom';
-        this.finish();
+        this.finish(event);
     },
 
     reset() {
@@ -112,10 +118,10 @@ export default (initialPreset = 'all') => ({
         this.$dispatch('date-range', { from: null, to: null });
     },
 
-    finish() {
+    finish(event) {
         this.open = false;
         this.$dispatch('date-range', { from: this.from, to: this.to });
-        this.$refs.trigger.focus();
+        this.$refs.trigger.focus({ focusVisible: event?.detail === 0 });
     },
 
     shiftMonth(delta) {

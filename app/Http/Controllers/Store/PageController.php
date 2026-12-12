@@ -12,7 +12,7 @@ class PageController extends Controller
 
     public function contact(): View
     {
-        return view('store.contact', [
+        return view('store.pages.contact', [
             'rates' => $this->fulfillment->isDeliveryOpen() ? $this->fulfillment->rates() : [],
             'storePoint' => $this->fulfillment->storePoint(),
             'directionsUrl' => $this->fulfillment->directionsUrl(),
@@ -21,6 +21,6 @@ class PageController extends Controller
 
     public function privacy(): View
     {
-        return view('store.privacy');
+        return view('store.pages.privacy');
     }
 }

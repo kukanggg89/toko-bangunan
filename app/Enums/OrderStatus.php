@@ -28,9 +28,29 @@ enum OrderStatus: string
     public function shortLabel(): string
     {
         return match ($this) {
-            self::AwaitingPayment => 'Menunggu Bayar',
+            self::AwaitingPayment => 'Belum Bayar',
             self::AwaitingConfirmation => 'Konfirmasi',
             default => $this->label(),
+        };
+    }
+
+    public function badgeTone(): string
+    {
+        return match ($this) {
+            self::AwaitingPayment => 'pending',
+            self::AwaitingConfirmation => 'review',
+            self::Processing, self::Shipped, self::ReadyForPickup => 'progress',
+            self::Completed => 'done',
+            self::Cancelled => 'cancel',
+        };
+    }
+
+    public function badgeIcon(): ?string
+    {
+        return match ($this) {
+            self::Shipped => 'truck',
+            self::ReadyForPickup => 'bag',
+            default => null,
         };
     }
 

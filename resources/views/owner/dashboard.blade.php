@@ -11,6 +11,8 @@
     $previousTransactions = $previous['online_orders'] + $previous['store_notes'];
     $average = $transactions > 0 ? intdiv($revenue, $transactions) : 0;
     $previousAverage = $previousTransactions > 0 ? intdiv($previousRevenue, $previousTransactions) : 0;
+    $onlineAverage = $current['online_orders'] > 0 ? intdiv($current['online'], $current['online_orders']) : 0;
+    $offlineAverage = $current['store_notes'] > 0 ? intdiv($current['store'], $current['store_notes']) : 0;
 
     $greeting = match (true) {
         $now->hour < 11 => 'Selamat pagi',
@@ -32,12 +34,12 @@
     ];
 
     $activityTypes = [
-        'order' => ['icon' => 'bag', 'title' => 'Pesanan baru'],
-        'proof' => ['icon' => 'upload', 'title' => 'Bukti transfer masuk'],
-        'completed' => ['icon' => 'check', 'title' => 'Pesanan selesai'],
-        'cancelled' => ['icon' => 'ban', 'title' => 'Pesanan batal'],
-        'store_sale' => ['icon' => 'receipt', 'title' => 'Nota toko'],
-        'restock' => ['icon' => 'stack', 'title' => 'Barang masuk'],
+        'order' => ['icon' => 'bag', 'title' => 'Pesanan baru', 'tone' => 'brand'],
+        'proof' => ['icon' => 'upload', 'title' => 'Bukti transfer masuk', 'tone' => 'brand'],
+        'completed' => ['icon' => 'check', 'title' => 'Pesanan selesai', 'tone' => 'success'],
+        'cancelled' => ['icon' => 'ban', 'title' => 'Pesanan batal', 'tone' => 'danger'],
+        'store_sale' => ['icon' => 'receipt', 'title' => 'Nota toko', 'tone' => 'muted'],
+        'restock' => ['icon' => 'stack', 'title' => 'Barang masuk', 'tone' => 'ink'],
     ];
 
     $topProducts = array_map(fn (array $product) => ['label' => $product['name'], 'value' => $product['revenue'], 'image' => $product['image']], $summary['top_products']);
@@ -51,7 +53,7 @@
                 <p class="mt-1 text-sm text-ink-muted">{{ $now->translatedFormat('l, j F Y') }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <x-owner.segmented-links :links="$periodLinks" :current="$periodKey" label="Periode ringkasan" target="kpis categories top-products channels" />
+                <x-navigation.segmented-links :links="$periodLinks" :current="$periodKey" label="Periode ringkasan" target="kpis categories top-products channels" />
                 <x-button :href="route('owner.store-sales.create')" size="sm" class="active:scale-95">
                     <x-icon name="plus" class="h-4 w-4" />
                     Buat nota
@@ -60,56 +62,53 @@
         </div>
 
         <section id="kpis" x-merge="morph" aria-label="Ringkasan {{ strtolower($period['label']) }}" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <x-owner.stat label="Omzet" :number="$revenue" preset="rupiah" :value="Rupiah::short($revenue)" :current="$revenue" :previous="$previousRevenue" :previous-label="Rupiah::short($previousRevenue)">
-                <x-owner.sparkline :points="$summary['daily_revenue']" tone="brand" label="Omzet harian {{ count($summary['daily_revenue']) }} hari terakhir" />
-            </x-owner.stat>
-            <x-owner.stat label="Transaksi" :number="$transactions" :current="$transactions" :previous="$previousTransactions" :previous-label="$previousTransactions.' transaksi'">
-                <x-owner.split-bar unit="transaksi" label="Online {{ $current['online_orders'] }}, di toko {{ $current['store_notes'] }}" :segments="[
+            <x-stat label="Omzet" :number="$revenue" preset="rupiah" :value="Rupiah::short($revenue)" :current="$revenue" :previous="$previousRevenue" :previous-label="Rupiah::short($previousRevenue)">
+                <x-chart.sparkline :points="$summary['daily_revenue']" tone="brand" label="Omzet harian {{ count($summary['daily_revenue']) }} hari terakhir" />
+            </x-stat>
+            <x-stat label="Transaksi" :number="$transactions" :current="$transactions" :previous="$previousTransactions" :previous-label="$previousTransactions.' transaksi'">
+                <x-chart.split-bar unit="transaksi" label="Online {{ $current['online_orders'] }}, offline {{ $current['store_notes'] }}" :segments="[
                     ['label' => 'Online', 'value' => $current['online_orders']],
-                    ['label' => 'Di toko', 'value' => $current['store_notes']],
+                    ['label' => 'Offline', 'value' => $current['store_notes']],
                 ]" />
-            </x-owner.stat>
-            <x-owner.stat label="Rata-rata belanja" :number="$average" preset="rupiah" :value="Rupiah::short($average)" :current="$average" :previous="$previousAverage" :previous-label="Rupiah::short($previousAverage)" />
-            <x-owner.stat label="Pembeli baru" :number="$summary['new_buyers']" :current="$summary['new_buyers']" :previous="$summary['previous_new_buyers']" :previous-label="$summary['previous_new_buyers'].' pembeli'" :href="route('owner.buyers.index')" />
+            </x-stat>
+            <x-stat label="Rata-rata belanja" :number="$average" preset="rupiah" :value="Rupiah::short($average)" :current="$average" :previous="$previousAverage" :previous-label="Rupiah::short($previousAverage)">
+                <x-chart.legend stacked :items="[
+                    ['label' => 'Online', 'value' => $onlineAverage, 'display' => Rupiah::short($onlineAverage)],
+                    ['label' => 'Offline', 'value' => $offlineAverage, 'display' => Rupiah::short($offlineAverage)],
+                ]" />
+            </x-stat>
+            <x-stat label="Pembeli baru" :number="$summary['new_buyers']" :current="$summary['new_buyers']" :previous="$summary['previous_new_buyers']" :previous-label="$summary['previous_new_buyers'].' pembeli'" :href="route('owner.buyers.index')">
+                <span class="text-xs text-ink-muted">Dari <span class="font-semibold tabular-nums text-ink">{{ $buyerCount }}</span> akun pembeli</span>
+            </x-stat>
         </section>
 
         <div class="grid gap-6 xl:grid-cols-3">
-            <x-owner.card class="xl:col-span-2" x-data="salesChart({{ \Illuminate\Support\Js::from($salesSeries) }})">
-                <x-owner.card-header title="Tren penjualan">
-                    <div role="group" aria-label="Rentang waktu" x-slide-pill class="inline-flex rounded-full bg-ink/[0.05] p-0.5">
-                        @foreach (['7d' => '7 hari', '30d' => '30 hari', '12m' => '12 bulan'] as $rangeKey => $rangeLabel)
-                            <button
-                                type="button"
-                                @click="setRange('{{ $rangeKey }}')"
-                                :aria-pressed="(range === '{{ $rangeKey }}').toString()"
-                                :class="range === '{{ $rangeKey }}' ? 'text-accent' : 'text-ink-muted hover:text-ink'"
-                                class="min-h-10 rounded-full px-3.5 text-xs font-medium transition-[color,scale] duration-150 active:scale-95 lg:min-h-9"
-                            >{{ $rangeLabel }}</button>
-                        @endforeach
-                    </div>
-                </x-owner.card-header>
+            <x-card.sheet class="flex flex-col xl:col-span-2" x-data="salesChart({{ \Illuminate\Support\Js::from($salesSeries) }}, {{ \Illuminate\Support\Js::from($period['chart']) }})" @segment-change.window="range = {{ \Illuminate\Support\Js::from(array_map(fn (array $item) => $item['chart'], $periods)) }}[$event.detail] ?? range">
+                <x-card.header title="Tren penjualan">
+                    <x-form.segmented model="range" label="Rentang waktu" :options="['7d' => '7 hari', '30d' => '30 hari', '12m' => '12 bulan']" />
+                </x-card.header>
 
-                <div class="px-4 pb-4 sm:px-5 sm:pb-5">
+                <div class="flex flex-1 flex-col px-4 pb-4 sm:px-5 sm:pb-5">
                     <dl class="flex flex-wrap gap-x-8 gap-y-3">
                         <div>
                             <dt class="flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="size-2 rounded-full bg-series-1"></span>Online</dt>
                             <dd class="mt-1 text-xl font-semibold text-ink"><flow-number preset="rupiahFull" :value="totals.online"></flow-number></dd>
                         </div>
                         <div>
-                            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="size-2 rounded-full bg-series-2"></span>Di toko</dt>
+                            <dt class="flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="size-2 rounded-full bg-series-2"></span>Offline</dt>
                             <dd class="mt-1 text-xl font-semibold text-ink"><flow-number preset="rupiahFull" :value="totals.store"></flow-number></dd>
                         </div>
                     </dl>
 
-                    <div class="relative mt-4 h-60 sm:h-72" x-ref="frame">
-                        <canvas x-ref="canvas" aria-hidden="true"></canvas>
+                    <div class="relative mt-4 h-60 sm:h-72 xl:h-auto xl:min-h-72 xl:flex-1" x-ref="frame">
+                        <canvas x-ref="canvas" aria-hidden="true" class="absolute inset-0"></canvas>
                     </div>
 
                     <div class="sr-only">
                         <table>
                             <caption x-text="caption"></caption>
                             <thead>
-                                <tr><th scope="col">Periode</th><th scope="col">Online</th><th scope="col">Di toko</th></tr>
+                                <tr><th scope="col">Periode</th><th scope="col">Online</th><th scope="col">Offline</th></tr>
                             </thead>
                             <tbody>
                                 <template x-for="(title, index) in series.titles" :key="title">
@@ -123,25 +122,16 @@
                         </table>
                     </div>
                 </div>
-            </x-owner.card>
+            </x-card.sheet>
 
-            <x-owner.card>
-                <x-owner.card-header title="Kategori terlaris" />
-                <div id="categories" x-merge="morph" class="px-4 pb-5 sm:px-5">
-                    <x-owner.bar-list :items="$summary['categories']" tone="brand" label="Omzet per kategori {{ strtolower($period['label']) }}" />
-                </div>
-            </x-owner.card>
-        </div>
-
-        <div class="grid gap-6 xl:grid-cols-3">
-            <div class="grid gap-6 md:grid-cols-2 xl:col-span-2">
-                <x-owner.card class="flex flex-col">
-                    <x-owner.card-header title="Perlu ditindak">
-                        <x-subtle-link :href="route('owner.orders.index')" trailing-icon="arrow-right">Pesanan</x-subtle-link>
-                    </x-owner.card-header>
-                    <div class="grid flex-1 grid-cols-2 auto-rows-fr gap-2 px-4 pb-5 sm:px-5">
+            <div class="flex flex-col gap-6">
+                <x-card.sheet>
+                    <x-card.header title="Perlu ditindak">
+                        <x-button.link :href="route('owner.orders.index')" trailing-icon="arrow-right">Pesanan</x-button.link>
+                    </x-card.header>
+                    <div class="grid grid-cols-2 gap-2 px-4 pb-5 sm:px-5">
                         @foreach ($statusTiles as [$status, $label])
-                            <x-owner.status-tile
+                            <x-stat.tile
                                 :href="route('owner.orders.index', ['status' => $status->value])"
                                 :label="$label"
                                 :count="$statusCounts[$status->value]"
@@ -149,27 +139,20 @@
                             />
                         @endforeach
                     </div>
-                </x-owner.card>
+                </x-card.sheet>
 
-                <x-owner.card>
-                    <x-owner.card-header title="Produk terlaris" />
-                    <div id="top-products" x-merge="morph" class="px-4 pb-5 sm:px-5">
-                        <x-owner.bar-list :items="$topProducts" tone="brand" label="Produk terlaris {{ strtolower($period['label']) }}" />
-                    </div>
-                </x-owner.card>
-
-                <x-owner.card>
-                    <x-owner.card-header title="Stok menipis" :count="$lowStockCount">
-                        <x-subtle-link :href="route('owner.stock.index', ['masuk' => 1])" icon="plus">Barang masuk</x-subtle-link>
-                    </x-owner.card-header>
-                    <ul class="flex flex-col gap-4 px-4 pb-5 sm:px-5">
+                <x-card.sheet class="flex flex-1 flex-col">
+                    <x-card.header title="Stok menipis" :count="$lowStockCount">
+                        <x-button.link :href="route('owner.stock.index', ['masuk' => 1])" icon="plus">Barang masuk</x-button.link>
+                    </x-card.header>
+                    <ul class="flex flex-1 flex-col gap-4 px-4 pb-5 sm:px-5">
                         @forelse ($lowStock as $variant)
                             <li>
                                 <div class="flex items-baseline justify-between gap-3 text-sm">
                                     <span class="truncate text-ink">{{ $variant['name'] }}</span>
                                     <span class="shrink-0 tabular-nums text-ink-muted">Sisa {{ $variant['stock'] }} {{ $variant['unit'] }}</span>
                                 </div>
-                                <x-owner.meter class="mt-2" :value="$variant['stock']" :max="$variant['min_stock']" tone="brand" label="Stok {{ $variant['name'] }} dari minimal {{ $variant['min_stock'] }}" />
+                                <x-chart.meter class="mt-2" :value="$variant['stock']" :max="$variant['min_stock']" tone="brand" label="Stok {{ $variant['name'] }} dari minimal {{ $variant['min_stock'] }}" />
                             </li>
                         @empty
                             <li class="py-6 text-center text-sm text-ink-muted">Semua stok aman.</li>
@@ -177,34 +160,65 @@
                     </ul>
                     @if ($lowStockCount > count($lowStock))
                         <div class="border-t border-line px-4 sm:px-5">
-                            <x-subtle-link :href="route('owner.stock.index', ['filter' => 'low'])" trailing-icon="arrow-right">Lihat semua</x-subtle-link>
+                            <x-button.link :href="route('owner.stock.index', ['filter' => 'low'])" trailing-icon="arrow-right">Lihat semua</x-button.link>
                         </div>
                     @endif
-                </x-owner.card>
+                </x-card.sheet>
+            </div>
+        </div>
 
-                <x-owner.card>
-                    <x-owner.card-header title="Cara ambil dan bayar" />
-                    <div id="channels" x-merge="morph" class="flex flex-col gap-6 px-4 pb-5 sm:px-5">
-                        <x-owner.split-bar label="Pesanan online: kirim {{ $summary['fulfillment']['delivery'] }}, ambil {{ $summary['fulfillment']['pickup'] }}" :segments="[
-                            ['label' => 'Kirim', 'value' => $summary['fulfillment']['delivery']],
-                            ['label' => 'Ambil', 'value' => $summary['fulfillment']['pickup']],
-                        ]" />
-                        <x-owner.split-bar label="Pembayaran: transfer {{ $summary['payment']['transfer'] }}, tunai {{ $summary['payment']['cash'] }}" :segments="[
-                            ['label' => 'Transfer', 'value' => $summary['payment']['transfer']],
-                            ['label' => 'Tunai', 'value' => $summary['payment']['cash']],
-                        ]" />
+        <div class="grid gap-6 xl:grid-cols-3">
+            <div class="grid content-start gap-6 md:grid-cols-2 xl:col-span-2">
+                <x-card.sheet>
+                    <x-card.header title="Kategori terlaris" />
+                    <div id="categories" x-merge="morph" class="px-4 pb-5 sm:px-5">
+                        <x-chart.bar-list :items="$summary['categories']" tone="brand" label="Omzet per kategori {{ strtolower($period['label']) }}" />
                     </div>
-                </x-owner.card>
+                </x-card.sheet>
+
+                <x-card.sheet>
+                    <x-card.header title="Produk terlaris" />
+                    <div id="top-products" x-merge="morph" class="px-4 pb-5 sm:px-5">
+                        <x-chart.bar-list :items="$topProducts" tone="brand" label="Produk terlaris {{ strtolower($period['label']) }}" />
+                    </div>
+                </x-card.sheet>
+
+                <x-card.sheet class="md:col-span-2">
+                    <x-card.header title="Metode" />
+                    <div id="channels" x-merge="morph" class="grid gap-6 px-4 pb-5 sm:grid-cols-2 sm:gap-8 sm:px-5">
+                        <div>
+                            <p class="mb-3 flex items-baseline justify-between gap-3 text-sm">
+                                <span class="text-ink">Pengambilan</span>
+                                <span class="text-xs text-ink-muted"><span class="tabular-nums">{{ array_sum($summary['fulfillment']) }}</span> pesanan online</span>
+                            </p>
+                            <x-chart.split-bar label="Pesanan online: delivery {{ $summary['fulfillment']['delivery'] }}, pick up {{ $summary['fulfillment']['pickup'] }}" :segments="[
+                                ['label' => \App\Enums\FulfillmentMethod::Delivery->label(), 'value' => $summary['fulfillment']['delivery']],
+                                ['label' => \App\Enums\FulfillmentMethod::Pickup->label(), 'value' => $summary['fulfillment']['pickup']],
+                            ]" />
+                        </div>
+                        <div>
+                            <p class="mb-3 flex items-baseline justify-between gap-3 text-sm">
+                                <span class="text-ink">Pembayaran</span>
+                                <span class="text-xs text-ink-muted"><span class="tabular-nums">{{ array_sum($summary['payment']) }}</span> transaksi</span>
+                            </p>
+                            <x-chart.split-bar label="Pembayaran: transfer {{ $summary['payment']['transfer'] }}, tunai {{ $summary['payment']['cash'] }}" :segments="[
+                                ['label' => 'Transfer', 'value' => $summary['payment']['transfer']],
+                                ['label' => 'Tunai', 'value' => $summary['payment']['cash']],
+                            ]" />
+                        </div>
+                    </div>
+                </x-card.sheet>
             </div>
 
-            <x-owner.card class="flex flex-col">
-                <x-owner.card-header title="Aktivitas terbaru" />
+            <x-card.sheet class="flex flex-col">
+                <x-card.header title="Aktivitas terbaru" />
                 <ul class="px-4 pb-4 sm:px-5">
                     @foreach ($activity as $event)
-                        <x-owner.activity-item
+                        <x-stat.activity
                             :icon="$activityTypes[$event['type']]['icon']"
                             :title="$activityTypes[$event['type']]['title']"
-                            :subject="$event['type'] === 'restock' ? $event['count'].' barang' : ($event['subject'] ?? $event['reference'])"
+                            :tone="$activityTypes[$event['type']]['tone']"
+                            :subject="$event['type'] === 'restock' ? $event['count'].' barang' : ($event['subject'] ?? 'Pembeli umum')"
                             :at="$event['at']"
                             :amount="$event['amount']"
                             :href="match ($event['type']) {
@@ -215,7 +229,7 @@
                         />
                     @endforeach
                 </ul>
-            </x-owner.card>
+            </x-card.sheet>
         </div>
     </div>
 </x-layouts.owner>

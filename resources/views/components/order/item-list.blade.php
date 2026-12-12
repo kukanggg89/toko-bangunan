@@ -4,7 +4,7 @@
     @foreach ($items as $item)
         <li class="py-4 flex items-center gap-4">
             @if ($item->imageUrl())
-                <x-thumbnail :src="$item->imageUrl()" :alt="$item->product_name" :size="96" loading="lazy" class="h-16 w-16" />
+                <x-media.thumbnail :src="$item->imageUrl()" :alt="$item->product_name" :pixels="96" loading="lazy" class="h-16 w-16" />
             @endif
             <div class="flex-1 min-w-0">
                 @if ($item->productVariant->product->is_active)

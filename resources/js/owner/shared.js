@@ -1,25 +1,25 @@
-import { showToast } from '../features/toast';
+import { showToast } from '../ui/toast';
 import { formatRupiah } from '../lib/format';
 import { lockScroll, unlockScroll } from '../lib/scroll-lock';
 
 export { formatRupiah, showToast };
 
 export const ORDER_STATUS = {
-    awaiting_payment: { label: 'Menunggu Pembayaran', short: 'Menunggu Bayar', tone: 'bg-accent-soft text-accent-hover' },
-    awaiting_confirmation: { label: 'Menunggu Konfirmasi', short: 'Konfirmasi', tone: 'bg-warning-soft text-warning' },
-    processing: { label: 'Diproses', short: 'Diproses', tone: 'bg-info-soft text-info' },
-    shipped: { label: 'Dikirim', short: 'Dikirim', tone: 'bg-info-soft text-info' },
-    ready_for_pickup: { label: 'Siap Diambil', short: 'Siap Diambil', tone: 'bg-info-soft text-info' },
-    completed: { label: 'Selesai', short: 'Selesai', tone: 'bg-success-soft text-success' },
-    cancelled: { label: 'Dibatalkan', short: 'Dibatalkan', tone: 'bg-surface text-ink-muted' },
+    awaiting_payment: { label: 'Menunggu Pembayaran', short: 'Belum Bayar', tone: 'pending' },
+    awaiting_confirmation: { label: 'Menunggu Konfirmasi', short: 'Konfirmasi', tone: 'review' },
+    processing: { label: 'Diproses', short: 'Diproses', tone: 'progress' },
+    shipped: { label: 'Dikirim', short: 'Dikirim', tone: 'progress', icon: 'truck' },
+    ready_for_pickup: { label: 'Siap Diambil', short: 'Siap Diambil', tone: 'progress', icon: 'bag' },
+    completed: { label: 'Selesai', short: 'Selesai', tone: 'done' },
+    cancelled: { label: 'Dibatalkan', short: 'Dibatalkan', tone: 'cancel' },
 };
-
-export const BADGE_BASE = 'inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap';
 
 const dateTimeFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 const longDateFormat = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const relativeFormat = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
+
+export const FULFILLMENT_LABEL = { delivery: 'Delivery', pickup: 'Pick Up' };
 
 export const formatDateTime = (value) => (value ? dateTimeFormat.format(new Date(value)).replace('pukul ', '') : '');
 export const formatDate = (value) => (value ? dateFormat.format(new Date(value)) : '');
@@ -52,16 +52,6 @@ export function matchesSearch(search, ...fields) {
     return term === '' || fields.some((field) => String(field ?? '').toLowerCase().includes(term));
 }
 
-export function downloadCsv(filename, rows) {
-    const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
-    const csv = rows.map((row) => row.map(escape).join(',')).join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(link.href);
-}
-
 const dialogState = {
     dialog: null,
     dialogTrigger: null,
@@ -88,7 +78,9 @@ export const helpers = {
     relative: formatRelative,
     statusLabel: (status) => ORDER_STATUS[status]?.label ?? status,
     statusShort: (status) => ORDER_STATUS[status]?.short ?? status,
-    statusBadge: (status) => `${BADGE_BASE} ${ORDER_STATUS[status]?.tone ?? ''}`,
+    statusTone: (status) => ORDER_STATUS[status]?.tone ?? 'idle',
+    statusIcon: (status) => ORDER_STATUS[status]?.icon,
+    fulfillmentLabel: (method) => FULFILLMENT_LABEL[method] ?? method,
 };
 
 export function paginated(noun, perPage = 15) {
@@ -103,14 +95,45 @@ export function paginated(noun, perPage = 15) {
             return this.filtered.slice((this.page - 1) * perPage, this.page * perPage);
         },
 
-        get pageSummary() {
-            if (this.filtered.length === 0) return `0 ${noun}`;
+        pageNoun: noun,
+
+        get pageRange() {
             return `${(this.page - 1) * perPage + 1}-${Math.min(this.page * perPage, this.filtered.length)} dari ${this.filtered.length}`;
+        },
+
+        get pageItems() {
+            const near = [...new Set([1, this.page - 1, this.page, this.page + 1, this.totalPages])]
+                .filter((page) => page >= 1 && page <= this.totalPages)
+                .sort((a, b) => a - b);
+            return near.flatMap((page, index) => (index > 0 && page - near[index - 1] > 1 ? [`gap-${page}`, page] : [page]));
         },
 
         goTo(page) {
             this.page = Math.min(Math.max(1, page), this.totalPages);
             this.$refs.list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        },
+    };
+}
+
+export function sortable(key = 'created_at') {
+    return {
+        sortKey: key,
+        sortDir: 'desc',
+
+        sortList(list) {
+            const direction = this.sortDir === 'asc' ? 1 : -1;
+            return [...list].sort((a, b) => (a[this.sortKey] > b[this.sortKey] ? 1 : -1) * direction);
+        },
+
+        sortBy(next) {
+            this.sortDir = this.sortKey === next && this.sortDir === 'desc' ? 'asc' : 'desc';
+            this.sortKey = next;
+            this.page = 1;
+        },
+
+        ariaSort(next) {
+            if (this.sortKey !== next) return 'none';
+            return this.sortDir === 'asc' ? 'ascending' : 'descending';
         },
     };
 }

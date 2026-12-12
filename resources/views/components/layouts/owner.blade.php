@@ -75,7 +75,7 @@
             class="fixed inset-y-0 left-0 flex w-full max-w-72 flex-col overflow-y-auto bg-surface p-3 shadow-dialog"
         >
             <div class="mb-1 flex justify-end">
-                <x-icon-button icon="x" label="Tutup menu" variant="ghost" x-on:click="closeDrawer()" />
+                <x-button.icon icon="x" label="Tutup menu" variant="ghost" x-on:click="closeDrawer()" />
             </div>
             <x-layouts.owner-sidebar />
         </div>

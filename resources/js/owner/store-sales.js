@@ -1,16 +1,18 @@
-import { inDateRange, matchesSearch, nowIso, ownerPage, paginated, showToast, todayKey } from './shared';
+import { inDateRange, matchesSearch, nowIso, ownerPage, paginated, showToast, sortable, todayKey } from './shared';
 
 export const METHOD_LABEL = { cash: 'Tunai', transfer: 'Transfer/QRIS' };
 
 const sumTotal = (sales) => sales.reduce((total, sale) => total + sale.total, 0);
 
 export function storeSaleList(sales, detailBase) {
-    return ownerPage(paginated('nota'), {
+    return ownerPage(paginated('nota'), sortable(), {
         sales,
         search: '',
         method: '',
         range: { from: todayKey(), to: todayKey() },
         methodLabel: (method) => METHOD_LABEL[method],
+        saleStatus: (sale) => (sale.cancelled ? 'Dibatalkan' : 'Lunas'),
+        saleTone: (sale) => (sale.cancelled ? 'cancel' : 'done'),
 
         init() {
             ['search', 'method'].forEach((key) => this.$watch(key, () => { this.page = 1; }));
@@ -22,9 +24,9 @@ export function storeSaleList(sales, detailBase) {
         },
 
         get filtered() {
-            return this.sales.filter((sale) => matchesSearch(this.search, sale.number, sale.buyer_name)
+            return this.sortList(this.sales.filter((sale) => matchesSearch(this.search, sale.number, sale.buyer_name)
                 && (this.method === '' || sale.method === this.method)
-                && inDateRange(sale.created_at, this.range));
+                && inDateRange(sale.created_at, this.range)));
         },
 
         get paid() {
@@ -42,11 +44,6 @@ export function storeSaleList(sales, detailBase) {
 
         get hasFilters() {
             return this.search !== '' || this.method !== '' || this.range.from !== null;
-        },
-
-        itemSummary(sale) {
-            const [first, ...rest] = sale.items;
-            return rest.length ? `${first.name} +${rest.length} lainnya` : first.name;
         },
 
         detailUrl(sale) {

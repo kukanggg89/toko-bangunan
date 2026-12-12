@@ -14,7 +14,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
     <a href="{{ route('owner.dashboard') }}" class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 hover:bg-surface-alt/70">
-        <x-avatar initials="SJ" class="h-7 w-7" />
+        <x-media.avatar initials="SJ" class="h-7 w-7" />
         <span class="truncate font-display text-sm font-semibold tracking-tight text-ink">{{ $storeSettings['store_name'] }}</span>
     </a>
 
@@ -35,7 +35,7 @@
     <div class="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">
         <a href="{{ route('home') }}" class="{{ $itemClass }} text-ink-muted hover:bg-surface-alt/70 hover:text-ink">
             <x-icon name="arrow-up-right" class="h-[18px] w-[18px] shrink-0" />
-            <span>Lihat Toko</span>
+            <span>Lihat toko</span>
         </a>
         <form action="{{ route('logout') }}" method="POST">
             @csrf
@@ -46,8 +46,8 @@
         </form>
         @if ($currentUser)
             <div class="mt-2 flex items-center gap-2.5 px-2 py-1.5">
-                <x-avatar :initials="$currentUser->initials" class="h-8 w-8" />
-                <x-user-summary :user="$currentUser" />
+                <x-media.avatar :initials="$currentUser->initials" class="h-8 w-8" />
+                <x-layouts.user-summary :user="$currentUser" />
             </div>
         @endif
     </div>

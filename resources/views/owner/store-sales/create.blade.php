@@ -3,25 +3,22 @@
 @endphp
 
 <x-layouts.owner title="Catat penjualan" :back="['href' => route('owner.store-sales.index'), 'label' => 'Penjualan Toko']">
-    <div x-data="storeSaleForm(@js($variants), @js($nextNumber))" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-        <x-owner.card class="overflow-hidden">
-            <x-owner.card-header title="Pilih barang" />
-            <div class="border-t border-line px-4 py-4 sm:px-5">
-                <label for="sale-search" class="sr-only">Cari barang</label>
-                <div class="relative">
-                    <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-                    <input id="sale-search" x-ref="search" x-init="window.matchMedia('(min-width: 64rem)').matches && $el.focus()" type="search" x-model="query" autocomplete="off" placeholder="Cari nama barang atau merek" class="h-11 w-full rounded-full border border-ink/20 bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-ink/40 focus:border-ink focus:outline-none">
-                </div>
+    <div x-data="storeSaleForm(@js($variants), @js($nextNumber))" class="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <x-card.sheet class="overflow-hidden">
+            <x-card.header title="Pilih barang" />
+            <div class="px-4 pb-3 sm:px-5">
+                <x-form.search id="sale-search" label="Cari barang" model="query" input-ref="search" variant="filled" placeholder="Cari nama barang atau merek" x-init="window.matchMedia('(min-width: 64rem)').matches && $nextTick(() => $refs.search.focus())" />
             </div>
-            <ul class="max-h-[28rem] overflow-y-auto border-t border-line [scrollbar-gutter:stable]">
+            <ul class="max-h-[34rem] divide-y divide-line overflow-y-auto px-4 pb-2 [scrollbar-gutter:stable] sm:px-5">
                 <template x-for="variant in results" :key="variant.id">
-                    <li class="border-b border-line last:border-b-0">
-                        <button type="button" @click="add(variant)" :disabled="variant.stock === 0" class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60 disabled:pointer-events-none disabled:opacity-50 sm:px-5">
+                    <li>
+                        <button type="button" @click="add(variant)" :disabled="variant.stock === 0" class="-mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-xl px-2 py-3 text-left hover:bg-surface disabled:pointer-events-none disabled:opacity-50">
+                            <x-media.thumbnail src-expr="variant.image" size="md" />
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate text-sm font-medium text-ink" x-text="variant.name"></span>
                                 <span class="mt-0.5 flex gap-x-3 text-xs text-ink-muted tabular-nums">
                                     <span x-text="`${rupiah(variant.price)} / ${variant.unit}`"></span>
-                                    <span x-text="variant.stock === 0 ? 'Stok habis' : `Stok ${variant.stock}`"></span>
+                                    <span :class="variant.stock === 0 && 'font-medium text-danger'" x-text="variant.stock === 0 ? 'Stok habis' : `Stok ${variant.stock}`"></span>
                                 </span>
                             </span>
                             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors" :class="inCart(variant) ? 'bg-ink text-white' : 'bg-surface text-ink-muted'">
@@ -32,16 +29,15 @@
                     </li>
                 </template>
                 <li x-show="results.length === 0">
-                    <x-owner.empty icon="search" title="Barang tidak ditemukan" description="Coba kata kunci lain, misalnya nama merek." />
+                    <x-feedback.empty-state icon="search" title="Barang tidak ditemukan" />
                 </li>
             </ul>
-        </x-owner.card>
+        </x-card.sheet>
 
-        <x-owner.card class="lg:sticky lg:top-20">
-            <div class="flex min-h-14 items-center justify-between gap-3 px-4 py-2 sm:px-5">
-                <h2 class="font-display text-md font-medium text-ink">Nota</h2>
+        <x-card.sheet class="lg:sticky lg:top-20">
+            <x-card.header title="Nota">
                 <span class="text-xs text-ink-muted tabular-nums" x-text="nextNumber"></span>
-            </div>
+            </x-card.header>
 
             <div class="border-t border-line">
                 <ul x-show="lines.length > 0" class="divide-y divide-line">
@@ -65,10 +61,9 @@
                         </li>
                     </template>
                 </ul>
-                <div x-show="lines.length === 0" class="px-4 py-8 text-center sm:px-5">
-                    <p class="text-sm text-ink-muted">Pilih barang dari daftar untuk mulai mencatat.</p>
-                    <p x-show="errors.lines" x-text="errors.lines" class="error-text mt-1.5"></p>
-                </div>
+                <x-feedback.empty-state x-show="lines.length === 0" icon="receipt" title="Belum ada barang" class="py-8">
+                    <p x-show="errors.lines" x-text="errors.lines" class="error-text mt-2"></p>
+                </x-feedback.empty-state>
             </div>
 
             <div class="space-y-4 border-t border-line px-4 py-4 sm:px-5">
@@ -84,21 +79,18 @@
                     <x-form.field label="Nama pembeli" for="sale-buyer" optional>
                         <input id="sale-buyer" type="text" x-model="buyerName" maxlength="80" autocomplete="off" class="form-control h-11 px-3.5" placeholder="Pembeli umum">
                     </x-form.field>
-                    <div>
-                        <label for="sale-phone" class="mb-1.5 block text-sm font-medium text-ink">No. HP <span class="font-normal text-ink-muted">(opsional)</span></label>
+                    <x-form.field label="No. HP" for="sale-phone" error-expr="errors.phone" optional>
                         <input id="sale-phone" type="tel" inputmode="tel" x-model="buyerPhone" @input="delete errors.phone" :aria-invalid="Boolean(errors.phone)" aria-describedby="sale-phone-error" maxlength="16" autocomplete="off" class="form-control h-11 px-3.5" placeholder="08xx">
-                        <p id="sale-phone-error" x-show="errors.phone" x-text="errors.phone" class="error-text mt-1.5"></p>
-                    </div>
+                    </x-form.field>
                 </div>
-                <div>
-                    <label for="sale-note" class="mb-1.5 block text-sm font-medium text-ink">Catatan <span class="font-normal text-ink-muted">(opsional)</span></label>
+                <x-form.field label="Catatan" for="sale-note" optional>
                     <textarea id="sale-note" x-model="note" rows="2" maxlength="200" class="form-control p-3.5" placeholder="Misal: diambil sore"></textarea>
-                </div>
+                </x-form.field>
             </div>
 
-            <div class="border-t border-line px-4 py-4 sm:px-5">
-                <div class="flex items-baseline justify-between gap-3">
-                    <span class="text-sm text-ink-muted" x-text="`Total ${itemCount} barang`"></span>
+            <div class="px-4 pb-4 sm:px-5 sm:pb-5">
+                <div class="flex items-baseline justify-between gap-3 rounded-2xl bg-surface p-4">
+                    <span class="text-sm font-medium text-ink" x-text="`Total ${itemCount} barang`"></span>
                     <span class="font-display text-xl font-semibold tabular-nums text-ink" x-text="rupiah(total)"></span>
                 </div>
                 <p x-show="errors.stock" x-text="errors.stock" class="error-text mt-2"></p>
@@ -106,20 +98,20 @@
                     <span x-text="saving ? 'Menyimpan...' : 'Simpan nota'"></span>
                 </x-button>
             </div>
-        </x-owner.card>
+        </x-card.sheet>
 
-        <x-owner.dialog name="saved" title="Nota tersimpan" description-expr="saved?.number ?? ''" meta-expr="saved ? methodLabel(saved.method) : ''">
+        <x-dialog.named name="saved" title="Nota tersimpan" description-expr="saved?.number ?? ''" meta-expr="saved ? methodLabel(saved.method) : ''">
             <div class="flex flex-col items-center py-2 text-center">
                 <span class="grid h-12 w-12 place-items-center rounded-full bg-success-soft text-success">
                     <x-icon name="check" class="h-6 w-6" />
                 </span>
                 <p class="mt-4 font-display text-2xl font-semibold tabular-nums text-ink" x-text="saved ? rupiah(saved.total) : ''"></p>
-                <p class="mt-1 text-sm text-ink-muted" x-text="saved ? `${saved.items} barang, stok sudah dipotong.` : ''"></p>
+                <p class="mt-1 text-sm text-ink-muted" x-text="saved ? `${saved.items} barang` : ''"></p>
             </div>
             <x-slot:footer>
                 <x-button variant="outline" :href="route('owner.store-sales.index')">Lihat daftar nota</x-button>
                 <x-button x-on:click="startNew()">Catat nota baru</x-button>
             </x-slot:footer>
-        </x-owner.dialog>
+        </x-dialog.named>
     </div>
 </x-layouts.owner>

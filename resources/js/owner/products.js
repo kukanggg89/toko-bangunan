@@ -25,7 +25,7 @@ export function productList(products, editBase) {
 
         get categoryOptions() {
             const names = [...new Set(this.products.map((product) => product.category))].sort();
-            return [{ value: '', label: 'Semua kategori' }, ...names.map((name) => ({ value: name, label: name }))];
+            return [{ value: '', label: 'Semua' }, ...names.map((name) => ({ value: name, label: name }))];
         },
 
         get filtered() {

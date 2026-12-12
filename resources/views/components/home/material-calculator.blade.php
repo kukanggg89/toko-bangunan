@@ -1,17 +1,17 @@
 @props(['materials'])
 
 <div x-data="materialCalculator(@js($materials))" class="rounded-3xl bg-surface p-6 sm:p-9">
-    <h2 class="pb-5 border-b border-line/80 font-display text-2xl sm:text-title font-medium text-ink">Hitung Kebutuhan</h2>
+    <h2 class="pb-5 border-b border-line/80 font-display text-2xl sm:text-title font-medium text-ink">Hitung kebutuhan</h2>
 
-    <x-chip-row class="mt-6" role="group" aria-label="Bahan">
+    <x-navigation.chip-row class="mt-6" role="group" aria-label="Bahan">
         @foreach ($materials as $index => $material)
-            <x-chip
+            <x-navigation.chip
                 x-on:click="selectMaterial({{ $index }})"
                 x-bind:aria-pressed="materialIndex === {{ $index }}"
                 :aria-pressed="$loop->first ? 'true' : 'false'"
-            >{{ $material['name'] }}</x-chip>
+            >{{ $material['name'] }}</x-navigation.chip>
         @endforeach
-    </x-chip-row>
+    </x-navigation.chip-row>
 
     <x-calculator.amount-field id="home-calc-amount" class="mt-7" />
 

@@ -1,11 +1,11 @@
-@props(['orderNumber', 'label' => 'Batalkan Pesanan', 'triggerVariant' => 'danger-outline', 'triggerSize' => 'md'])
+@props(['orderNumber', 'label' => 'Batalkan pesanan', 'triggerVariant' => 'danger-outline', 'triggerSize' => 'md'])
 
-<x-confirm-action
+<x-dialog.confirm
     :action="route('account.orders.cancel', $orderNumber)"
     :label="$label"
     title="Batalkan pesanan ini?"
     description="Pesanan yang dibatalkan tidak bisa dilanjutkan lagi."
-    confirmLabel="Ya, Batalkan"
+    confirmLabel="Batalkan pesanan"
     :danger="true"
     :triggerVariant="$triggerVariant"
     :triggerSize="$triggerSize"

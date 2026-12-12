@@ -27,7 +27,7 @@
             </div>
 
             <div class="md:col-span-4 flex items-center md:justify-center self-center">
-                <x-brand-logo :name="$storeSettings['store_name']" :inverse="true" />
+                <x-media.brand-logo :name="$storeSettings['store_name']" :inverse="true" />
             </div>
 
             <div class="md:col-span-4 md:text-right text-sm text-night-muted">

@@ -91,7 +91,7 @@ class CheckoutService
     private function verifyDeliveryAddress(User $user, array $input): array
     {
         if (! $this->fulfillment->isDeliveryOpen()) {
-            return ['error' => 'Pengiriman belum tersedia. Pilih Ambil di Toko.'];
+            return ['error' => 'Pengiriman belum tersedia. Pilih Pick Up.'];
         }
 
         $isNew = $input['saved_address_id'] === 'new';
@@ -115,7 +115,7 @@ class CheckoutService
 
         if ($verified === null) {
             return ['error' => $isNew
-                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
+                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Pick Up.'
                 : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
         }
 
@@ -194,7 +194,7 @@ class CheckoutService
     private function deliveryDetails(User $user, array $input, ?array $verified = null): array
     {
         if (! $this->fulfillment->isDeliveryOpen()) {
-            return ['error' => 'Pengiriman belum tersedia. Pilih Ambil di Toko.'];
+            return ['error' => 'Pengiriman belum tersedia. Pilih Pick Up.'];
         }
 
         $isNew = $input['saved_address_id'] === 'new';
@@ -216,7 +216,7 @@ class CheckoutService
             || (float) $verified['lng'] !== (float) $address->longitude
         ) {
             return ['error' => $isNew
-                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Ambil di Toko.'
+                ? 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta, atau pilih Pick Up.'
                 : 'Alamat tersimpan tidak dapat diverifikasi. Pilih alamat lain atau buat alamat baru.'];
         }
 

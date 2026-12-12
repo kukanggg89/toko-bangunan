@@ -1,20 +1,23 @@
 import autoAnimate from '@formkit/auto-animate';
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 
-const relativeTime = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
-const RELATIVE_STEPS = [
-    ['year', 31536000],
-    ['month', 2592000],
-    ['day', 86400],
-    ['hour', 3600],
-    ['minute', 60],
+const SHORT_DATE = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+const ELAPSED_STEPS = [
+    [86400, 'hari'],
+    [3600, 'jam'],
+    [60, 'mnt'],
 ];
 
 function describeSince(date) {
-    const seconds = Math.round((date.getTime() - Date.now()) / 1000);
-    const [unit, size] = RELATIVE_STEPS.find(([, step]) => Math.abs(seconds) >= step) ?? ['second', 1];
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    const [size, unit] = ELAPSED_STEPS.find(([step]) => seconds >= step) ?? [];
+    if (!size) return 'baru saja';
 
-    return Math.abs(seconds) < 45 ? 'baru saja' : relativeTime.format(Math.round(seconds / size), unit);
+    const amount = Math.floor(seconds / size);
+    if (unit === 'hari' && amount >= 7) return SHORT_DATE.format(date);
+    if (unit === 'hari' && amount === 1) return 'kemarin';
+
+    return `${amount} ${unit} lalu`;
 }
 
 let tooltip = null;
