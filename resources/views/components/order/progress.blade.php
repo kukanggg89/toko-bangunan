@@ -43,7 +43,7 @@
                     {{ $step->shortLabel() }}
                 </span>
                 @if ($time)
-                    <span class="mt-0.5 text-[0.6875rem] sm:text-xs text-ink-muted tabular-nums">{{ $time->format('d M, H:i') }}</span>
+                    <span class="mt-0.5 text-[0.6875rem] sm:text-xs text-ink-muted tabular-nums">{{ $time->translatedFormat('j M, H.i') }}</span>
                 @endif
             </li>
         @endforeach

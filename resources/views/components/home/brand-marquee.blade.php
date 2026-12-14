@@ -18,7 +18,7 @@
             @for ($copy = 0; $copy < $trackCopies; $copy++)
                 @foreach ($brands as $brand)
                     <li class="brand-marquee-item" @if ($copy > 0) aria-hidden="true" @endif>
-                        <x-picture
+                        <x-media.picture
                             :src="'/images/brands/'.$brand['file'].'.png'"
                             :alt="$copy > 0 ? '' : $brand['name']"
                             :width="$brand['width']"

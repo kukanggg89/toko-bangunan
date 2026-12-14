@@ -18,7 +18,7 @@
 
     <div data-hero-visual class="hero-bento relative mt-7 sm:mt-10">
         <div class="absolute inset-0 overflow-hidden rounded-3xl bg-surface">
-            <x-picture
+            <x-media.picture
                 src="/images/hero-house.jpg"
                 alt="Deretan rumah beton minimalis yang sedang dibangun"
                 width="1280"
@@ -30,7 +30,7 @@
         </div>
 
         <div class="notch-br">
-            <x-arrow-button :href="route('catalog.index')">Belanja Sekarang</x-arrow-button>
+            <x-button.arrow :href="route('catalog.index')">Belanja sekarang</x-button.arrow>
         </div>
     </div>
 

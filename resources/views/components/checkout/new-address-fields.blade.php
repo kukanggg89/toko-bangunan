@@ -19,7 +19,7 @@
         <input type="hidden" name="longitude" x-bind:value="pin ? pin.lng : ''" value="{{ old('longitude') }}">
     </div>
 
-    <x-form.field label="Alamat Lengkap" for="street">
+    <x-form.field label="Alamat lengkap" for="street">
         <x-form.textarea name="street" :value="old('street')" rows="3" required autocomplete="street-address" x-ref="street" placeholder="Jalan, nomor rumah, RT/RW, kelurahan" />
     </x-form.field>
 
@@ -28,11 +28,11 @@
     </x-form.field>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <x-form.field label="Nama Penerima" for="recipient_name">
+        <x-form.field label="Nama penerima" for="recipient_name">
             <x-form.input name="recipient_name" :value="old('recipient_name', $user->name)" required autocomplete="name" />
         </x-form.field>
 
-        <x-form.field label="Nomor HP Penerima" for="recipient_phone">
+        <x-form.field label="Nomor HP penerima" for="recipient_phone">
             <x-form.input type="tel" name="recipient_phone" :value="old('recipient_phone', $user->phone)" required autocomplete="tel" placeholder="08xx-xxxx-xxxx" />
         </x-form.field>
     </div>

@@ -1,46 +1,23 @@
 import Alpine from 'alpinejs';
-import checkoutForm from './components/checkout-form';
-import confirmDialog from './components/confirm-dialog';
-import customSelect from './components/custom-select';
-import accordion from './components/accordion';
-import headerNav from './components/header-nav';
-import homeCatalog from './components/home-catalog';
-import materialCalculator from './components/material-calculator';
-import productVariants from './components/product-variants';
-import storeMap from './components/store-map';
-import { initAjaxAddToCart, initCartAutoUpdate } from './features/cart';
-import { releasePointerFocusOnLeave } from './features/focus';
-import { initCopyButtons, initDoubleSubmitGuard } from './features/forms';
-import { initMotion } from './features/motion';
-import { initPaymentCountdowns, initPaymentProgress, initPaymentProofPreview } from './features/payment';
-import { initQuantitySteppers } from './features/quantity-stepper';
-import { initToasts } from './features/toast';
-import { initFormValidation } from './features/validation';
+import collapse from '@alpinejs/collapse';
+import focus from '@alpinejs/focus';
+import morph from '@alpinejs/morph';
+import ajax from '@imacrayon/alpine-ajax';
+import { registerOwner } from './owner';
+import { initStore, registerStore } from './store';
+import { initUi, registerUi } from './ui';
 
-Alpine.data('headerNav', headerNav);
-Alpine.data('customSelect', customSelect);
-Alpine.data('homeCatalog', homeCatalog);
-Alpine.data('materialCalculator', materialCalculator);
-Alpine.data('productVariants', productVariants);
-Alpine.data('accordion', accordion);
-Alpine.data('confirmDialog', confirmDialog);
-Alpine.data('checkoutForm', checkoutForm);
-Alpine.data('storeMap', storeMap);
+Alpine.plugin(focus);
+Alpine.plugin(collapse);
+Alpine.plugin(morph);
+Alpine.plugin(ajax);
+
+registerUi(Alpine);
+registerStore(Alpine);
+registerOwner(Alpine);
 
 window.Alpine = Alpine;
 Alpine.start();
-releasePointerFocusOnLeave();
 
-document.addEventListener('DOMContentLoaded', () => {
-    initMotion();
-    initToasts();
-    initFormValidation();
-    initQuantitySteppers();
-    initAjaxAddToCart();
-    initCartAutoUpdate();
-    initDoubleSubmitGuard();
-    initCopyButtons();
-    initPaymentProofPreview();
-    initPaymentCountdowns();
-    initPaymentProgress();
-});
+initUi();
+initStore();

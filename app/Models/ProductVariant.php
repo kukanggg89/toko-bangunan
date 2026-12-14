@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['product_id', 'brand_id', 'unit_id', 'variant_name', 'price', 'min_stock', 'calculator_basis', 'capacity_per_unit', 'waste_percent', 'is_active'])]
+#[Fillable(['product_id', 'brand_id', 'unit_id', 'variant_name', 'color_code', 'color_hex', 'price', 'min_stock', 'calculator_basis', 'capacity_per_unit', 'waste_percent', 'is_active'])]
 class ProductVariant extends Model
 {
     protected function casts(): array

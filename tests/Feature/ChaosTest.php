@@ -20,6 +20,6 @@ class ChaosTest extends TestCase
         $this->get('/')
             ->assertStatus(500)
             ->assertSee('Terjadi gangguan')
-            ->assertSee('Kembali ke Beranda');
+            ->assertSee('Kembali ke beranda');
     }
 }

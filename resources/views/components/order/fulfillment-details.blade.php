@@ -24,7 +24,7 @@
 @endphp
 
 <div {{ $attributes }}>
-    <h2 class="heading-section">{{ $order->isPickup() ? 'Ambil di Toko' : 'Pengiriman' }}</h2>
+    <h2 class="heading-section">{{ \App\Enums\FulfillmentMethod::from($order->fulfillment_method)->label() }}</h2>
     <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
         @foreach ($details as [$label, $value, $isWide])
             @continue(blank($value))
@@ -35,6 +35,6 @@
         @endforeach
     </dl>
     @if ($directionsUrl)
-        <x-button :href="$directionsUrl" variant="outline" size="sm" trailingIcon="arrow-up-right" target="_blank" rel="noopener" class="mt-5">Petunjuk Arah</x-button>
+        <x-button :href="$directionsUrl" variant="outline" size="sm" trailingIcon="arrow-up-right" target="_blank" rel="noopener" class="mt-5">Petunjuk arah</x-button>
     @endif
 </div>

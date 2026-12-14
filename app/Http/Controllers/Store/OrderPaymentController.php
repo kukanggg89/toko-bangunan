@@ -28,7 +28,7 @@ class OrderPaymentController extends Controller
                 ->with('info', 'Pesanan ini sudah tidak menunggu pembayaran.');
         }
 
-        return view('store.payment', ['order' => $this->orderQueryService->detail($order)]);
+        return view('store.orders.payment', ['order' => $this->orderQueryService->detail($order)]);
     }
 
     public function store(UploadPaymentRequest $request, Order $order): RedirectResponse

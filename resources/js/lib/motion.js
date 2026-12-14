@@ -5,3 +5,7 @@ export function prefersReducedMotion() {
 export function scrollBehavior() {
     return prefersReducedMotion() ? 'auto' : 'smooth';
 }
+
+export function afterNextPaint(callback) {
+    requestAnimationFrame(() => requestAnimationFrame(callback));
+}

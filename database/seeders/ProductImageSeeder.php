@@ -18,7 +18,7 @@ class ProductImageSeeder extends Seeder
             $source = $this->sourceFor($product->slug);
 
             if ($source !== null) {
-                $product->images()->create(['path' => $images->store($source, $product->slug), 'sort_order' => 0]);
+                $product->images()->updateOrCreate(['path' => $images->store($source, $product->slug), 'sort_order' => 0]);
             }
         }
     }

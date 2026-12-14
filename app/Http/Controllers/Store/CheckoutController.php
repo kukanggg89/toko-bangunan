@@ -46,7 +46,7 @@ class CheckoutController extends Controller
             return $this->redirectForShortage($checkout['shortages'], $isDirect);
         }
 
-        return view('store.checkout', $checkout + [
+        return view('store.checkout.index', $checkout + [
             'idempotencyKey' => Str::uuid()->toString(),
             'isDirect' => $isDirect,
         ]);

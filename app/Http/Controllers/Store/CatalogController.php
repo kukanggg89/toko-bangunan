@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\CatalogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -18,11 +20,20 @@ class CatalogController extends Controller
         $sort = (string) $request->query('urut', 'terbaru');
         $selectedCategory = $categorySlug !== '' ? $this->catalogService->findCategoryBySlug($categorySlug) : null;
 
-        return view('store.catalog', [
+        return view('store.products.index', [
             'products' => $this->catalogService->browse($search, $selectedCategory, $sort),
             'selectedCategory' => $selectedCategory,
             'search' => $search,
             'sort' => $sort,
+        ]);
+    }
+
+    public function suggest(Request $request): JsonResponse
+    {
+        $search = Str::limit(trim((string) $request->query('q', '')), 60, '');
+
+        return response()->json([
+            'items' => mb_strlen($search) < 2 ? [] : $this->catalogService->suggest($search),
         ]);
     }
 
@@ -34,7 +45,7 @@ class CatalogController extends Controller
             ?? $variants->firstWhere(fn (array $variant): bool => $variant['stock'] > 0)
             ?? $variants->first();
 
-        return view('store.product-detail', [
+        return view('store.products.show', [
             'product' => $product,
             'variants' => $product['variants'],
             'selected' => $selected,

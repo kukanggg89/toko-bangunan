@@ -1,12 +1,12 @@
 @props(['items', 'subtotal', 'isDelivery'])
 
-<x-panel {{ $attributes }}>
+<x-card.panel {{ $attributes }}>
     <h2 class="heading-card">Ringkasan</h2>
 
     <ul class="mt-4 divide-y divide-line">
         @foreach ($items as $item)
             <li class="flex items-center gap-3 py-3.5">
-                <x-thumbnail :src="$item['image']" :size="112" class="h-14 w-14" />
+                <x-media.thumbnail :src="$item['image']" :pixels="112" class="h-14 w-14" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-ink">{{ $item['name'] }}</p>
                     @if ($item['label'] !== '')
@@ -26,16 +26,16 @@
     </x-form.field>
 
     <dl class="space-y-4 border-y border-line py-5">
-        <x-summary-row label="Subtotal">@rupiah($subtotal)</x-summary-row>
-        <x-summary-row label="Ongkir">
+        <x-checkout.summary-row label="Subtotal">@rupiah($subtotal)</x-checkout.summary-row>
+        <x-checkout.summary-row label="Ongkir">
             <x-slot:hint x-show="estimateText" x-text="estimateText" x-cloak></x-slot:hint>
             <span x-text="shippingText">{{ $isDelivery ? 'Pilih alamat' : 'Gratis' }}</span>
-        </x-summary-row>
+        </x-checkout.summary-row>
     </dl>
 
     <dl class="mt-5">
-        <x-summary-row label="Total" :total="true"><span x-text="totalText">@rupiah($subtotal)</span></x-summary-row>
+        <x-checkout.summary-row label="Total" :total="true"><span x-text="totalText">@rupiah($subtotal)</span></x-checkout.summary-row>
     </dl>
 
-    <x-button type="submit" size="lg" data-loading-text="Membuat Pesanan..." class="mt-6 w-full">Buat Pesanan</x-button>
-</x-panel>
+    <x-button type="submit" size="lg" data-loading-text="Membuat Pesanan..." class="mt-6 w-full">Buat pesanan</x-button>
+</x-card.panel>

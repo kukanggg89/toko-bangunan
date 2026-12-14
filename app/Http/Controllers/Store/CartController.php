@@ -19,7 +19,7 @@ class CartController extends Controller
 
     public function index(Request $request): View
     {
-        return view('store.cart', $this->cartService->summaryFor($request->user()->id));
+        return view('store.checkout.cart', $this->cartService->summaryFor($request->user()->id));
     }
 
     public function store(AddToCartRequest $request): RedirectResponse|JsonResponse

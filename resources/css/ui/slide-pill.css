@@ -1,0 +1,18 @@
+.slide-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    background-color: var(--color-canvas);
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    transition:
+        transform 280ms var(--ease-out-quint),
+        width 280ms var(--ease-out-quint),
+        opacity 150ms ease;
+}
+
+.slide-pill-dark {
+    background-color: var(--color-ink);
+    box-shadow: none;
+}

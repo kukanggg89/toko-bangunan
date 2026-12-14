@@ -93,7 +93,7 @@ class FulfillmentService
         return $dates;
     }
 
-    private function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
+    public function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
     {
         $latDelta = deg2rad($toLat - $fromLat);
         $lngDelta = deg2rad($toLng - $fromLng);

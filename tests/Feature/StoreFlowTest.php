@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Address;
+use App\Models\Brand;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Payment;
@@ -17,9 +18,11 @@ use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\PaymentService;
 use App\Services\ProductImageService;
+use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -47,10 +50,51 @@ class StoreFlowTest extends TestCase
         $this->get('/produk?q=Gresik')->assertOk()->assertSee('Semen')->assertSee('Rp 50.000')->assertDontSee('Kayu Meranti');
         $this->get('/produk?q=tidakada999')->assertOk()->assertSee('Produk tidak ditemukan');
         $this->get('/produk/semen')->assertOk()->assertSee('Rp 50.000');
-        $this->get('/kontak')->assertOk()->assertSee('Ongkos Kirim per Jarak');
+        $this->get('/kontak')->assertOk()->assertSee('Ongkos kirim per jarak');
         $this->get('/privasi')->assertOk()->assertSee('Kebijakan Privasi');
         $this->get('/login')->assertOk()->assertSee('Masuk');
         $this->get('/register')->assertOk()->assertSee('Buat akun');
+    }
+
+    public function test_search_suggestions_match_products_and_ignore_short_terms(): void
+    {
+        $this->getJson('/produk/saran?q=Gresik')
+            ->assertOk()
+            ->assertJsonPath('items.0.name', 'Semen')
+            ->assertJsonPath('items.0.price', 50000)
+            ->assertJsonPath('items.0.unit', 'sak')
+            ->assertJsonMissing(['name' => 'Kayu Meranti']);
+        $this->getJson('/produk/saran?q=besi')->assertOk()->assertJsonPath('items.0.name', 'Besi Beton');
+        $this->getJson('/produk/saran?q=s')->assertOk()->assertExactJson(['items' => []]);
+        $this->getJson('/produk/saran?q=tidakada999')->assertOk()->assertExactJson(['items' => []]);
+    }
+
+    public function test_product_detail_links_calculable_material_to_preselected_calculator(): void
+    {
+        $this->get('/produk/semen')->assertOk()->assertSee('/kalkulator?bahan=semen', false);
+        $this->get('/produk/kuas-cat')->assertOk()->assertDontSee('Hitung kebutuhan bahan');
+        $preselected = $this->get('/kalkulator?bahan=pasir-campur')->assertOk();
+        $this->assertSame('pasir-campur', $preselected->viewData('materials')[$preselected->viewData('selectedIndex')]['slug']);
+        $this->assertSame(0, $this->get('/kalkulator?bahan=tidakada')->viewData('selectedIndex'));
+    }
+
+    public function test_catalog_seeder_updates_old_catalog_without_duplicating_stock(): void
+    {
+        $tinerB = Product::where('slug', 'tiner-b')->firstOrFail();
+        $tinerB->variants()->update(['brand_id' => Brand::firstOrCreate(['name' => 'Avian'])->id]);
+        $paint = Product::where('slug', 'cat-kayu-1-kg')->firstOrFail();
+        $oldPaint = $paint->variants()->create(['brand_id' => $paint->variants()->value('brand_id'), 'unit_id' => $paint->variants()->value('unit_id'), 'variant_name' => 'Putih', 'price' => 85000]);
+        $stockBefore = StockMovement::count();
+
+        $this->seed(CatalogSeeder::class);
+
+        $this->assertSame(['Srikaya Emas'], $tinerB->variants()->with('brand')->get()->pluck('brand.name')->unique()->values()->all());
+        $this->assertFalse($oldPaint->fresh()->is_active);
+        $this->assertSame($stockBefore, StockMovement::count());
+        $this->get(route('catalog.show', ['slug' => 'cat-tembok-5-kg']))
+            ->assertOk()
+            ->assertSee('Cari nama atau kode')
+            ->assertSee('Stone Grey');
     }
 
     public function test_calculator_lists_only_sellable_materials_with_capacity(): void
@@ -65,12 +109,12 @@ class StoreFlowTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee(route('calculator'))
-            ->assertSeeInOrder(['Hitung Kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
+            ->assertSeeInOrder(['Hitung kebutuhan', 'Cat Tembok 5 kg', 'Semen', 'Besi Beton', 'Hitung bahan lain']);
 
         ProductVariant::whereNotNull('calculator_basis')->update(['is_active' => false]);
 
         $this->get('/kalkulator')->assertOk()->assertSee('Kalkulator belum tersedia');
-        $this->get('/')->assertOk()->assertDontSee('Hitung Kebutuhan');
+        $this->get('/')->assertOk()->assertDontSee('Hitung kebutuhan');
     }
 
     public function test_product_photo_is_stored_as_square_formats_and_shown_on_card(): void
@@ -173,12 +217,14 @@ class StoreFlowTest extends TestCase
 
         $this->get('/checkout')->assertOk()->assertSee('Jl. Cendana Blok B No. 7')->assertSee('km, gratis ongkir');
 
+        $this->fakePhoton(-6.33176, 106.83512);
+
         $payload = [
             'fulfillment_method' => 'delivery',
             'saved_address_id' => 'new',
             'recipient_name' => 'Rina Kusuma',
             'recipient_phone' => '0813-8821-4402',
-            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'street' => 'Jl. Lenteng Agung Raya No. 3, Jagakarsa, Jakarta Selatan',
             'latitude' => -6.33176,
             'longitude' => 106.83512,
             'address_label' => 'Proyek Beji',
@@ -200,6 +246,8 @@ class StoreFlowTest extends TestCase
     {
         $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
         $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhoton(-6.2, 106.83512);
 
         $this->post('/checkout', [
             'fulfillment_method' => 'delivery',
@@ -223,6 +271,232 @@ class StoreFlowTest extends TestCase
         $this->assertSame(0, Order::count());
         $this->assertSame(1, Address::count());
         $this->assertSame(1, CartItem::count());
+    }
+
+    public function test_checkout_rejects_forged_coordinates_near_store(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-forged-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+    }
+
+    public function test_checkout_accepts_address_verified_by_reverse_geocoding(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Raya Tole Iskandar No. 5, Pancoran Mas, Depok',
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-reverse-001',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertEqualsWithDelta(0.0, (float) $order->shipping_distance_km, 0.05);
+    }
+
+    public function test_checkout_rejects_delivery_when_address_cannot_be_verified(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        Http::fake([
+            'photon.komoot.io/*' => Http::response(null, 500),
+            'nominatim.openstreetmap.org/*' => Http::response(null, 500),
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Proyek Baru No. 3, Beji',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-unverified-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+    }
+
+    public function test_checkout_rejects_saved_address_with_forged_coordinates(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        Address::where('label', 'Rumah')->update([
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+        ]);
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => (string) Address::where('label', 'Rumah')->value('id'),
+            'idempotency_key' => 'test-saved-forged-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertEqualsWithDelta(-6.40376, (float) Address::where('label', 'Rumah')->value('latitude'), 0.00001);
+    }
+
+    public function test_checkout_uses_client_pin_when_geocode_returns_coarse_point(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhoton(-6.35, 106.83512);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Lenteng Agung Raya No. 3, Jagakarsa, Jakarta Selatan',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-coarse-geocode-001',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(20000, $order->shipping_fee);
+        $this->assertEqualsWithDelta(8.0, (float) $order->shipping_distance_km, 0.05);
+        $this->assertEqualsWithDelta(-6.33176, (float) $order->shipping_latitude, 0.00001);
+        $this->assertEqualsWithDelta(106.83512, (float) $order->shipping_longitude, 0.00001);
+    }
+
+    public function test_checkout_accepts_address_when_geocode_falls_back_to_far_city_point(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhoton(-6.30, 106.80);
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Tole Iskandar',
+            'village' => 'Depok',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Raya Tole Iskandar No. 5, Pancoran Mas, Depok',
+            'latitude' => -6.40376,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-far-city-geocode-001',
+        ])->assertRedirect();
+
+        $order = Order::sole();
+        $this->assertSame('delivery', $order->fulfillment_method);
+        $this->assertSame(0, $order->shipping_fee);
+        $this->assertEqualsWithDelta(0.0, (float) $order->shipping_distance_km, 0.05);
+    }
+
+    public function test_checkout_rejects_reverse_match_on_single_common_word(): void
+    {
+        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user']);
+        $this->post('/keranjang', ['variant_id' => $this->variantOf('Semen', 'Gresik')->id, 'quantity' => 1]);
+
+        $this->fakePhotonEmpty();
+        $this->fakeNominatimReverse([
+            'road' => 'Jalan Taman Indah',
+            'city_district' => 'Pancoran Mas',
+            'city' => 'Depok',
+            'postcode' => '16436',
+        ]);
+
+        $this->post('/checkout', [
+            'fulfillment_method' => 'delivery',
+            'saved_address_id' => 'new',
+            'recipient_name' => 'Rina Kusuma',
+            'recipient_phone' => '0813-8821-4402',
+            'street' => 'Jl. Taman Sari No. 1, Beji, Depok',
+            'latitude' => -6.33176,
+            'longitude' => 106.83512,
+            'idempotency_key' => 'test-single-word-001',
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(1, Address::count());
+    }
+
+    private function fakePhoton(float $latitude, float $longitude): void
+    {
+        Http::fake([
+            'photon.komoot.io/*' => Http::response([
+                'features' => [[
+                    'geometry' => ['coordinates' => [$longitude, $latitude]],
+                    'properties' => ['name' => 'Jl. Proyek Baru'],
+                ]],
+            ], 200),
+        ]);
+    }
+
+    private function fakePhotonEmpty(): void
+    {
+        Http::fake([
+            'photon.komoot.io/*' => Http::response(['features' => []], 200),
+        ]);
+    }
+
+    private function fakeNominatimReverse(array $address): void
+    {
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([
+                'address' => $address,
+            ], 200),
+        ]);
     }
 
     public function test_guest_is_redirected_to_login_when_adding_to_cart_and_returns_after_login(): void
@@ -312,7 +586,7 @@ class StoreFlowTest extends TestCase
         $this->post($orderUrl.'/terima')->assertSessionHas('error');
 
         $this->advanceOrder($order, OrderStatus::Processing, OrderStatus::ReadyForPickup);
-        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah Diambil');
+        $this->get($orderUrl)->assertOk()->assertSee('Siap Diambil')->assertSee('Sudah diambil');
 
         $this->post($orderUrl.'/terima')->assertSessionHas('success');
         $this->post($orderUrl.'/terima')->assertSessionHas('error');
@@ -351,7 +625,7 @@ class StoreFlowTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles('payment_proofs'));
 
         $this->get('/pesanan/'.$order->order_number.'/bayar')->assertRedirect($orderUrl);
-        $this->get($orderUrl)->assertOk()->assertSee('Anda membatalkan pesanan ini.')->assertSee('Pesan Ulang');
+        $this->get($orderUrl)->assertOk()->assertSee('Anda membatalkan pesanan ini.')->assertSee('Pesan ulang');
     }
 
     public function test_overdue_order_expires_once_and_rejects_late_proof(): void
@@ -449,10 +723,10 @@ class StoreFlowTest extends TestCase
 
         $this->post('/logout')->assertRedirect('/');
         $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');
-        $this->get('/owner')->assertOk()->assertSee('Halo, Pak Hendra');
+        $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
         $this->get('/login')->assertRedirect('/owner');
         $this->get($orderUrl)->assertOk();
-        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim Bukti', false);
+        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim bukti', false);
     }
 
     public function test_buyer_cannot_open_another_users_payment_proof_through_own_order(): void
