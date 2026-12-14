@@ -351,6 +351,109 @@ class OwnerSecurityTest extends TestCase
         $this->assertSame(now()->addDay()->toDateString(), $order->fresh()->pickup_date->toDateString());
     }
 
+    public function test_same_proof_file_cannot_be_reused_for_another_order(): void
+    {
+        $first = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $second = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $this->loginBuyer();
+
+        $this->post('/pesanan/'.$first->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('success');
+        $this->assertSame(OrderStatus::AwaitingConfirmation, $first->fresh()->status);
+        $this->assertNotNull(Payment::firstOrFail()->proof_hash);
+
+        $this->post('/pesanan/'.$second->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('error');
+        $this->assertSame(OrderStatus::AwaitingPayment, $second->fresh()->status);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_different_proof_file_is_accepted_for_another_order(): void
+    {
+        $first = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $second = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $this->loginBuyer();
+
+        $this->post('/pesanan/'.$first->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('success');
+        $this->post('/pesanan/'.$second->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => UploadedFile::fake()->image('bukti-lain.png', 40, 30),
+        ])->assertSessionHas('success');
+        $this->assertSame(OrderStatus::AwaitingConfirmation, $second->fresh()->status);
+    }
+
+    public function test_proof_can_be_reused_after_owner_rejects_it(): void
+    {
+        $first = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $second = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $this->loginBuyer();
+        $this->post('/pesanan/'.$first->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('success');
+        $this->post('/logout');
+
+        $this->loginOwner();
+        $this->postJson('/owner/pesanan/'.$first->order_number.'/tolak-pembayaran', ['reason' => 'Salah pesanan'])->assertSuccessful();
+        $this->post('/logout');
+
+        $this->loginBuyer();
+        $this->post('/pesanan/'.$second->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('success');
+        $this->assertSame(OrderStatus::AwaitingConfirmation, $second->fresh()->status);
+    }
+
+    public function test_legacy_proof_without_hash_is_backfilled_and_blocks_reuse(): void
+    {
+        Storage::fake('local');
+        $legacy = $this->makeOrder(OrderStatus::AwaitingConfirmation);
+        $path = 'payment_proofs/'.str_repeat('c', 40).'.png';
+        Storage::disk('local')->put($path, $this->proofBytes());
+        Payment::where('order_id', $legacy->id)->update(['proof_path' => $path, 'proof_hash' => null]);
+
+        $second = $this->makeOrder(OrderStatus::AwaitingPayment);
+        $this->loginBuyer();
+        $this->post('/pesanan/'.$second->order_number.'/bayar', [
+            'sender_name' => 'Rina Kusuma',
+            'proof' => $this->proofUpload(),
+        ])->assertSessionHas('error');
+
+        $this->assertSame(OrderStatus::AwaitingPayment, $second->fresh()->status);
+        $this->assertNotNull(Payment::where('order_id', $legacy->id)->value('proof_hash'));
+    }
+
+    public function test_owner_detail_warns_about_legacy_duplicate_proof(): void
+    {
+        $hash = hash('sha256', $this->proofBytes());
+        $first = $this->makeOrder(OrderStatus::AwaitingConfirmation);
+        $second = $this->makeOrder(OrderStatus::AwaitingConfirmation);
+        Payment::query()->update(['proof_hash' => $hash]);
+
+        $this->loginOwner();
+        $this->get('/owner/pesanan/'.$second->order_number)
+            ->assertOk()
+            ->assertSee('Bukti yang sama persis juga dipakai di pesanan '.$first->order_number);
+    }
+
+    private function proofBytes(): string
+    {
+        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+    }
+
+    private function proofUpload(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('bukti.png', $this->proofBytes());
+    }
+
     private function loginOwner(): void
     {
         $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');

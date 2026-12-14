@@ -183,6 +183,11 @@
                                     </div>
                                 </dl>
                             </div>
+                            @if (! empty($order['proof']['duplicate_of']))
+                                <p class="mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+                                    Bukti yang sama persis juga dipakai di pesanan {{ implode(', ', $order['proof']['duplicate_of']) }}. Periksa sebelum mengonfirmasi.
+                                </p>
+                            @endif
                         @endif
                         <div x-show="!order.proof" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5">
                             <x-icon name="receipt" class="h-5 w-5 shrink-0 text-ink-muted" />

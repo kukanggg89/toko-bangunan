@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\OrderStatusService;
+use App\Services\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,10 @@ use Illuminate\Support\Facades\Storage;
 
 class OwnerOrderService
 {
-    public function __construct(private OrderStatusService $statusService) {}
+    public function __construct(
+        private OrderStatusService $statusService,
+        private PaymentService $paymentService,
+    ) {}
 
     public function list(array $filters): array
     {
@@ -58,7 +62,37 @@ class OwnerOrderService
             ])
             ->firstOrFail();
 
-        return OwnerPresenter::orderDetail($order);
+        $detail = OwnerPresenter::orderDetail($order);
+        if ($detail['proof'] !== null) {
+            $detail['proof']['duplicate_of'] = $this->duplicateProofOrders($order);
+        }
+
+        return $detail;
+    }
+
+    private function duplicateProofOrders(Order $order): array
+    {
+        $payment = $order->payments->first();
+        if ($payment === null) {
+            return [];
+        }
+
+        $hash = $this->paymentService->hashFor($payment);
+        if ($hash === null) {
+            return [];
+        }
+
+        return Payment::query()
+            ->where('proof_hash', $hash)
+            ->whereKeyNot($payment->id)
+            ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Confirmed])
+            ->with('order:id,order_number')
+            ->get()
+            ->map(fn (Payment $other): ?string => $other->order?->order_number)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function confirmPayment(User $owner, string $number): void
