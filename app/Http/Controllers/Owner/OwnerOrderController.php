@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
-class OrderController extends Controller
+class OwnerOrderController extends Controller
 {
     public function index(): View
     {
