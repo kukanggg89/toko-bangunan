@@ -53,7 +53,7 @@ Buka http://127.0.0.1:8000, lalu masuk pakai akun bawaan:
 | Pembeli | `user@mail.com` | `user` |
 | Pemilik toko | `admin@mail.com` | `admin` |
 
-Akun pemilik toko membuka area `/owner` untuk dashboard, pesanan, penjualan toko, produk, kategori, stok, pembeli, dan pengaturan. Aturan backend-nya ada di bagian 5. Password bawaan di atas hanya untuk lokal dan wajib diganti atau dihapus dari seeder sebelum produksi.
+Halaman pemilik toko masih placeholder.
 
 Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ikut terhapus):
 
@@ -251,37 +251,3 @@ Cek dua hal:
 
 - Tautan folder foto belum dibuat. Jalankan `php artisan storage:link` sekali.
 - `APP_URL` di `.env` berbeda dengan alamat yang kamu buka di browser. Alamat foto dibentuk dari `APP_URL`, jadi kalau kamu membuka `http://toko-bangunan.test` lewat Laragon sementara isinya `http://localhost:8000`, foto dicari di alamat yang salah. Samakan `APP_URL`, lalu jalankan `php artisan config:clear`.
-
-## 5. Backend pemilik toko
-
-Area `/owner` memakai data database sungguhan. Semua halaman dan aksi tulis pemilik berada di belakang login dan pemeriksaan peran owner: tamu diarahkan ke login, pembeli menerima 404. Tidak ada aksi yang mengubah data lewat GET, dan semua form memakai CSRF.
-
-### Aturan data
-
-- Status pesanan adalah baris terakhir `order_status_logs`; tabel `orders` tidak menyimpan status atau total. Total pesanan dihitung dari item ditambah ongkir.
-- Omzet dashboard hanya menghitung pesanan online yang sudah dibayar, yaitu status `processing`, `shipped`, `ready_for_pickup`, dan `completed`, ditambah nota toko yang tidak dibatalkan. Pesanan menunggu pembayaran atau menunggu konfirmasi tidak masuk omzet.
-- Transisi pesanan yang sah: menunggu pembayaran ke menunggu konfirmasi atau batal; menunggu konfirmasi ke diproses, kembali menunggu pembayaran, atau batal; diproses ke dikirim untuk delivery, siap diambil untuk pickup, atau batal; dikirim dan siap diambil ke selesai; siap diambil juga boleh dibatalkan. Status selesai dan batal tidak bisa diubah lagi.
-- Konfirmasi dan penolakan bukti transfer mengisi `verified_by`, `verified_at`, dan `owner_note` bila ada alasan. Setiap perubahan status menulis `order_status_logs` dengan `changed_by` dari owner yang login.
-- Stok tidak disimpan sebagai kolom jumlah. Stok varian adalah jumlah `stock_movements.quantity`. Barang masuk, koreksi hitung gudang, stok awal produk, penjualan, dan pengembalian stok pembatalan semuanya menulis movement di dalam transaksi.
-- Movement yang terhubung ke pesanan atau nota toko tidak membawa `created_by` karena check constraint database mewajibkan kolom itu kosong untuk movement berreferensi. Jejak auditnya ada di log status pesanan, `store_sales.created_by`, alasan pembatalan, dan catatan movement. Movement tanpa referensi, seperti barang masuk dan koreksi, wajib membawa `created_by` owner.
-- Pembatalan pesanan dan nota mengembalikan stok tepat sekali. Status atau `cancelled_at` diperiksa ulang di dalam transaksi dengan row lock, dan unique constraint movement mencegah pengembalian ganda untuk varian yang sama.
-- Nomor nota toko berbentuk `TB-T-YYYYMMDD-NNNN`. Nomor dibuat di dalam cache lock dan transaksi, lalu dijaga unique constraint `sale_number`.
-- Slug produk dibuat unik saat produk dibuat dan tidak berubah saat nama produk diganti. Varian yang tidak dikirim saat produk disimpan menjadi tidak aktif, bukan dihapus. Merek dan satuan baru dibuat otomatis dari nama yang dikirim owner.
-- Kategori tidak bisa dihapus selama masih dipakai produk.
-- Hapus pembeli berarti anonimisasi data pribadi lalu soft delete. Akun dengan pesanan berjalan tidak bisa dihapus. Snapshot nama dan alamat pada pesanan lama tetap disimpan untuk riwayat transaksi.
-- Reset password pembeli membuat password sementara 12 karakter yang hanya ditampilkan sekali, mengakhiri sesi pembeli, dan menandai `must_change_password`. Penanda itu dicatat, tetapi belum dipaksakan di sisi pembeli karena belum ada halaman ganti password pembeli.
-- Tarif ongkir kosong berarti delivery tertutup. Titik toko kosong juga menutup delivery. Hari tutup tidak boleh tujuh hari penuh.
-- Refund berada di luar sistem. Membatalkan pesanan atau nota hanya mengubah status dan stok; pengembalian uang dilakukan manual di luar aplikasi.
-
-### Keamanan
-
-- Semua input owner divalidasi FormRequest. Controller dan service hanya memakai data tervalidasi, bukan seluruh request. Field audit seperti `verified_by`, `changed_by`, dan `created_by` selalu diambil dari owner yang login.
-- Aksi pesanan memeriksa ulang status di dalam transaksi dengan `lockForUpdate` pada pesanan dan pembayaran aktif. Transisi ilegal mengembalikan 422 tanpa tulisan parsial, termasuk konfirmasi ganda.
-- Penjualan toko mengunci varian, memeriksa stok dari movement, dan menolak oversell. Varian produk atau varian yang tidak aktif tidak bisa dijual.
-- Bukti transfer hanya dilayani controller owner dari disk privat `payment_proofs/`. Nama file harus cocok pola acak 40 karakter dengan ekstensi JPG, PNG, atau WebP; path traversal dan SVG ditolak. Respons memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`, tanpa URL publik.
-- Satu file bukti transfer hanya boleh aktif untuk satu pesanan. Saat pembeli mengunggah, server menghitung hash SHA-256 file dan menyimpannya di `payments.proof_hash` (perlu `php artisan migrate`). Unggahan file yang sama persis untuk pesanan lain ditolak selama bukti pertama berstatus menunggu konfirmasi atau terkonfirmasi, termasuk unggahan bersamaan yang dijaga cache lock per hash. Bukti lama tanpa hash dihitung hash-nya otomatis saat ada unggahan baru atau saat detail pesanan dibuka owner. Jika bukti ditolak owner, file yang sama boleh diunggah lagi, misalnya karena salah pesanan. Konsekuensinya, satu transfer gabungan untuk dua pesanan tidak bisa memakai satu bukti yang sama; pembeli harus transfer terpisah per pesanan. Detail pesanan owner menampilkan peringatan bila bukti yang sama persis ditemukan aktif di pesanan lain, untuk data lama sebelum aturan ini ada. Hash hanya menangkap file yang identik; bukti yang diedit ulang tetap harus diperiksa owner secara manual.
-- Foto produk maksimal 5, JPG/PNG/WebP, maksimal 2 MB per foto. SVG ditolak. Nama file simpanan dibuat acak oleh server dan foto diproses menjadi format persegi oleh `ProductImageService`.
-- Pencarian memakai bound parameter dan meng-escape wildcard LIKE `%`, `_`, dan `\`, jadi karakter itu dicari sebagai teks biasa.
-- Rate limit owner: aksi tulis maksimal 60 per menit per akun. Reset password pembeli dan ganti password owner maksimal 10 per menit per akun.
-- Pesan error untuk owner dibuat ramah dan tidak membocorkan detail internal. Konflik data produk dikembalikan sebagai pesan umum untuk memuat ulang halaman.
-- Password bawaan seeder dan README hanya untuk pengembangan lokal. Sebelum produksi, hapus atau ganti kredensial bawaan, ganti password owner, dan pastikan `.env` produksi memakai database serta `APP_URL` yang benar.
