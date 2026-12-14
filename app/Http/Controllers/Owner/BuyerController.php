@@ -3,25 +3,68 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Support\OwnerDemoData;
-use Carbon\CarbonImmutable;
+use App\Http\Controllers\Owner\Concerns\RespondsToOwnerActions;
+use App\Http\Requests\Owner\BuyerIndexRequest;
+use App\Http\Requests\Owner\BuyerStatusRequest;
+use App\Services\Owner\OwnerBuyerService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class BuyerController extends Controller
 {
-    public function index(): View
+    use RespondsToOwnerActions;
+
+    public function index(BuyerIndexRequest $request, OwnerBuyerService $buyers): View
     {
-        return view('owner.buyers.index', ['buyers' => OwnerDemoData::buyers(CarbonImmutable::now())]);
+        $filters = $request->validated();
+
+        return view('owner.buyers.index', [
+            'buyers' => $buyers->list($filters),
+            'filters' => $filters,
+        ]);
     }
 
-    public function show(int $id): View
+    public function show(OwnerBuyerService $buyers, int $id): View
     {
-        $now = CarbonImmutable::now();
-        $buyer = collect(OwnerDemoData::buyers($now))->firstWhere('id', $id) ?? abort(404);
+        $result = $buyers->detail($id);
 
         return view('owner.buyers.show', [
-            'buyer' => $buyer,
-            'orders' => collect(OwnerDemoData::orders($now))->where('buyer_email', $buyer['email'])->sortByDesc('created_at')->values()->all(),
+            'buyer' => $result['buyer'],
+            'orders' => $result['orders'],
         ]);
+    }
+
+    public function resetPassword(Request $request, OwnerBuyerService $buyers, int $id): JsonResponse|RedirectResponse
+    {
+        return $this->ownerAction($request, fn (): array => [
+            'message' => 'Password sementara dibuat.',
+            'password' => $buyers->resetPassword($id),
+        ], 'Password sementara dibuat.');
+    }
+
+    public function status(BuyerStatusRequest $request, OwnerBuyerService $buyers, int $id): JsonResponse|RedirectResponse
+    {
+        $isActive = (bool) $request->validated('is_active');
+
+        return $this->ownerAction(
+            $request,
+            fn () => $buyers->setActive($id, $isActive),
+            $isActive ? 'Akun diaktifkan lagi.' : 'Akun dinonaktifkan. Sesi pembeli diakhiri.',
+        );
+    }
+
+    public function destroy(Request $request, OwnerBuyerService $buyers, int $id): JsonResponse|RedirectResponse
+    {
+        return $this->ownerAction(
+            $request,
+            function () use ($buyers, $id): array {
+                $buyers->delete($id);
+
+                return ['redirect' => route('owner.buyers.index')];
+            },
+            'Akun dihapus. Riwayat pesanan tetap tersimpan.',
+        );
     }
 }

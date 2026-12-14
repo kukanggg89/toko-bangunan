@@ -1,6 +1,4 @@
-import { nowIso, ownerPage, showToast, todayKey } from './shared';
-
-const OWNER = 'Pak Hendra';
+import { ownerPage, todayKey } from './shared';
 
 export default (order, context) => ownerPage({
     order,
@@ -43,7 +41,7 @@ export default (order, context) => ownerPage({
     },
 
     get canCancel() {
-        return ['processing', 'ready_for_pickup'].includes(this.order.status);
+        return ['awaiting_payment', 'awaiting_confirmation', 'processing', 'ready_for_pickup'].includes(this.order.status);
     },
 
     get hint() {
@@ -57,19 +55,12 @@ export default (order, context) => ownerPage({
         return hints[this.order.status] ?? null;
     },
 
-    dateLabel(key) {
-        return this.dateOptions.find((option) => option.key === key)?.label ?? key;
-    },
-
-    change(status, note, message) {
-        this.order.status = status;
-        this.order.logs.push({ status, at: nowIso(), actor: OWNER, note });
-        this.closeDialog();
-        showToast(message);
+    submitForm(id) {
+        document.getElementById(id)?.requestSubmit();
     },
 
     confirmPayment() {
-        this.change('processing', null, 'Pembayaran dikonfirmasi.');
+        this.submitForm('confirm-payment-form');
     },
 
     openWithReason(name) {
@@ -85,15 +76,11 @@ export default (order, context) => ownerPage({
     },
 
     submitReject() {
-        if (!this.requireReason()) return;
-        this.order.proof = null;
-        this.change('awaiting_payment', `Bukti transfer ditolak: ${this.reason.trim()}`, 'Bukti transfer ditolak. Pembeli bisa mengunggah ulang.');
+        if (this.requireReason()) this.submitForm('reject-payment-form');
     },
 
     submitCancel() {
-        if (!this.requireReason()) return;
-        this.order.cancel_reason = this.reason.trim();
-        this.change('cancelled', this.reason.trim(), 'Pesanan dibatalkan. Stok dikembalikan.');
+        if (this.requireReason()) this.submitForm('cancel-order-form');
     },
 
     openShip() {
@@ -102,16 +89,15 @@ export default (order, context) => ownerPage({
     },
 
     submitShip() {
-        this.order.estimated_arrival = this.chosenDate;
-        this.change('shipped', `Estimasi tiba ${this.dateLabel(this.chosenDate)}.`, 'Pesanan ditandai dikirim.');
+        this.submitForm('ship-order-form');
     },
 
     markReady() {
-        this.change('ready_for_pickup', null, 'Pesanan ditandai siap diambil.');
+        this.submitForm('ready-order-form');
     },
 
     submitComplete() {
-        this.change('completed', null, 'Pesanan ditandai selesai.');
+        this.submitForm('complete-order-form');
     },
 
     openPickupDate() {
@@ -120,8 +106,6 @@ export default (order, context) => ownerPage({
     },
 
     submitPickupDate() {
-        this.order.pickup_date = this.chosenDate;
-        this.closeDialog();
-        showToast(`Tanggal ambil diubah ke ${this.dateLabel(this.chosenDate)}.`);
+        this.submitForm('pickup-date-form');
     },
 });

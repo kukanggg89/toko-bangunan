@@ -6,7 +6,7 @@
         </x-button>
     </x-slot:actions>
 
-    <div x-data="categoryList(@js($categories))" @create-category.window="openCreate()" class="mx-auto max-w-3xl">
+    <div x-data="categoryList(@js($categories), @js(['store' => route('owner.categories.store'), 'updateBase' => url('/owner/kategori'), 'destroyBase' => url('/owner/kategori')]))" @create-category.window="openCreate()" class="mx-auto max-w-3xl">
         <x-card.sheet class="overflow-hidden">
             <table x-show="categories.length > 0" class="data-table">
                 <x-table.head>
@@ -36,7 +36,7 @@
 
         <x-dialog.named name="category" title-expr="target ? 'Ubah nama kategori' : 'Tambah kategori'">
             <x-form.field label="Nama kategori" for="category-name" error-expr="error">
-                <input id="category-name" type="text" x-model="name" @input="error = ''" @keydown.enter.prevent="submit()" :aria-invalid="(error !== '').toString()" aria-describedby="category-name-error" maxlength="50" class="form-control h-11 px-3.5" placeholder="Misal: Pipa & Sambungan">
+                <input id="category-name" type="text" x-model="name" @input="error = ''" @keydown.enter.prevent="submit()" :aria-invalid="(error !== '').toString()" aria-describedby="category-name-error" maxlength="100" class="form-control h-11 px-3.5" placeholder="Misal: Pipa & Sambungan">
             </x-form.field>
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>

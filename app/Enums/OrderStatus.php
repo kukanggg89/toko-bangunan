@@ -72,7 +72,8 @@ enum OrderStatus: string
             self::AwaitingPayment => [self::AwaitingConfirmation, self::Cancelled],
             self::AwaitingConfirmation => [self::Processing, self::AwaitingPayment, self::Cancelled],
             self::Processing => [$fulfillmentMethod === 'pickup' ? self::ReadyForPickup : self::Shipped, self::Cancelled],
-            self::Shipped, self::ReadyForPickup => [self::Completed],
+            self::Shipped => [self::Completed],
+            self::ReadyForPickup => [self::Completed, self::Cancelled],
             self::Completed, self::Cancelled => [],
         };
     }

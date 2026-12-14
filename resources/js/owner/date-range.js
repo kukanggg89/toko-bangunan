@@ -36,19 +36,27 @@ function presetRange(key) {
     return ranges[key];
 }
 
-export default (initialPreset = 'all') => ({
+export default (initialPreset = 'all', initialFrom = null, initialTo = null) => ({
     open: false,
     presets: PRESETS,
     preset: initialPreset,
-    from: null,
-    to: null,
+    from: initialFrom,
+    to: initialTo,
     anchor: null,
     hovered: null,
     cursor: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     weekdays: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
 
     init() {
-        [this.from, this.to] = presetRange(initialPreset);
+        if (this.from === null && this.to === null) {
+            [this.from, this.to] = presetRange(initialPreset);
+            return;
+        }
+        const match = PRESETS.find((preset) => {
+            const [from, to] = presetRange(preset.key);
+            return from === this.from && to === this.to;
+        });
+        this.preset = match ? match.key : 'custom';
     },
 
     get label() {

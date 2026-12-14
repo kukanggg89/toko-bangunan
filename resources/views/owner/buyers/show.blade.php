@@ -5,7 +5,7 @@
 @endphp
 
 <x-layouts.owner :title="$buyer['name']" :back="['href' => route('owner.buyers.index'), 'label' => 'Pembeli']">
-    <div x-data="buyerDetail(@js($buyer))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div x-data="buyerDetail(@js($buyer), @js(['reset' => route('owner.buyers.reset-password', $buyer['id']), 'status' => route('owner.buyers.status', $buyer['id']), 'destroy' => route('owner.buyers.destroy', $buyer['id'])]))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header class="flex flex-wrap items-center justify-between gap-4">
             <h1 class="min-w-0 truncate font-display text-[1.75rem] leading-tight font-semibold tracking-tight text-ink" x-text="deleted ? 'Pembeli dihapus' : buyer.name">{{ $buyer['name'] }}</h1>
             <div class="flex flex-wrap gap-2">
@@ -36,8 +36,8 @@
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <x-card.sheet class="overflow-hidden">
-                <x-card.header title="Pesanan" :count="count($orders)" />
-                @if ($orders)
+                <x-card.header title="Pesanan" :count="$orders->total()" />
+                @if ($orders->isNotEmpty())
                     <table class="data-table hidden md:table">
                         <x-table.head>
                             <th scope="col" class="col-id pl-5 pr-4">Pesanan</th>
@@ -79,6 +79,9 @@
                             </li>
                         @endforeach
                     </ul>
+                    <div class="px-4 pb-4">
+                        <x-navigation.pagination :paginator="$orders" noun="pesanan" />
+                    </div>
                 @else
                     <x-feedback.empty-state icon="receipt" title="Belum ada pesanan" />
                 @endif

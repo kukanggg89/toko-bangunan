@@ -4,7 +4,7 @@
 @endphp
 
 <x-layouts.owner :title="$product ? $product['name'] : 'Tambah produk'" :back="['href' => route('owner.products.index'), 'label' => 'Produk']">
-    <div x-data="productForm(@js($product), @js($context))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div x-data="productForm(@js($product), @js($context), @js($product ? route('owner.products.update', $product['id']) : route('owner.products.store')), @js($product ? 'PUT' : 'POST'))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header class="flex flex-wrap items-center justify-between gap-4">
             <h1 class="min-w-0 truncate font-display text-[1.75rem] leading-tight font-semibold tracking-tight text-ink" x-text="form.name.trim() || @js($product ? $product['name'] : 'Produk baru')"></h1>
             <div class="flex flex-wrap gap-2">
@@ -97,11 +97,11 @@
                                 <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                     <div>
                                         <label :for="`${variant.key}-brand`" class="{{ $label }}">Merek</label>
-                                        <input :id="`${variant.key}-brand`" type="text" x-model="variant.brand" maxlength="60" class="{{ $input }}" placeholder="Kosongkan kalau tanpa merek">
+                                        <input :id="`${variant.key}-brand`" type="text" x-model="variant.brand" maxlength="100" class="{{ $input }}" placeholder="Kosongkan kalau tanpa merek">
                                     </div>
                                     <div>
                                         <label :for="`${variant.key}-name`" class="{{ $label }}">Nama varian</label>
-                                        <input :id="`${variant.key}-name`" type="text" x-model="variant.variant_name" @input="clearError(`variants.${index}.variant_name`)" :aria-invalid="Boolean(error(`variants.${index}.variant_name`)).toString()" maxlength="60" class="{{ $input }}" placeholder="Misal: 50 kg, Putih">
+                                        <input :id="`${variant.key}-name`" type="text" x-model="variant.variant_name" @input="clearError(`variants.${index}.variant_name`)" :aria-invalid="Boolean(error(`variants.${index}.variant_name`)).toString()" maxlength="50" class="{{ $input }}" placeholder="Misal: 50 kg, Putih">
                                         <p x-show="error(`variants.${index}.variant_name`)" x-text="error(`variants.${index}.variant_name`)" class="error-text mt-1.5"></p>
                                     </div>
                                     <div>

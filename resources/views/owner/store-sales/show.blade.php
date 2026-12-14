@@ -80,12 +80,17 @@
 
         <x-dialog.named name="cancel" title="Batalkan nota" description="Stok kembali otomatis. Nota tetap di riwayat.">
             <x-form.field label="Alasan" for="sale-cancel-reason" error-expr="error">
-                <textarea id="sale-cancel-reason" x-model="reason" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="sale-cancel-reason-error" class="form-control p-3.5" placeholder="Misal: salah input jumlah"></textarea>
+                <textarea id="sale-cancel-reason" x-model="reason" maxlength="255" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="sale-cancel-reason-error" class="form-control p-3.5" placeholder="Misal: salah input jumlah"></textarea>
             </x-form.field>
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
                 <x-button variant="danger" x-on:click="submitCancel()">Batalkan nota</x-button>
             </x-slot:footer>
         </x-dialog.named>
+
+        <form id="cancel-sale-form" method="POST" action="{{ route('owner.store-sales.cancel', $sale['number']) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="reason" :value="reason">
+        </form>
     </div>
 </x-layouts.owner>
