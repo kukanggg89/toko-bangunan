@@ -268,4 +268,22 @@ class ProfileTest extends TestCase
 
         $this->assertTrue(Hash::check('user', $user->refresh()->password));
     }
+
+    public function test_owner_is_sent_to_dashboard_from_buyer_pages(): void
+    {
+        $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin']);
+
+        foreach (['/keranjang', '/checkout', '/akun/pesanan', '/akun/profil'] as $url) {
+            $this->get($url)->assertRedirect('/owner');
+        }
+        $this->post('/keranjang', ['variant_id' => 1, 'quantity' => 1])->assertRedirect('/owner');
+        $this->postJson('/keranjang', ['variant_id' => 1, 'quantity' => 1])->assertForbidden();
+        $this->assertSame(0, \App\Models\CartItem::count());
+
+        $this->get('/produk/semen')
+            ->assertOk()
+            ->assertDontSee('Tambah ke keranjang')
+            ->assertDontSee('Beli langsung')
+            ->assertDontSee('aria-label="Keranjang belanja"', false);
+    }
 }

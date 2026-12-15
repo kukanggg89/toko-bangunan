@@ -11,6 +11,7 @@ use App\Http\Controllers\Store\OrderPaymentController;
 use App\Http\Controllers\Store\PageController;
 use App\Http\Controllers\Store\ProfileController;
 use App\Http\Controllers\Store\RegisterController;
+use App\Http\Middleware\EnsureUserIsBuyer;
 use App\Http\Middleware\EnsureUserIsLoggedIn;
 use App\Http\Middleware\ExpireOverdueOrders;
 use Illuminate\Support\Facades\Route;
@@ -32,7 +33,7 @@ Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
     });
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::middleware(EnsureUserIsLoggedIn::class)->group(function (): void {
+    Route::middleware([EnsureUserIsLoggedIn::class, EnsureUserIsBuyer::class])->group(function (): void {
         Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
         Route::post('/keranjang', [CartController::class, 'store'])->name('cart.store');
         Route::patch('/keranjang/{id}', [CartController::class, 'update'])->name('cart.update');

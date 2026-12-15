@@ -48,7 +48,9 @@
                         @csrf
                         <input type="hidden" name="variant_id" x-bind:value="variant.id">
                         <input type="hidden" name="quantity" x-bind:value="units">
-                        <x-button type="submit" class="w-full" x-bind:disabled="! hasAmount || isShort">Masukkan ke keranjang</x-button>
+                        @if ($canShop)
+                            <x-button type="submit" class="w-full" x-bind:disabled="! hasAmount || isShort">Masukkan ke keranjang</x-button>
+                        @endif
                         <x-button variant="outline" :href="$materials[$selectedIndex]['url']" x-bind:href="productUrl" class="w-full">Lihat produk</x-button>
                     </form>
                 </x-card.panel>

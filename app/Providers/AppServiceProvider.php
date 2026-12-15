@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'storeSettings' => StoreSetting::values(),
                 'currentUser' => $user,
+                'canShop' => ! $user?->isOwner(),
                 'cartCount' => $user === null ? 0 : app(CartService::class)->countFor($user->id),
                 'globalCategories' => once(fn (): array => app(CatalogService::class)->categories()),
             ]);

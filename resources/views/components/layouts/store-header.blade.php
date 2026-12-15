@@ -21,7 +21,7 @@
     $drawerLinks = array_filter([
         $homeLink,
         $catalogLink,
-        $link('Keranjang', 'cart.index', 'cart.*', badge: true),
+        $canShop ? $link('Keranjang', 'cart.index', 'cart.*', badge: true) : null,
         $accountLink,
         $profileLink,
         $calculatorLink,
@@ -61,6 +61,7 @@
                         <x-icon name="search" class="w-5 h-5" />
                     </button>
 
+                    @if ($canShop)
                     <a
                         href="{{ route('cart.index') }}"
                         aria-label="Keranjang belanja"
@@ -72,6 +73,7 @@
                             {{ $cartCount }}
                         </span>
                     </a>
+                    @endif
 
                     @if ($currentUser)
                         <div class="hidden sm:block relative" @click.outside="accountOpen = false">
