@@ -3,7 +3,7 @@
     $variantPayload = array_map(fn (array $v): array => [
         'id' => $v['id'],
         'url' => route('catalog.show', ['slug' => $product['slug'], 'varian' => $v['id']]),
-        'brand' => $v['brand'],
+        'brand' => $v['brand'] ?? '',
         'variant' => (object) ($v['name'] !== '' ? ['Varian' => $v['name']] : []),
         'price' => $v['price'],
         'stock' => $v['stock'],
@@ -11,7 +11,7 @@
         'unit' => $v['unit'],
         'color' => $v['color'],
     ], $variants);
-    $brandNames = array_values(array_unique(array_filter(array_column($variants, 'brand'))));
+    $brandNames = array_values(array_unique(array_column($variantPayload, 'brand')));
     $showBrandRow = count($brandNames) > 1;
     $hasColors = count(array_filter(array_column($variants, 'color'))) === count($variants);
     $showVariantRow = ! $hasColors && count(array_unique(array_column($variants, 'name'))) > 1;
@@ -63,10 +63,10 @@
                                 <p id="variant-brand" class="text-sm text-ink-muted">Merek</p>
                                 <div role="group" aria-labelledby="variant-brand" class="flex flex-wrap gap-2">
                                     <template x-for="brand in brands" :key="brand">
-                                        <x-navigation.chip x-on:click="pickBrand(brand)" x-bind:aria-pressed="current.brand === brand" x-text="brand" />
+                                        <x-navigation.chip x-on:click="pickBrand(brand)" x-bind:aria-pressed="current.brand === brand" x-text="brand || 'Tanpa merek'" />
                                     </template>
                                 </div>
-                            @elseif ($brandNames !== [])
+                            @elseif ($brandNames[0] !== '')
                                 <p class="text-sm text-ink-muted">Merek</p>
                                 <p class="text-sm font-medium text-ink">{{ $brandNames[0] }}</p>
                             @endif

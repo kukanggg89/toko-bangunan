@@ -44,8 +44,8 @@
                                     </div>
                                 </td>
                                 <td class="hidden pr-4 text-ink-muted xl:table-cell">{{ $variant['category'] }}</td>
-                                <td class="pr-4"><span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif class="status-badge">{{ $tag['label'] }}</span></td>
-                                <td class="pr-4 text-right tabular-nums text-ink-muted">{{ $variant['stock'] }} {{ $variant['unit'] }}</td>
+                                <td class="pr-4"><span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif x-bind:data-tone="stockTag({{ $variant['id'] }}).tone" x-bind:data-icon="stockTag({{ $variant['id'] }}).icon" x-text="stockTag({{ $variant['id'] }}).label" class="status-badge">{{ $tag['label'] }}</span></td>
+                                <td class="pr-4 text-right tabular-nums text-ink-muted" x-text="stockText({{ $variant['id'] }})">{{ $variant['stock'] }} {{ $variant['unit'] }}</td>
                                 <td class="pr-4 text-right text-ink-muted tabular-nums">{{ $variant['min_stock'] }}</td>
                                 <td class="hidden pr-4 text-right text-ink-muted tabular-nums xl:table-cell">{{ $daysLeft }}</td>
                                 <td class="pr-3">
@@ -76,14 +76,14 @@
                                 <span class="min-w-0 flex-1">
                                 <span class="flex items-baseline justify-between gap-3">
                                     <span @class(['text-sm font-medium break-words', 'text-ink' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']])>{{ $variant['name'] }}</span>
-                                    <span class="shrink-0 text-sm font-medium tabular-nums text-ink">{{ $variant['stock'] }} {{ $variant['unit'] }}</span>
+                                    <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="stockText({{ $variant['id'] }})">{{ $variant['stock'] }} {{ $variant['unit'] }}</span>
                                 </span>
                                 <span class="mt-1.5 flex items-center justify-between gap-3">
                                     <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
                                         <span class="shrink-0">Min {{ $variant['min_stock'] }}</span>
                                         <span class="truncate">{{ $daysLeft }}</span>
                                     </span>
-                                    <span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif class="status-badge">{{ $tag['label'] }}</span>
+                                    <span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif x-bind:data-tone="stockTag({{ $variant['id'] }}).tone" x-bind:data-icon="stockTag({{ $variant['id'] }}).icon" x-text="stockTag({{ $variant['id'] }}).label" class="status-badge">{{ $tag['label'] }}</span>
                                 </span>
                                 </span>
                             </button>

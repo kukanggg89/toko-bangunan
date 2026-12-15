@@ -47,7 +47,7 @@ export default (variants, currentId) => ({
     },
 
     get brands() {
-        return [...new Set(this.variants.map((variant) => variant.brand).filter(Boolean))];
+        return [...new Set(this.variants.map((variant) => variant.brand))];
     },
 
     get brandVariants() {

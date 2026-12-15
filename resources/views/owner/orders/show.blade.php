@@ -161,9 +161,13 @@
                     <div class="px-4 pb-4 sm:px-5 sm:pb-5">
                         @if ($order['proof'])
                             <div x-show="order.proof" class="flex gap-4">
-                                <button type="button" @click="openDialog('proof')" class="group relative h-32 w-24 shrink-0 overflow-hidden rounded-xl bg-surface ring-1 ring-ink/[0.07]" aria-label="Perbesar bukti transfer">
-                                    <img src="{{ route('owner.orders.proof', $order['number']) }}" alt="" width="96" height="128" class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105">
-                                </button>
+                                @if ($order['proof']['file_missing'])
+                                    <div class="flex h-32 w-24 shrink-0 items-center justify-center rounded-xl bg-surface px-2 text-center text-xs text-ink-muted ring-1 ring-ink/[0.07]">File bukti hilang</div>
+                                @else
+                                    <button type="button" @click="openDialog('proof')" class="group relative h-32 w-24 shrink-0 overflow-hidden rounded-xl bg-surface ring-1 ring-ink/[0.07]" aria-label="Perbesar bukti transfer">
+                                        <img src="{{ route('owner.orders.proof', $order['number']) }}" alt="" width="96" height="128" class="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105">
+                                    </button>
+                                @endif
                                 <dl class="flex min-w-0 flex-col gap-3 text-sm">
                                     <div>
                                         <dt class="text-xs text-ink-muted">Total pesanan</dt>
@@ -220,7 +224,7 @@
             </div>
         </div>
 
-        @if ($order['proof'])
+        @if ($order['proof'] && ! $order['proof']['file_missing'])
             <x-dialog.named name="proof" title="Bukti transfer" :description="$order['number']" :meta="\App\Support\Rupiah::format($order['proof']['amount'])">
                 <img src="{{ route('owner.orders.proof', $order['number']) }}" alt="Bukti transfer {{ $order['number'] }}" class="mx-auto w-full max-w-xs rounded-2xl border border-ink/[0.07]">
             </x-dialog.named>

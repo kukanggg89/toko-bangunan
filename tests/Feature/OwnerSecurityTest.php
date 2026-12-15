@@ -446,6 +446,25 @@ class OwnerSecurityTest extends TestCase
             ->assertSee('Bukti yang sama persis juga dipakai di pesanan '.$first->order_number);
     }
 
+    public function test_owner_detail_marks_missing_proof_file(): void
+    {
+        $order = $this->makeOrder(OrderStatus::AwaitingConfirmation);
+
+        $this->loginOwner();
+        $this->get('/owner/pesanan/'.$order->order_number)->assertOk()->assertSee('File bukti hilang');
+
+        Storage::disk('local')->put(Payment::firstOrFail()->proof_path, $this->proofBytes());
+        $this->get('/owner/pesanan/'.$order->order_number)->assertOk()->assertDontSee('File bukti hilang');
+    }
+
+    public function test_product_save_flashes_success_for_next_page(): void
+    {
+        $this->loginOwner();
+        $this->postJson('/owner/produk', $this->productPayload('Produk Flash', [$this->variantPayload('Varian Flash')]))
+            ->assertOk()
+            ->assertSessionHas('success', 'Produk ditambahkan.');
+    }
+
     private function proofBytes(): string
     {
         return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');

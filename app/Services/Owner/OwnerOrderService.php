@@ -65,6 +65,7 @@ class OwnerOrderService
         $detail = OwnerPresenter::orderDetail($order);
         if ($detail['proof'] !== null) {
             $detail['proof']['duplicate_of'] = $this->duplicateProofOrders($order);
+            $detail['proof']['file_missing'] = ! Storage::disk('local')->exists((string) $order->payments->first()?->proof_path);
         }
 
         return $detail;

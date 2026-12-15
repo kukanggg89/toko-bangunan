@@ -57,6 +57,18 @@ export default (filters, variants, movements, pickerVariants, urls) => ownerPage
             ?? null;
     },
 
+    stockText(id) {
+        const variant = this.findVariant(id);
+        return `${variant.stock} ${variant.unit}`;
+    },
+
+    stockTag(id) {
+        const variant = this.findVariant(id);
+        if (variant.stock <= 0) return { label: 'Habis', tone: 'cancel', icon: null };
+        if (variant.stock <= variant.min_stock) return { label: 'Menipis', tone: 'pending', icon: 'alert' };
+        return { label: 'Aman', tone: 'done', icon: null };
+    },
+
     openHistoryById(id) {
         this.openHistory(this.findVariant(id));
     },

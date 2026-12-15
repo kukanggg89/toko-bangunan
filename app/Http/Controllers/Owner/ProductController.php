@@ -37,6 +37,8 @@ class ProductController extends Controller
         return $this->ownerAction($request, function () use ($request, $catalog): array {
             $product = $catalog->save($this->owner($request), null, $request->validated(), $request->file('photos', []) ?: []);
 
+            $request->session()->flash('success', 'Produk ditambahkan.');
+
             return [
                 'message' => 'Produk ditambahkan.',
                 'redirect' => route('owner.products.edit', $product->id),
@@ -54,6 +56,8 @@ class ProductController extends Controller
     {
         return $this->ownerAction($request, function () use ($request, $catalog, $id): array {
             $product = $catalog->save($this->owner($request), $id, $request->validated(), $request->file('photos', []) ?: []);
+
+            $request->session()->flash('success', 'Perubahan produk disimpan.');
 
             return [
                 'message' => 'Perubahan produk disimpan.',
