@@ -71,7 +71,7 @@
                     </ul>
                 @else
                     <x-feedback.empty-state icon="storefront" title="Tidak ada nota yang cocok" description="Coba ganti metode, kata kunci, atau rentang tanggal.">
-                        <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
+                        <x-button variant="outline" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
                     </x-feedback.empty-state>
                 @endif
             </x-card.sheet>

@@ -77,7 +77,7 @@
 
                 <x-card.sheet>
                     <x-card.header title="Varian" count-expr="form.variants.length">
-                        <x-button variant="soft" size="sm" x-on:click="addVariant()">
+                        <x-button variant="outline" size="sm" x-on:click="addVariant()">
                             <x-icon name="plus" class="h-4 w-4" />
                             <span>Tambah varian</span>
                         </x-button>

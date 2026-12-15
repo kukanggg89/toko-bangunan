@@ -45,7 +45,7 @@
                     <template x-if="order.status === 'awaiting_confirmation'">
                         <div class="contents">
                             <x-button x-on:click="openDialog('confirm-payment')" class="w-full sm:w-auto lg:w-full"><x-icon name="check" class="h-4 w-4" />Konfirmasi pembayaran</x-button>
-                            <x-button variant="soft" x-on:click="openWithReason('reject')" class="w-full text-danger! sm:w-auto lg:w-full">Tolak bukti</x-button>
+                            <x-button variant="danger-outline" x-on:click="openWithReason('reject')" class="w-full sm:w-auto lg:w-full">Tolak bukti</x-button>
                         </div>
                     </template>
                     <template x-if="order.status === 'processing' && !isPickup">
@@ -58,7 +58,7 @@
                         <x-button x-on:click="openDialog('complete')" class="w-full sm:w-auto lg:w-full"><x-icon name="check" class="h-4 w-4" />Tandai selesai</x-button>
                     </template>
                     <template x-if="canCancel">
-                        <x-button variant="soft" x-on:click="openWithReason('cancel')" class="w-full text-danger! sm:w-auto lg:w-full">Batalkan pesanan</x-button>
+                        <x-button variant="danger-outline" x-on:click="openWithReason('cancel')" class="w-full sm:w-auto lg:w-full">Batalkan pesanan</x-button>
                     </template>
                 </div>
             </div>
@@ -151,7 +151,7 @@
                             <p class="text-sm text-ink-muted tabular-nums">{{ $order['buyer_phone'] }}</p>
                         </div>
                     </div>
-                    <x-button variant="soft" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
+                    <x-button variant="outline" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
                         <x-icon name="phone" class="h-4 w-4" />Chat WhatsApp
                     </x-button>
                 </x-card.sheet>

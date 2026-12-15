@@ -106,7 +106,7 @@
                 </ul>
             @else
                 <x-feedback.empty-state icon="stack" title="Tidak ada barang di filter ini" description="Coba kata kunci atau filter lain.">
-                    <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
+                    <x-button variant="outline" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
                 </x-feedback.empty-state>
             @endif
         </x-card.sheet>

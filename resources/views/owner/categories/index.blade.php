@@ -46,7 +46,8 @@
 
         <x-dialog.named name="delete" title="Hapus kategori" description-expr="target && target.products > 0 ? `${target.name} masih dipakai ${target.products} produk. Pindahkan produknya ke kategori lain dulu.` : `${target?.name ?? ''} akan dihapus permanen.`">
             <x-slot:footer>
-                <x-button variant="outline" x-on:click="closeDialog()"><span x-text="target && target.products > 0 ? 'Mengerti' : 'Kembali'"></span></x-button>
+                <x-button x-show="target && target.products > 0" x-on:click="closeDialog()">Mengerti</x-button>
+                <x-button variant="outline" x-show="target && target.products === 0" x-on:click="closeDialog()">Kembali</x-button>
                 <x-button variant="danger" x-show="target && target.products === 0" x-on:click="submitDelete()">Hapus kategori</x-button>
             </x-slot:footer>
         </x-dialog.named>

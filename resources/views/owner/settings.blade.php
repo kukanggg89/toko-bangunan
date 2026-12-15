@@ -97,7 +97,7 @@
             </ul>
             <p x-show="rates.length === 0" class="rounded-xl bg-surface px-4 py-3 text-sm text-ink-muted">Belum ada tarif. Delivery tertutup.</p>
             <p x-show="error('rates')" x-text="error('rates')" class="error-text mt-3"></p>
-            <x-button variant="soft" size="sm" x-on:click="addRate()" class="mt-4">
+            <x-button variant="outline" size="sm" x-on:click="addRate()" class="mt-4">
                 <x-icon name="plus" class="h-4 w-4" />
                 <span>Tambah tarif</span>
             </x-button>

@@ -20,15 +20,15 @@
                 <p x-show="deleted || !buyer.is_active" x-cloak class="mt-1.5 text-sm text-ink" x-text="deleted ? 'Data pribadi dianonimkan.' : 'Tidak bisa login.'"></p>
             </div>
             <div x-show="!deleted" class="flex flex-col gap-2 sm:flex-row">
-                <x-button variant="soft" x-on:click="openReset()">
+                <x-button variant="outline" x-on:click="openReset()">
                     <x-icon name="key" class="h-4 w-4" />Reset password
                 </x-button>
-                <x-button variant="soft" x-on:click="openDialog('toggle')">
+                <x-button variant="outline" x-on:click="openDialog('toggle')">
                     <x-icon name="ban" class="h-4 w-4" x-show="buyer.is_active" />
                     <x-icon name="check" class="h-4 w-4" x-show="!buyer.is_active" />
                     <span x-text="buyer.is_active ? 'Nonaktifkan' : 'Aktifkan'"></span>
                 </x-button>
-                <x-button variant="soft" x-on:click="openDialog('delete')" x-bind:disabled="buyer.running_orders > 0" x-bind:title="buyer.running_orders > 0 ? `Selesaikan ${buyer.running_orders} pesanan berjalan dulu` : null" class="text-danger! disabled:opacity-50">
+                <x-button variant="danger-outline" x-on:click="openDialog('delete')" x-bind:disabled="buyer.running_orders > 0" x-bind:title="buyer.running_orders > 0 ? `Selesaikan ${buyer.running_orders} pesanan berjalan dulu` : null" class="disabled:opacity-50">
                     <x-icon name="trash" class="h-4 w-4" />Hapus akun
                 </x-button>
             </div>
@@ -95,7 +95,7 @@
                         <p class="text-sm text-ink-muted tabular-nums">{{ $buyer['phone'] }}</p>
                     </div>
                 </div>
-                <x-button variant="soft" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
+                <x-button variant="outline" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
                     <x-icon name="phone" class="h-4 w-4" />Chat WhatsApp
                 </x-button>
                 <dl class="mt-4 space-y-2 border-t border-line pt-4 text-sm">

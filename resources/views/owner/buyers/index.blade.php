@@ -54,7 +54,7 @@
                 </ul>
             @else
                 <x-feedback.empty-state icon="users" title="Pembeli tidak ditemukan" description="Coba cari pakai nomor HP yang terdaftar.">
-                    <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
+                    <x-button variant="outline" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
                 </x-feedback.empty-state>
             @endif
         </x-card.sheet>

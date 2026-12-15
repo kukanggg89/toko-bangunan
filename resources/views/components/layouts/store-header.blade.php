@@ -168,12 +168,12 @@
                     </div>
                     <form action="{{ route('logout') }}" method="POST">
                         @csrf
-                        <x-button type="submit" variant="danger-soft" class="w-full">Keluar</x-button>
+                        <x-button type="submit" variant="outline" class="w-full">Keluar</x-button>
                     </form>
                 @else
                     <div class="flex flex-col gap-2">
                         <x-button :href="route('login')">Masuk</x-button>
-                        <x-button variant="soft" :href="route('register')">Daftar</x-button>
+                        <x-button variant="outline" :href="route('register')">Daftar</x-button>
                     </div>
                 @endif
             </div>

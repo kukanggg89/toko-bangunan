@@ -115,7 +115,7 @@
         </div>
 
         <div class="mt-6">
-            <x-order.cancel-button :orderNumber="$order->order_number" label="Batalkan pesanan" triggerVariant="danger-text" triggerSize="bare" />
+            <x-order.cancel-button :orderNumber="$order->order_number" label="Batalkan pesanan" />
         </div>
     </x-layouts.page>
 </x-layouts.store>
