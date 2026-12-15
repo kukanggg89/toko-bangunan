@@ -16,6 +16,7 @@ use App\Models\StoreSetting;
 use App\Models\User;
 use App\Services\Owner\OwnerDashboardService;
 use App\Services\Owner\OwnerPresenter;
+use App\Services\Owner\OwnerStockService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -846,6 +847,15 @@ class OwnerAreaTest extends TestCase
             ->assertOk()
             ->assertSee('Besi Beton')
             ->assertDontSee('Lem Fox');
+
+        $this->get('/owner/produk?q='.urlencode('Semen Gresik'))
+            ->assertOk()
+            ->assertSee('Semen')
+            ->assertDontSee('Besi Beton');
+
+        $stock = app(OwnerStockService::class)->list(['q' => 'Semen Gresik']);
+        $this->assertSame(1, $stock['variants']->total());
+        $this->assertStringContainsString('Gresik', $stock['variants']->items()[0]['name']);
 
         $this->get('/owner/produk?status=inactive')->assertOk()->assertDontSee('Besi Beton');
         $this->get('/owner/pembeli?q='.urlencode('Rina'))->assertOk()->assertSee('Rina Kusuma');

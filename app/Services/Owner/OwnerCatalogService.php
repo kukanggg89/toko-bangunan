@@ -34,11 +34,13 @@ class OwnerCatalogService
                 'variants' => fn ($query) => $query->withStock()->with(['brand', 'unit'])->orderBy('id'),
             ])
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
-                $like = OwnerPresenter::like($search);
-                $query->where(function (Builder $query) use ($like): void {
-                    $query->whereRaw("products.name like ? escape '!'", [$like])
-                        ->orWhereHas('variants.brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]));
-                });
+                foreach (OwnerPresenter::likeWords($search) as $like) {
+                    $query->where(function (Builder $query) use ($like): void {
+                        $query->whereRaw("products.name like ? escape '!'", [$like])
+                            ->orWhereHas('variants', fn (Builder $variant) => $variant->whereRaw("variant_name like ? escape '!'", [$like]))
+                            ->orWhereHas('variants.brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]));
+                    });
+                }
             })
             ->when($filters['category_id'] ?? null, fn (Builder $query, $categoryId) => $query->where('category_id', (int) $categoryId))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))

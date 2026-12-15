@@ -15,6 +15,13 @@ class OwnerPresenter
         return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($search)).'%';
     }
 
+    public static function likeWords(string $search): array
+    {
+        $words = preg_split('/\s+/', trim($search), 6, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_map(fn (string $word): string => self::like($word), $words);
+    }
+
     public static function webImage(?string $url): ?string
     {
         return $url === null || preg_match('/\.(jpe?g|png|webp|avif)$/i', $url) ? $url : $url.'.webp';

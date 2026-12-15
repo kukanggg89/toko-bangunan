@@ -20,13 +20,14 @@ class OwnerStockService
             ->withStock()
             ->with(['product.category', 'product.images' => fn ($query) => $query->orderBy('sort_order'), 'brand', 'unit'])
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
-                $like = OwnerPresenter::like($search);
-                $query->where(function (Builder $query) use ($like): void {
-                    $query->whereHas('product', fn (Builder $product) => $product->whereRaw("name like ? escape '!'", [$like]))
-                        ->orWhereHas('product.category', fn (Builder $category) => $category->whereRaw("name like ? escape '!'", [$like]))
-                        ->orWhereHas('brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]))
-                        ->orWhereRaw("product_variants.variant_name like ? escape '!'", [$like]);
-                });
+                foreach (OwnerPresenter::likeWords($search) as $like) {
+                    $query->where(function (Builder $query) use ($like): void {
+                        $query->whereHas('product', fn (Builder $product) => $product->whereRaw("name like ? escape '!'", [$like]))
+                            ->orWhereHas('product.category', fn (Builder $category) => $category->whereRaw("name like ? escape '!'", [$like]))
+                            ->orWhereHas('brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]))
+                            ->orWhereRaw("product_variants.variant_name like ? escape '!'", [$like]);
+                    });
+                }
             })
             ->when(($filters['filter'] ?? null) === 'low', fn (Builder $query) => $query->whereRaw($stockSql.' <= product_variants.min_stock'))
             ->when(($filters['filter'] ?? null) === 'out', fn (Builder $query) => $query->whereRaw($stockSql.' <= 0'))

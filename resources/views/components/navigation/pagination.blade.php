@@ -12,7 +12,7 @@
         $items = $pages->flatMap(fn (int $item, int $index) => $index > 0 && $item - $pages[$index - 1] > 1 ? ['gap-'.$item, $item] : [$item]);
     @endphp
     <nav aria-label="Halaman" class="flex items-center justify-between gap-3 px-1">
-        <p class="text-sm text-ink-muted tabular-nums"><span class="hidden sm:inline">Menampilkan </span>{{ $paginator->firstItem() }}-{{ $paginator->lastItem() }} dari {{ $paginator->total() }}<span class="hidden sm:inline"> {{ $noun }}</span></p>
+        <p class="text-sm text-ink-muted tabular-nums">{{ $paginator->firstItem() }}-{{ $paginator->lastItem() }} dari {{ $paginator->total() }}</p>
         <div class="flex items-center gap-1">
             @if ($paginator->onFirstPage())
                 <span aria-disabled="true" class="page-step pointer-events-none opacity-40">

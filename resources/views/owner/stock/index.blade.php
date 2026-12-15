@@ -37,7 +37,7 @@
                                 <td class="pl-5 pr-4">
                                     <div class="flex min-w-0 items-center gap-3">
                                         <x-media.thumbnail :src="$variant['image']" size="sm" />
-                                        <span @class(['truncate font-medium', 'text-accent' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']]) title="{{ $variant['name'] }}">{{ $variant['name'] }}</span>
+                                        <span @class(['font-medium break-words', 'text-accent' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']]) title="{{ $variant['name'] }}">{{ $variant['name'] }}</span>
                                         @unless ($variant['sellable'])
                                             <span class="shrink-0 text-xs font-medium text-ink-muted">Tidak dijual</span>
                                         @endunless
@@ -75,7 +75,7 @@
                                 <x-media.thumbnail :src="$variant['image']" size="md" />
                                 <span class="min-w-0 flex-1">
                                 <span class="flex items-baseline justify-between gap-3">
-                                    <span @class(['truncate text-sm font-medium', 'text-ink' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']])>{{ $variant['name'] }}</span>
+                                    <span @class(['text-sm font-medium break-words', 'text-ink' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']])>{{ $variant['name'] }}</span>
                                     <span class="shrink-0 text-sm font-medium tabular-nums text-ink">{{ $variant['stock'] }} {{ $variant['unit'] }}</span>
                                 </span>
                                 <span class="mt-1.5 flex items-center justify-between gap-3">
