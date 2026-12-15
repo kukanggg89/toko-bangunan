@@ -9,6 +9,7 @@ use App\Http\Controllers\Store\LoginController;
 use App\Http\Controllers\Store\OrderController;
 use App\Http\Controllers\Store\OrderPaymentController;
 use App\Http\Controllers\Store\PageController;
+use App\Http\Controllers\Store\ProfileController;
 use App\Http\Controllers\Store\RegisterController;
 use App\Http\Middleware\EnsureUserIsLoggedIn;
 use App\Http\Middleware\ExpireOverdueOrders;
@@ -45,6 +46,15 @@ Route::middleware(ExpireOverdueOrders::class)->group(function (): void {
             Route::get('/bayar', 'create')->name('orders.payment.create')->can('manage', 'order');
             Route::post('/bayar', 'store')->name('orders.payment.store')->can('manage', 'order');
             Route::get('/bukti/{payment}', 'showProof')->name('orders.payment.proof')->can('view', 'order');
+        });
+
+        Route::controller(ProfileController::class)->prefix('/akun/profil')->name('account.profile.')->group(function (): void {
+            Route::get('/', 'edit')->name('edit');
+            Route::put('/', 'update')->name('update');
+            Route::put('/kata-sandi', 'updatePassword')->name('password')->middleware('throttle:10,1');
+            Route::post('/alamat', 'storeAddress')->name('addresses.store')->middleware('throttle:20,1');
+            Route::patch('/alamat/{id}/utama', 'makeDefaultAddress')->name('addresses.default')->whereNumber('id');
+            Route::delete('/alamat/{id}', 'destroyAddress')->name('addresses.destroy')->whereNumber('id');
         });
 
         Route::controller(OrderController::class)->prefix('/akun/pesanan')->name('account.orders.')->group(function (): void {
