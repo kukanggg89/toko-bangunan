@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order_id', 'proof_path', 'sender_name', 'status', 'owner_note', 'verified_by', 'verified_at'])]
+#[Fillable(['order_id', 'proof_path', 'proof_hash', 'sender_name', 'status', 'owner_note', 'verified_by', 'verified_at'])]
 class Payment extends Model
 {
     protected function casts(): array

@@ -1,12 +1,11 @@
 <x-layouts.owner title="Pembeli">
-    <div x-data="buyerList(@js($buyers), @js(url('/owner/pembeli')))" class="flex flex-col gap-4">
-        <x-table.toolbar search="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP">
+    <div x-data="buyerList(@js((object) $filters))" class="flex flex-col gap-4">
+        <x-table.toolbar search="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP" @keydown.enter.prevent="navigate()" @search="navigate()">
             <x-form.dropdown model="status" filter="Status akun" :options="['' => 'Semua', 'active' => 'Aktif', 'inactive' => 'Nonaktif']" />
         </x-table.toolbar>
 
         <x-card.sheet x-ref="list" class="scroll-mt-20 overflow-hidden">
-
-            <div x-show="filtered.length > 0">
+            @if ($buyers->isNotEmpty())
                 <table class="data-table hidden md:table">
                     <x-table.head>
                         <th scope="col" class="pl-5 pr-4">Nama</th>
@@ -17,52 +16,52 @@
                         <th scope="col" class="col-status pr-5 text-right">Status</th>
                     </x-table.head>
                     <tbody>
-                        <template x-for="buyer in paged" :key="buyer.id">
-                            <tr @click="openRow($event, buyer)">
+                        @foreach ($buyers as $buyer)
+                            @php($url = route('owner.buyers.show', $buyer['id']))
+                            <tr @click="$event.target.closest('a') || (window.location.href = @js($url))">
                                 <td class="pl-5 pr-4">
-                                    <a :href="detailUrl(buyer)" class="font-medium text-accent underline-offset-4 hover:underline" x-text="buyer.name" :title="buyer.name"></a>
+                                    <a href="{{ $url }}" class="font-medium text-accent underline-offset-4 hover:underline" title="{{ $buyer['name'] }}">{{ $buyer['name'] }}</a>
                                 </td>
-                                <td class="hidden pr-4 text-ink-muted xl:table-cell" x-text="buyer.email"></td>
-                                <td class="pr-4 text-ink-muted tabular-nums" x-text="buyer.phone"></td>
-                                <td class="hidden pr-4 text-ink-muted tabular-nums xl:table-cell" x-text="buyer.last_order_at ? dateTime(buyer.last_order_at) : 'Belum pernah'"></td>
+                                <td class="hidden pr-4 text-ink-muted xl:table-cell">{{ $buyer['email'] }}</td>
+                                <td class="pr-4 text-ink-muted tabular-nums">{{ $buyer['phone'] }}</td>
+                                <td class="hidden pr-4 text-ink-muted tabular-nums xl:table-cell">{{ $buyer['last_order_at'] ? \Illuminate\Support\Carbon::parse($buyer['last_order_at'])->translatedFormat('j M Y, H.i') : 'Belum pernah' }}</td>
                                 <td class="pr-4 text-right tabular-nums">
-                                    <span x-show="buyer.running_orders > 0" class="mr-2 text-xs text-ink-muted" x-text="`${buyer.running_orders} berjalan`"></span>
-                                    <span class="text-ink-muted" x-text="buyer.orders"></span>
+                                    @if ($buyer['running_orders'] > 0)
+                                        <span class="mr-2 text-xs text-ink-muted">{{ $buyer['running_orders'] }} berjalan</span>
+                                    @endif
+                                    <span class="text-ink-muted">{{ $buyer['orders'] }}</span>
                                 </td>
                                 <td class="pr-5 text-right">
-                                    <span :data-tone="buyer.is_active ? 'done' : 'idle'" class="status-badge" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
+                                    <span data-tone="{{ $buyer['is_active'] ? 'done' : 'idle' }}" class="status-badge">{{ $buyer['is_active'] ? 'Aktif' : 'Nonaktif' }}</span>
                                 </td>
                             </tr>
-                        </template>
+                        @endforeach
                     </tbody>
                 </table>
 
                 <ul class="md:hidden [&>li:first-of-type]:border-t-0">
-                    <template x-for="buyer in paged" :key="buyer.id">
+                    @foreach ($buyers as $buyer)
                         <li class="border-t border-line">
-                            <a :href="detailUrl(buyer)" class="block px-4 py-3">
+                            <a href="{{ route('owner.buyers.show', $buyer['id']) }}" class="block px-4 py-3">
                                 <span class="flex items-center justify-between gap-3">
-                                    <span class="truncate text-sm font-medium text-ink" x-text="buyer.name"></span>
-                                    <span :data-tone="buyer.is_active ? 'done' : 'idle'" class="status-badge" x-text="buyer.is_active ? 'Aktif' : 'Nonaktif'"></span>
+                                    <span class="truncate text-sm font-medium text-ink">{{ $buyer['name'] }}</span>
+                                    <span data-tone="{{ $buyer['is_active'] ? 'done' : 'idle' }}" class="status-badge">{{ $buyer['is_active'] ? 'Aktif' : 'Nonaktif' }}</span>
                                 </span>
                                 <span class="mt-1 flex items-baseline justify-between gap-3 text-xs text-ink-muted tabular-nums">
-                                    <span class="truncate" x-text="buyer.phone"></span>
-                                    <span class="shrink-0" x-text="`${buyer.orders} pesanan`"></span>
+                                    <span class="truncate">{{ $buyer['phone'] }}</span>
+                                    <span class="shrink-0">{{ $buyer['orders'] }} pesanan</span>
                                 </span>
                             </a>
                         </li>
-                    </template>
+                    @endforeach
                 </ul>
-
-            </div>
-
-            <div x-show="filtered.length === 0" x-cloak>
+            @else
                 <x-feedback.empty-state icon="users" title="Pembeli tidak ditemukan" description="Coba cari pakai nomor HP yang terdaftar.">
                     <x-button variant="soft" x-show="hasFilters" x-on:click="clearFilters()" class="mt-5">Hapus semua filter</x-button>
                 </x-feedback.empty-state>
-            </div>
+            @endif
         </x-card.sheet>
 
-        <x-navigation.pagination />
+        <x-navigation.pagination :paginator="$buyers" noun="pembeli" />
     </div>
 </x-layouts.owner>

@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -21,24 +23,34 @@ class PaymentService
 
     public function uploadProof(Order $order, string $senderName, UploadedFile $file): array
     {
-        $proofPath = $this->storeProof($file);
+        $proofHash = hash_file('sha256', $file->getRealPath());
 
-        try {
-            $result = $this->statusService->withLockedOrder(
-                $order->id,
-                fn (Order $order): array => $this->recordProof($order, trim($senderName), $proofPath),
-            );
-        } catch (Throwable $exception) {
-            Storage::disk(self::PROOF_DISK)->delete($proofPath);
+        return Cache::lock('payment-proof:'.$proofHash, 10)->block(5, function () use ($order, $senderName, $file, $proofHash): array {
+            $this->backfillMissingHashes();
 
-            throw $exception;
-        }
+            if ($this->hashAlreadyActive($proofHash)) {
+                return ['error' => 'Bukti transfer ini sudah dipakai untuk pesanan lain. Kirim bukti transfer yang berbeda untuk pesanan ini.'];
+            }
 
-        if (isset($result['error'])) {
-            Storage::disk(self::PROOF_DISK)->delete($proofPath);
-        }
+            $proofPath = $this->storeProof($file);
 
-        return $result;
+            try {
+                $result = $this->statusService->withLockedOrder(
+                    $order->id,
+                    fn (Order $order): array => $this->recordProof($order, trim($senderName), $proofPath, $proofHash),
+                );
+            } catch (Throwable $exception) {
+                Storage::disk(self::PROOF_DISK)->delete($proofPath);
+
+                throw $exception;
+            }
+
+            if (isset($result['error'])) {
+                Storage::disk(self::PROOF_DISK)->delete($proofPath);
+            }
+
+            return $result;
+        });
     }
 
     public function proofFilePath(string $proofPath): ?string
@@ -48,7 +60,44 @@ class PaymentService
         return $disk->exists($proofPath) ? $disk->path($proofPath) : null;
     }
 
-    private function recordProof(Order $order, string $senderName, string $proofPath): array
+    public function hashFor(Payment $payment): ?string
+    {
+        if (is_string($payment->proof_hash) && $payment->proof_hash !== '') {
+            return $payment->proof_hash;
+        }
+
+        $path = $this->proofFilePath($payment->proof_path);
+        if ($path === null) {
+            return null;
+        }
+
+        $hash = hash_file('sha256', $path);
+        $payment->forceFill(['proof_hash' => $hash])->save();
+
+        return $hash;
+    }
+
+    private function hashAlreadyActive(string $proofHash): bool
+    {
+        return Payment::query()
+            ->where('proof_hash', $proofHash)
+            ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Confirmed])
+            ->exists();
+    }
+
+    private function backfillMissingHashes(): void
+    {
+        Payment::query()
+            ->whereNull('proof_hash')
+            ->whereIn('status', [PaymentStatus::Pending, PaymentStatus::Confirmed])
+            ->chunkById(100, function ($payments): void {
+                foreach ($payments as $payment) {
+                    $this->hashFor($payment);
+                }
+            });
+    }
+
+    private function recordProof(Order $order, string $senderName, string $proofPath, string $proofHash): array
     {
         if ($this->orderService->expireIfOverdue($order)) {
             return ['error' => 'Batas waktu pembayaran sudah lewat, pesanan dibatalkan otomatis.'];
@@ -60,6 +109,7 @@ class PaymentService
 
         $order->payments()->create([
             'proof_path' => $proofPath,
+            'proof_hash' => $proofHash,
             'sender_name' => $senderName,
             'status' => PaymentStatus::Pending,
         ]);

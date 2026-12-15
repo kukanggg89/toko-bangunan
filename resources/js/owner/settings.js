@@ -1,4 +1,4 @@
-import { ownerPage, showToast } from './shared';
+import { firstErrors, ownerPage, postJson, showToast } from './shared';
 
 export const WEEKDAYS = [
     { value: 1, label: 'Sen' },
@@ -16,7 +16,7 @@ const isPhone = (value) => /^0\d{8,13}$/.test(String(value).replace(/[\s-]/g, ''
 let rateKey = 0;
 const toRate = (rate) => ({ key: rateKey++, max_km: String(rate.max_km), fee: String(rate.fee), days: String(rate.days) });
 
-export default (settings) => ownerPage({
+export default (settings, urls) => ownerPage({
     weekdays: WEEKDAYS,
     store: {
         store_name: settings.store_name ?? '',
@@ -112,22 +112,96 @@ export default (settings) => ownerPage({
         if (this.password.confirm !== this.password.next) errors.confirm = 'Konfirmasi belum sama.';
     },
 
-    save(section, message) {
+    payload(section) {
+        if (section === 'Store') {
+            return {
+                store_name: this.store.store_name.trim(),
+                store_phone: this.store.store_phone.trim(),
+                store_address: this.store.store_address.trim(),
+                opening_hours: this.store.opening_hours.trim(),
+            };
+        }
+        if (section === 'ClosedDays') return { closed_days: this.closedDays };
+        if (section === 'Location') return { store_latitude: this.location.lat, store_longitude: this.location.lng };
+        if (section === 'Payment') {
+            return {
+                bank_name: this.payment.bank_name.trim(),
+                bank_account_number: this.payment.bank_account_number.trim(),
+                bank_account_holder: this.payment.bank_account_holder.trim(),
+                payment_deadline_hours: Number(this.payment.payment_deadline_hours),
+            };
+        }
+        if (section === 'Rates') {
+            return {
+                rates: this.rates.map((rate) => ({
+                    max_km: Number(rate.max_km),
+                    fee: Number(rate.fee),
+                    days: Number(rate.days),
+                })),
+            };
+        }
+        return {
+            current_password: this.password.current,
+            password: this.password.next,
+            password_confirmation: this.password.confirm,
+        };
+    },
+
+    sectionUrl(section) {
+        return {
+            Store: urls.identity,
+            ClosedDays: urls.closedDays,
+            Location: urls.storePoint,
+            Payment: urls.payment,
+            Rates: urls.shippingRates,
+            Password: urls.password,
+        }[section];
+    },
+
+    mapErrors(serverErrors) {
+        const aliases = {
+            current_password: 'current',
+            password: 'next',
+            password_confirmation: 'confirm',
+            store_latitude: 'location',
+            store_longitude: 'location',
+        };
+        const errors = {};
+        Object.entries(serverErrors).forEach(([key, message]) => {
+            errors[aliases[key] ?? key] = message;
+        });
+        return errors;
+    },
+
+    focusSectionError(section) {
+        this.$nextTick(() => this.$root.querySelector(`[data-section="${section}"] [aria-invalid="true"]`)?.focus());
+    },
+
+    async save(section, message) {
         if (this.saving) return;
         const errors = {};
         this[`validate${section}`](errors);
         this.errors = { ...this.errors, [section]: errors };
         if (Object.keys(errors).length) {
-            this.$nextTick(() => this.$root.querySelector(`[data-section="${section}"] [aria-invalid="true"]`)?.focus());
+            this.focusSectionError(section);
             return;
         }
+
         this.saving = section;
-        window.setTimeout(() => {
-            this.saving = null;
-            if (section === 'Rates') this.rates.sort((a, b) => Number(a.max_km) - Number(b.max_km));
-            if (section === 'Password') this.password = { current: '', next: '', confirm: '' };
-            showToast(message);
-        }, 400);
+        const result = await postJson(this.sectionUrl(section), this.payload(section), 'PUT');
+        this.saving = null;
+
+        if (!result.ok) {
+            const serverErrors = this.mapErrors(firstErrors(result.data));
+            this.errors = { ...this.errors, [section]: serverErrors };
+            if (Object.keys(serverErrors).length) this.focusSectionError(section);
+            else showToast(result.data.message ?? 'Pengaturan gagal disimpan.', 'error');
+            return;
+        }
+
+        if (section === 'Rates') this.rates.sort((a, b) => Number(a.max_km) - Number(b.max_km));
+        if (section === 'Password') this.password = { current: '', next: '', confirm: '' };
+        showToast(result.data.message ?? message);
     },
 
     rateLabel(rate, index) {

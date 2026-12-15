@@ -1,12 +1,13 @@
-import { matchesSearch, nowIso, ownerPage, paginated, showToast } from './shared';
+import { firstErrors, ownerPage, postJson, serverFilters, showToast } from './shared';
 
 const isWholeNumber = (value, min = 0) => /^\d+$/.test(String(value).trim()) && Number(value) >= min;
 
-export default (variants, movements) => ownerPage(paginated('varian', 20), {
+export default (filters, variants, movements, pickerVariants, urls) => ownerPage(serverFilters(['q', 'filter']), {
     variants,
     movements,
-    search: '',
-    filter: '',
+    pickerVariants,
+    search: filters.q ?? '',
+    filter: filters.filter ?? '',
     target: null,
     picker: '',
     quantity: '',
@@ -14,30 +15,30 @@ export default (variants, movements) => ownerPage(paginated('varian', 20), {
     counted: '',
     reason: '',
     errors: {},
+    saving: false,
 
     init() {
         const params = new URLSearchParams(window.location.search);
-        if (['low', 'out'].includes(params.get('filter'))) this.filter = params.get('filter');
         if (params.has('masuk')) {
-            window.history.replaceState(null, '', window.location.pathname);
+            params.delete('masuk');
+            const query = params.toString();
+            window.history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : ''));
             this.$nextTick(() => this.openIncoming(null));
         }
-        ['search', 'filter'].forEach((key) => this.$watch(key, () => { this.page = 1; }));
+        this.$watch('filter', () => this.navigate());
     },
 
     isLow: (variant) => variant.stock <= variant.min_stock,
-
-    get filtered() {
-        return this.variants.filter((variant) => matchesSearch(this.search, variant.name, variant.category)
-            && (this.filter === '' || (this.filter === 'out' ? variant.stock === 0 : this.isLow(variant))));
-    },
 
     get hasFilters() {
         return this.search !== '' || this.filter !== '';
     },
 
     get pickerResults() {
-        return this.variants.filter((variant) => matchesSearch(this.picker, variant.name, variant.category)).slice(0, 6);
+        const term = this.picker.trim().toLowerCase();
+        return this.pickerVariants
+            .filter((variant) => term === '' || variant.name.toLowerCase().includes(term) || variant.category.toLowerCase().includes(term))
+            .slice(0, 6);
     },
 
     get history() {
@@ -48,21 +49,24 @@ export default (variants, movements) => ownerPage(paginated('varian', 20), {
         return isWholeNumber(this.counted) && this.target ? Number(this.counted) - this.target.stock : 0;
     },
 
-    daysLeft(variant) {
-        if (!(variant.sold_per_day > 0)) return 'Belum terjual';
-        return `± ${Math.floor(variant.stock / variant.sold_per_day)} hari`;
-    },
-
-    stockTag(variant) {
-        if (variant.stock === 0) return { label: 'Habis', tone: 'cancel' };
-        if (this.isLow(variant)) return { label: 'Menipis', tone: 'pending', icon: 'alert' };
-        return { label: 'Aman', tone: 'done' };
-    },
-
     signed: (quantity) => (quantity > 0 ? `+${quantity}` : `${quantity}`),
 
-    openRow(event, variant) {
-        if (!event.target.closest('button')) this.openHistory(variant);
+    findVariant(id) {
+        return this.variants.find((variant) => variant.id === id)
+            ?? this.pickerVariants.find((variant) => variant.id === id)
+            ?? null;
+    },
+
+    openHistoryById(id) {
+        this.openHistory(this.findVariant(id));
+    },
+
+    openIncomingById(id) {
+        this.openIncoming(this.findVariant(id));
+    },
+
+    openCorrectionById(id) {
+        this.openCorrection(this.findVariant(id));
     },
 
     openHistory(variant) {
@@ -106,24 +110,48 @@ export default (variants, movements) => ownerPage(paginated('varian', 20), {
         this.$nextTick(() => document.getElementById('incoming-quantity')?.focus());
     },
 
-    record(variant, type, quantity, note) {
-        variant.stock += quantity;
-        this.movements[variant.id] = [{ type, quantity, at: nowIso(), note }, ...(this.movements[variant.id] ?? [])];
+    record(result) {
+        const variant = this.findVariant(result.variant_id);
+        if (variant) variant.stock = result.stock;
+        const pickerVariant = this.pickerVariants.find((item) => item.id === result.variant_id);
+        if (pickerVariant) pickerVariant.stock = result.stock;
+        if (this.target?.id === result.variant_id) this.target.stock = result.stock;
+        this.movements[result.variant_id] = [result.movement, ...(this.movements[result.variant_id] ?? [])].slice(0, 12);
     },
 
-    submitIncoming() {
+    async submitIncoming() {
+        if (this.saving) return;
         const errors = {};
         if (!this.target) errors.target = 'Pilih barangnya dulu.';
         if (!isWholeNumber(this.quantity, 1)) errors.quantity = 'Isi jumlah 1 atau lebih.';
         this.errors = errors;
         if (Object.keys(errors).length) return;
 
-        this.record(this.target, 'Barang masuk', Number(this.quantity), this.note.trim() || 'Barang masuk');
-        showToast(`Stok ${this.target.name} bertambah ${this.quantity} ${this.target.unit}.`);
+        this.saving = true;
+        const result = await postJson(urls.in, {
+            variant_id: this.target.id,
+            quantity: Number(this.quantity),
+            note: this.note.trim(),
+        });
+        this.saving = false;
+
+        if (!result.ok) {
+            const serverErrors = firstErrors(result.data);
+            this.errors = {
+                target: serverErrors.variant_id,
+                quantity: serverErrors.quantity,
+            };
+            if (!serverErrors.variant_id && !serverErrors.quantity) showToast(result.data.message ?? 'Stok gagal ditambah.', 'error');
+            return;
+        }
+
+        this.record(result.data);
+        showToast(result.data.message);
         this.closeDialog();
     },
 
-    submitCorrection() {
+    async submitCorrection() {
+        if (this.saving) return;
         const errors = {};
         if (!isWholeNumber(this.counted)) errors.counted = 'Isi jumlah hasil hitung, 0 atau lebih.';
         else if (this.difference === 0) errors.counted = 'Jumlahnya sama dengan stok sekarang.';
@@ -131,13 +159,30 @@ export default (variants, movements) => ownerPage(paginated('varian', 20), {
         this.errors = errors;
         if (Object.keys(errors).length) return;
 
-        this.record(this.target, 'Koreksi', this.difference, this.reason.trim());
-        showToast(`Stok ${this.target.name} dikoreksi jadi ${this.target.stock} ${this.target.unit}.`);
+        this.saving = true;
+        const result = await postJson(urls.adjust, {
+            variant_id: this.target.id,
+            counted_quantity: Number(this.counted),
+            reason: this.reason.trim(),
+        });
+        this.saving = false;
+
+        if (!result.ok) {
+            const serverErrors = firstErrors(result.data);
+            this.errors = {
+                counted: serverErrors.counted_quantity,
+                reason: serverErrors.reason,
+            };
+            if (!serverErrors.counted_quantity && !serverErrors.reason) showToast(result.data.message ?? 'Stok gagal dikoreksi.', 'error');
+            return;
+        }
+
+        this.record(result.data);
+        showToast(result.data.message);
         this.closeDialog();
     },
 
     clearFilters() {
-        this.search = '';
-        this.filter = '';
+        window.location.href = window.location.pathname;
     },
 });

@@ -40,18 +40,6 @@ export const toDateKey = (date) => {
 
 export const todayKey = () => toDateKey(new Date());
 
-export const nowIso = () => new Date().toISOString();
-
-export function inDateRange(value, range) {
-    const key = toDateKey(value);
-    return (!range.from || key >= range.from) && (!range.to || key <= range.to);
-}
-
-export function matchesSearch(search, ...fields) {
-    const term = search.trim().toLowerCase();
-    return term === '' || fields.some((field) => String(field ?? '').toLowerCase().includes(term));
-}
-
 const dialogState = {
     dialog: null,
     dialogTrigger: null,
@@ -83,57 +71,80 @@ export const helpers = {
     fulfillmentLabel: (method) => FULFILLMENT_LABEL[method] ?? method,
 };
 
-export function paginated(noun, perPage = 15) {
-    return {
-        page: 1,
-
-        get totalPages() {
-            return Math.max(1, Math.ceil(this.filtered.length / perPage));
-        },
-
-        get paged() {
-            return this.filtered.slice((this.page - 1) * perPage, this.page * perPage);
-        },
-
-        pageNoun: noun,
-
-        get pageRange() {
-            return `${(this.page - 1) * perPage + 1}-${Math.min(this.page * perPage, this.filtered.length)} dari ${this.filtered.length}`;
-        },
-
-        get pageItems() {
-            const near = [...new Set([1, this.page - 1, this.page, this.page + 1, this.totalPages])]
-                .filter((page) => page >= 1 && page <= this.totalPages)
-                .sort((a, b) => a - b);
-            return near.flatMap((page, index) => (index > 0 && page - near[index - 1] > 1 ? [`gap-${page}`, page] : [page]));
-        },
-
-        goTo(page) {
-            this.page = Math.min(Math.max(1, page), this.totalPages);
-            this.$refs.list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        },
-    };
+function appendFormValue(form, key, value) {
+    if (value === null || value === undefined) return;
+    if (value instanceof File) {
+        form.append(key, value);
+        return;
+    }
+    if (Array.isArray(value)) {
+        value.forEach((item, index) => appendFormValue(form, `${key}[${index}]`, item));
+        return;
+    }
+    if (typeof value === 'object') {
+        Object.entries(value).forEach(([name, item]) => appendFormValue(form, `${key}[${name}]`, item));
+        return;
+    }
+    form.append(key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
 }
 
-export function sortable(key = 'created_at') {
+export async function postJson(url, data = {}, method = 'POST') {
+    const form = data instanceof FormData ? data : new FormData();
+    if (!(data instanceof FormData)) {
+        Object.entries(data).forEach(([key, value]) => appendFormValue(form, key, value));
+    }
+    if (method !== 'POST') form.append('_method', method);
+
+    let response;
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            body: form,
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+    } catch {
+        return { ok: false, status: 0, data: { message: 'Koneksi bermasalah. Coba lagi.' } };
+    }
+
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 419) payload.message = 'Sesi berakhir. Muat ulang halaman.';
+    if (response.status === 429) payload.message = 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.';
+
+    return { ok: response.ok, status: response.status, data: payload };
+}
+
+export function firstErrors(payload) {
+    const errors = {};
+    Object.entries(payload?.errors ?? {}).forEach(([key, messages]) => {
+        errors[key] = Array.isArray(messages) ? messages[0] : messages;
+    });
+    return errors;
+}
+
+export function serverFilters(keys) {
     return {
-        sortKey: key,
-        sortDir: 'desc',
-
-        sortList(list) {
-            const direction = this.sortDir === 'asc' ? 1 : -1;
-            return [...list].sort((a, b) => (a[this.sortKey] > b[this.sortKey] ? 1 : -1) * direction);
+        navigate(extra = {}) {
+            const params = new URLSearchParams();
+            keys.forEach((key) => {
+                const value = key === 'q' ? this.search : this[key];
+                if (value !== '' && value !== null && value !== undefined && value !== false) params.set(key, value);
+            });
+            Object.entries(extra).forEach(([key, value]) => {
+                if (value === null || value === '') params.delete(key);
+                else params.set(key, value);
+            });
+            const query = params.toString();
+            window.location.href = window.location.pathname + (query ? `?${query}` : '');
         },
 
-        sortBy(next) {
-            this.sortDir = this.sortKey === next && this.sortDir === 'desc' ? 'asc' : 'desc';
-            this.sortKey = next;
-            this.page = 1;
-        },
-
-        ariaSort(next) {
-            if (this.sortKey !== next) return 'none';
-            return this.sortDir === 'asc' ? 'ascending' : 'descending';
+        setRange(range) {
+            this.from = range.from;
+            this.to = range.to;
+            this.navigate();
         },
     };
 }

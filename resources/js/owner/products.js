@@ -1,4 +1,4 @@
-import { matchesSearch, ownerPage, paginated, showToast } from './shared';
+import { firstErrors, ownerPage, postJson, serverFilters, showToast } from './shared';
 
 export const CALCULATOR_BASIS = {
     area: { label: 'Luas', measure: 'm²' },
@@ -12,52 +12,27 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
-export function productList(products, editBase) {
-    return ownerPage(paginated('produk'), {
-        products,
-        search: '',
-        category: '',
-        status: '',
+export function productList(filters, categories) {
+    return ownerPage(serverFilters(['q', 'category_id', 'status']), {
+        search: filters.q ?? '',
+        category_id: filters.category_id ?? '',
+        status: filters.status ?? '',
 
         init() {
-            ['search', 'category', 'status'].forEach((key) => this.$watch(key, () => { this.page = 1; }));
+            this.$watch('category_id', () => this.navigate());
+            this.$watch('status', () => this.navigate());
         },
 
         get categoryOptions() {
-            const names = [...new Set(this.products.map((product) => product.category))].sort();
-            return [{ value: '', label: 'Semua' }, ...names.map((name) => ({ value: name, label: name }))];
-        },
-
-        get filtered() {
-            return this.products.filter((product) => matchesSearch(this.search, product.name, ...product.variants.map((variant) => variant.brand))
-                && (this.category === '' || product.category === this.category)
-                && (this.status === '' || product.is_active === (this.status === 'active')));
+            return [{ value: '', label: 'Semua' }, ...categories.map((category) => ({ value: category.id, label: category.name }))];
         },
 
         get hasFilters() {
-            return this.search !== '' || this.category !== '' || this.status !== '';
-        },
-
-        priceRange(product) {
-            const prices = product.variants.map((variant) => variant.price);
-            const [low, high] = [Math.min(...prices), Math.max(...prices)];
-            return low === high ? this.rupiah(low) : `${this.rupiah(low)} - ${this.rupiah(high)}`;
-        },
-
-        totalStock: (product) => sum(product.variants.map((variant) => variant.stock)),
-
-        lowCount: (product) => product.variants.filter((variant) => variant.is_active && variant.stock <= variant.min_stock).length,
-
-        editUrl: (product) => `${editBase}/${product.id}/ubah`,
-
-        openRow(event, product) {
-            if (!event.target.closest('a')) window.location.href = this.editUrl(product);
+            return this.search !== '' || this.category_id !== '' || this.status !== '';
         },
 
         clearFilters() {
-            this.search = '';
-            this.category = '';
-            this.status = '';
+            window.location.href = window.location.pathname;
         },
     });
 }
@@ -78,6 +53,8 @@ const blankVariant = (unit = '') => ({
     calculator_basis: '',
     capacity_per_unit: '',
     waste_percent: '',
+    color_code: '',
+    color_hex: '',
     showCalculator: false,
 });
 
@@ -94,11 +71,13 @@ const toFormVariant = (variant) => ({
     calculator_basis: variant.calculator_basis ?? '',
     capacity_per_unit: variant.capacity_per_unit === null ? '' : String(variant.capacity_per_unit),
     waste_percent: variant.calculator_basis ? String(variant.waste_percent) : '',
+    color_code: variant.color_code ?? '',
+    color_hex: variant.color_hex ?? '',
 });
 
 const isWholeNumber = (value, min = 0) => /^\d+$/.test(String(value).trim()) && Number(value) >= min;
 
-export function productForm(product, context) {
+export function productForm(product, context, saveUrl, saveMethod) {
     return ownerPage({
         isNew: product === null,
         form: {
@@ -106,7 +85,7 @@ export function productForm(product, context) {
             category_id: product?.category_id ?? '',
             description: product?.description ?? '',
             is_active: product?.is_active ?? true,
-            images: (product?.images ?? []).map((url) => ({ url, uploaded: false })),
+            images: (product?.images ?? []).map((image) => ({ id: image.id, url: image.url, file: null, uploaded: false })),
             variants: product ? product.variants.map(toFormVariant) : [blankVariant()],
         },
         categoryOptions: context.categories.map((category) => ({ value: category.id, label: category.name })),
@@ -164,7 +143,7 @@ export function productForm(product, context) {
                 } else if (file.size > MAX_IMAGE_BYTES) {
                     this.imageError = 'Ukuran foto maksimal 2 MB.';
                 } else {
-                    this.form.images.push({ url: URL.createObjectURL(file), uploaded: true });
+                    this.form.images.push({ id: null, url: URL.createObjectURL(file), file, uploaded: true });
                 }
             });
         },
@@ -216,35 +195,74 @@ export function productForm(product, context) {
             this.$nextTick(() => this.$root.querySelector('[aria-invalid="true"]')?.focus());
         },
 
-        save() {
+        buildFormData() {
+            const form = new FormData();
+            form.append('name', this.form.name.trim());
+            form.append('category_id', this.form.category_id);
+            form.append('description', this.form.description.trim());
+            form.append('is_active', this.form.is_active ? '1' : '0');
+            this.form.variants.forEach((variant, index) => {
+                const field = (name) => `variants[${index}][${name}]`;
+                if (variant.id) form.append(field('id'), variant.id);
+                form.append(field('brand'), variant.brand.trim());
+                form.append(field('variant_name'), variant.variant_name.trim());
+                form.append(field('unit'), variant.unit);
+                form.append(field('price'), variant.price);
+                form.append(field('min_stock'), variant.min_stock);
+                if (!variant.id) form.append(field('initial_stock'), variant.initial_stock === '' ? '0' : variant.initial_stock);
+                form.append(field('is_active'), variant.is_active ? '1' : '0');
+                form.append(field('calculator_basis'), variant.calculator_basis);
+                form.append(field('capacity_per_unit'), variant.calculator_basis ? variant.capacity_per_unit : '');
+                form.append(field('waste_percent'), variant.calculator_basis && variant.waste_percent !== '' ? variant.waste_percent : '0');
+                form.append(field('color_code'), variant.color_code ?? '');
+                form.append(field('color_hex'), variant.color_hex ?? '');
+            });
+            let photoIndex = 0;
+            this.form.images.forEach((image) => {
+                if (image.uploaded) {
+                    form.append('photos[]', image.file);
+                    form.append('image_order[]', `new:${photoIndex++}`);
+                } else {
+                    form.append('image_ids[]', image.id);
+                    form.append('image_order[]', String(image.id));
+                }
+            });
+            return form;
+        },
+
+        async save() {
             if (this.saving) return;
             if (!this.validate()) {
-                showToast('Ada isian yang perlu dicek.');
+                showToast('Ada isian yang perlu dicek.', 'error');
                 this.focusFirstError();
                 return;
             }
             this.saving = true;
-            window.setTimeout(() => {
-                this.saving = false;
-                this.form.variants.forEach((variant) => {
-                    if (!variant.id) {
-                        variant.id = variant.key;
-                        variant.stock = Number(variant.initial_stock) || 0;
-                    }
-                });
-                showToast(this.isNew ? 'Produk ditambahkan.' : 'Perubahan produk disimpan.');
-                this.isNew = false;
-            }, 450);
+            const result = await postJson(saveUrl, this.buildFormData(), saveMethod);
+            this.saving = false;
+
+            if (!result.ok) {
+                const errors = firstErrors(result.data);
+                this.errors = errors;
+                this.imageError = errors.photos ?? Object.entries(errors).find(([key]) => key.startsWith('photos.'))?.[1] ?? '';
+                if (Object.keys(errors).length === 0) showToast(result.data.message ?? 'Produk gagal disimpan.', 'error');
+                else showToast('Ada isian yang perlu dicek.', 'error');
+                this.focusFirstError();
+                return;
+            }
+
+            window.location.href = result.data.redirect;
         },
     });
 }
 
-export function categoryList(categories) {
+export function categoryList(categories, urls) {
     return ownerPage({
         categories,
         name: '',
         error: '',
         target: null,
+        saving: false,
 
         get sorted() {
             return [...this.categories].sort((a, b) => a.name.localeCompare(b.name, 'id'));
@@ -269,26 +287,44 @@ export function categoryList(categories) {
             this.openDialog('delete');
         },
 
-        submit() {
+        async submit() {
+            if (this.saving) return;
             const name = this.name.trim().replace(/\s+/g, ' ');
             const taken = this.categories.some((category) => category !== this.target && category.name.toLowerCase() === name.toLowerCase());
             if (name === '') this.error = 'Nama kategori wajib diisi.';
             else if (taken) this.error = 'Nama ini sudah dipakai kategori lain.';
             if (this.error) return;
 
-            if (this.target) {
-                this.target.name = name;
-                showToast('Nama kategori diubah.');
-            } else {
-                this.categories.push({ id: `new-${Date.now()}`, name, products: 0 });
-                showToast(`Kategori ${name} ditambahkan.`);
+            this.saving = true;
+            const result = this.target
+                ? await postJson(`${urls.updateBase}/${this.target.id}`, { name }, 'PUT')
+                : await postJson(urls.store, { name });
+            this.saving = false;
+
+            if (!result.ok) {
+                this.error = firstErrors(result.data).name ?? result.data.message ?? 'Kategori gagal disimpan.';
+                return;
             }
+
+            if (this.target) Object.assign(this.target, result.data.category);
+            else this.categories.push(result.data.category);
+            showToast(result.data.message);
             this.closeDialog();
         },
 
-        submitDelete() {
+        async submitDelete() {
+            if (this.saving || !this.target) return;
+            this.saving = true;
+            const result = await postJson(`${urls.destroyBase}/${this.target.id}`, {}, 'DELETE');
+            this.saving = false;
+
+            if (!result.ok) {
+                showToast(result.data.message ?? 'Kategori gagal dihapus.', 'error');
+                return;
+            }
+
             this.categories = this.categories.filter((category) => category !== this.target);
-            showToast(`Kategori ${this.target.name} dihapus.`);
+            showToast(result.data.message);
             this.closeDialog();
         },
     });

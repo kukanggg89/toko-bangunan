@@ -1,6 +1,6 @@
-@props(['preset' => 'all'])
+@props(['preset' => 'all', 'from' => null, 'to' => null])
 
-<div x-data="dateRange(@js($preset))" class="relative" @reset-filters.window="reset()" @click.outside="open = false; anchor = null" @keydown.escape.stop="if (open) { open = false; anchor = null; $refs.trigger.focus() }">
+<div x-data="dateRange(@js($preset), @js($from), @js($to))" class="relative" @reset-filters.window="reset()" @click.outside="open = false; anchor = null" @keydown.escape.stop="if (open) { open = false; anchor = null; $refs.trigger.focus() }">
     <button
         x-ref="trigger"
         type="button"

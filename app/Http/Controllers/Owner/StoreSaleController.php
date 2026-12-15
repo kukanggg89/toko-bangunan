@@ -3,32 +3,64 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Support\OwnerDemoData;
+use App\Http\Controllers\Owner\Concerns\RespondsToOwnerActions;
+use App\Http\Requests\Owner\OrderReasonRequest;
+use App\Http\Requests\Owner\StoreSaleIndexRequest;
+use App\Http\Requests\Owner\StoreSaleRequest;
+use App\Services\Owner\OwnerStoreSaleService;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class StoreSaleController extends Controller
 {
-    public function index(): View
-    {
-        return view('owner.store-sales.index', ['sales' => OwnerDemoData::storeSales(CarbonImmutable::now())]);
-    }
+    use RespondsToOwnerActions;
 
-    public function create(): View
+    public function index(StoreSaleIndexRequest $request, OwnerStoreSaleService $sales): View
     {
-        $now = CarbonImmutable::now();
-        $todayCount = collect(OwnerDemoData::storeSales($now))->filter(fn (array $sale) => str_starts_with($sale['created_at'], $now->toDateString()))->count();
+        $filters = $request->validated();
+        if (empty($filters['all']) && empty($filters['from']) && empty($filters['to'])) {
+            $filters['from'] = CarbonImmutable::today()->toDateString();
+            $filters['to'] = CarbonImmutable::today()->toDateString();
+        }
+        $result = $sales->list($filters);
 
-        return view('owner.store-sales.create', [
-            'variants' => array_map(fn (array $variant) => array_intersect_key($variant, array_flip(['id', 'name', 'unit', 'price', 'stock', 'image'])), OwnerDemoData::sellableVariants()),
-            'nextNumber' => 'TB-T-'.$now->format('Ymd').'-'.str_pad((string) ($todayCount + 1), 4, '0', STR_PAD_LEFT),
+        return view('owner.store-sales.index', [
+            'sales' => $result['sales'],
+            'totals' => $result['totals'],
+            'filters' => $filters,
         ]);
     }
 
-    public function show(string $number): View
+    public function create(OwnerStoreSaleService $sales): View
     {
-        $sale = OwnerDemoData::findStoreSale(CarbonImmutable::now(), $number) ?? abort(404);
+        return view('owner.store-sales.create', [
+            'variants' => $sales->sellableVariants(),
+            'nextNumber' => $sales->nextNumber(),
+        ]);
+    }
 
-        return view('owner.store-sales.show', ['sale' => $sale]);
+    public function store(StoreSaleRequest $request, OwnerStoreSaleService $sales): JsonResponse|RedirectResponse
+    {
+        return $this->ownerAction($request, function () use ($request, $sales): array {
+            $saved = $sales->create($this->owner($request), $request->validated());
+
+            return [
+                'message' => 'Nota '.$saved['number'].' tersimpan.',
+                'saved' => $saved,
+                'redirect' => route('owner.store-sales.show', $saved['number']),
+            ];
+        }, 'Nota tersimpan.');
+    }
+
+    public function show(OwnerStoreSaleService $sales, string $number): View
+    {
+        return view('owner.store-sales.show', ['sale' => $sales->detail($number)]);
+    }
+
+    public function cancel(OrderReasonRequest $request, OwnerStoreSaleService $sales, string $number): JsonResponse|RedirectResponse
+    {
+        return $this->ownerAction($request, fn () => $sales->cancel($this->owner($request), $number, $request->validated('reason')), 'Nota dibatalkan. Stok dikembalikan.');
     }
 }

@@ -46,7 +46,7 @@ class ProductVariant extends Model
 
     public function scopeSellable(Builder $query): Builder
     {
-        return $query->where('is_active', true)->whereRelation('product', 'is_active', true);
+        return $query->where('product_variants.is_active', true)->whereRelation('product', 'is_active', true);
     }
 
     public function isSellable(): bool

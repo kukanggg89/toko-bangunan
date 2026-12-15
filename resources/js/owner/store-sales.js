@@ -1,68 +1,41 @@
-import { inDateRange, matchesSearch, nowIso, ownerPage, paginated, showToast, sortable, todayKey } from './shared';
+import { firstErrors, ownerPage, postJson, serverFilters, showToast, todayKey } from './shared';
 
 export const METHOD_LABEL = { cash: 'Tunai', transfer: 'Transfer/QRIS' };
 
-const sumTotal = (sales) => sales.reduce((total, sale) => total + sale.total, 0);
-
-export function storeSaleList(sales, detailBase) {
-    return ownerPage(paginated('nota'), sortable(), {
-        sales,
-        search: '',
-        method: '',
-        range: { from: todayKey(), to: todayKey() },
+export function storeSaleList(filters, totals) {
+    return ownerPage(serverFilters(['q', 'method', 'from', 'to', 'all', 'sort', 'dir']), {
+        totals,
+        search: filters.q ?? '',
+        method: filters.method ?? '',
+        from: filters.from ?? null,
+        to: filters.to ?? null,
+        all: filters.all ? '1' : '',
+        sort: filters.sort ?? '',
+        dir: filters.dir ?? '',
         methodLabel: (method) => METHOD_LABEL[method],
-        saleStatus: (sale) => (sale.cancelled ? 'Dibatalkan' : 'Lunas'),
-        saleTone: (sale) => (sale.cancelled ? 'cancel' : 'done'),
 
         init() {
-            ['search', 'method'].forEach((key) => this.$watch(key, () => { this.page = 1; }));
+            this.$watch('method', () => this.navigate());
         },
 
         setRange(range) {
-            this.range = range;
-            this.page = 1;
-        },
-
-        get filtered() {
-            return this.sortList(this.sales.filter((sale) => matchesSearch(this.search, sale.number, sale.buyer_name)
-                && (this.method === '' || sale.method === this.method)
-                && inDateRange(sale.created_at, this.range)));
-        },
-
-        get paid() {
-            return this.filtered.filter((sale) => !sale.cancelled);
-        },
-
-        get totals() {
-            return {
-                all: sumTotal(this.paid),
-                cash: sumTotal(this.paid.filter((sale) => sale.method === 'cash')),
-                transfer: sumTotal(this.paid.filter((sale) => sale.method === 'transfer')),
-                count: this.paid.length,
-            };
+            this.from = range.from;
+            this.to = range.to;
+            this.all = range.from === null ? '1' : '';
+            this.navigate();
         },
 
         get hasFilters() {
-            return this.search !== '' || this.method !== '' || this.range.from !== null;
-        },
-
-        detailUrl(sale) {
-            return `${detailBase}/${sale.number}`;
-        },
-
-        openRow(event, sale) {
-            if (!event.target.closest('a, button')) window.location.href = this.detailUrl(sale);
+            return this.search !== '' || this.method !== '' || this.from !== todayKey() || this.to !== todayKey();
         },
 
         clearFilters() {
-            this.search = '';
-            this.method = '';
-            this.$dispatch('reset-filters');
+            window.location.href = `${window.location.pathname}?all=1`;
         },
     });
 }
 
-export function storeSaleForm(variants, nextNumber) {
+export function storeSaleForm(variants, nextNumber, storeUrl) {
     return ownerPage({
         variants,
         nextNumber,
@@ -124,19 +97,34 @@ export function storeSaleForm(variants, nextNumber) {
             return Object.keys(errors).length === 0;
         },
 
-        save() {
+        async save() {
             if (this.saving || !this.validate()) return;
             this.saving = true;
-            window.setTimeout(() => {
-                this.saved = { number: this.nextNumber, total: this.total, method: this.method, items: this.itemCount };
-                this.lines.forEach((line) => {
-                    const variant = this.variants.find((item) => item.id === line.id);
-                    variant.stock -= line.quantity;
-                });
-                this.nextNumber = this.nextNumber.replace(/\d{4}$/, (sequence) => String(Number(sequence) + 1).padStart(4, '0'));
-                this.saving = false;
-                this.openDialog('saved');
-            }, 450);
+            const result = await postJson(storeUrl, {
+                items: this.lines.map((line) => ({ variant_id: line.id, quantity: line.quantity })),
+                payment_method: this.method,
+                customer_name: this.buyerName.trim(),
+                customer_phone: this.buyerPhone.trim(),
+                note: this.note.trim(),
+            });
+            this.saving = false;
+
+            if (!result.ok) {
+                const errors = firstErrors(result.data);
+                if (errors.customer_phone) errors.phone = errors.customer_phone;
+                if (errors.items) errors.lines = errors.items;
+                this.errors = errors;
+                if (Object.keys(errors).length === 0) showToast(result.data.message ?? 'Nota gagal disimpan.', 'error');
+                return;
+            }
+
+            this.saved = result.data.saved;
+            this.lines.forEach((line) => {
+                const variant = this.variants.find((item) => item.id === line.id);
+                if (variant) variant.stock = Math.max(0, variant.stock - line.quantity);
+            });
+            this.nextNumber = result.data.saved.next_number;
+            this.openDialog('saved');
         },
 
         startNew() {
@@ -147,6 +135,7 @@ export function storeSaleForm(variants, nextNumber) {
             this.method = 'cash';
             this.query = '';
             this.errors = {};
+            this.saved = null;
             this.closeDialog();
             this.$nextTick(() => this.$refs.search.focus());
         },
@@ -171,11 +160,7 @@ export function storeSaleDetail(sale) {
                 this.error = 'Tulis alasannya dulu.';
                 return;
             }
-            this.sale.cancelled = true;
-            this.sale.cancelled_at = nowIso();
-            this.sale.cancel_reason = this.reason.trim();
-            this.closeDialog();
-            showToast('Nota dibatalkan. Stok dikembalikan.');
+            document.getElementById('cancel-sale-form')?.requestSubmit();
         },
     });
 }

@@ -166,8 +166,16 @@
                                 </button>
                                 <dl class="flex min-w-0 flex-col gap-3 text-sm">
                                     <div>
-                                        <dt class="text-xs text-ink-muted">Nominal</dt>
+                                        <dt class="text-xs text-ink-muted">Total pesanan</dt>
                                         <dd class="mt-0.5 font-medium tabular-nums text-ink">@rupiah($order['proof']['amount'])</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-ink-muted">Pengirim</dt>
+                                        <dd class="mt-0.5 truncate text-ink">{{ $order['proof']['sender_name'] ?? '-' }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-xs text-ink-muted">Status</dt>
+                                        <dd class="mt-0.5 text-ink">{{ $order['proof']['status_label'] }}</dd>
                                     </div>
                                     <div>
                                         <dt class="text-xs text-ink-muted">Diunggah</dt>
@@ -175,6 +183,11 @@
                                     </div>
                                 </dl>
                             </div>
+                            @if (! empty($order['proof']['duplicate_of']))
+                                <p class="mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
+                                    Bukti yang sama persis juga dipakai di pesanan {{ implode(', ', $order['proof']['duplicate_of']) }}. Periksa sebelum mengonfirmasi.
+                                </p>
+                            @endif
                         @endif
                         <div x-show="!order.proof" class="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5">
                             <x-icon name="receipt" class="h-5 w-5 shrink-0 text-ink-muted" />
@@ -250,7 +263,7 @@
         <x-dialog.named name="reject" title="Tolak bukti transfer" description="Pembeli bisa unggah ulang sebelum batas bayar.">
             <x-form.choice-chips options="rejectReasons" model="reason" then="error = ''" />
             <x-form.field label="Alasan" for="reject-reason" error-expr="error" class="mt-4">
-                <textarea id="reject-reason" x-model="reason" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="reject-reason-error" class="form-control p-3.5" placeholder="Tulis alasan penolakan"></textarea>
+                <textarea id="reject-reason" x-model="reason" maxlength="255" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="reject-reason-error" class="form-control p-3.5" placeholder="Tulis alasan penolakan"></textarea>
             </x-form.field>
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
@@ -261,7 +274,7 @@
         <x-dialog.named name="cancel" title="Batalkan pesanan" description="Stok kembali otomatis. Refund di luar sistem.">
             <x-form.choice-chips options="cancelReasons" model="reason" then="error = ''" />
             <x-form.field label="Alasan" for="cancel-reason" error-expr="error" class="mt-4">
-                <textarea id="cancel-reason" x-model="reason" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="cancel-reason-error" class="form-control p-3.5" placeholder="Tulis alasan pembatalan"></textarea>
+                <textarea id="cancel-reason" x-model="reason" maxlength="255" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="cancel-reason-error" class="form-control p-3.5" placeholder="Tulis alasan pembatalan"></textarea>
             </x-form.field>
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
@@ -309,5 +322,26 @@
                 <x-button x-on:click="submitComplete()">Tandai selesai</x-button>
             </x-slot:footer>
         </x-dialog.named>
+
+        <form id="confirm-payment-form" method="POST" action="{{ route('owner.orders.confirm-payment', $order['number']) }}" class="hidden">@csrf</form>
+        <form id="reject-payment-form" method="POST" action="{{ route('owner.orders.reject-payment', $order['number']) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="reason" :value="reason">
+        </form>
+        <form id="ship-order-form" method="POST" action="{{ route('owner.orders.ship', $order['number']) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="estimated_arrival" :value="chosenDate">
+        </form>
+        <form id="ready-order-form" method="POST" action="{{ route('owner.orders.ready', $order['number']) }}" class="hidden">@csrf</form>
+        <form id="complete-order-form" method="POST" action="{{ route('owner.orders.complete', $order['number']) }}" class="hidden">@csrf</form>
+        <form id="cancel-order-form" method="POST" action="{{ route('owner.orders.cancel', $order['number']) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="reason" :value="reason">
+        </form>
+        <form id="pickup-date-form" method="POST" action="{{ route('owner.orders.pickup-date', $order['number']) }}" class="hidden">
+            @csrf
+            @method('PATCH')
+            <input type="hidden" name="pickup_date" :value="chosenDate">
+        </form>
     </div>
 </x-layouts.owner>
