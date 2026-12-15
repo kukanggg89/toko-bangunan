@@ -3,6 +3,8 @@
         ['value' => 'terbaru', 'label' => 'Terbaru'],
         ['value' => 'termurah', 'label' => 'Termurah'],
         ['value' => 'termahal', 'label' => 'Termahal'],
+        ['value' => 'akez', 'label' => 'A-Z'],
+        ['value' => 'zkea', 'label' => 'Z-A'],
         ['value' => 'stok', 'label' => 'Stok terbanyak'],
     ];
     $catalogUrl = fn (?string $category = null): string => route('catalog.index', array_filter([

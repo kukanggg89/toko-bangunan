@@ -38,6 +38,8 @@ class CatalogService
         $sorted = match ($sort) {
             'termurah' => $cards->sortBy('min_price'),
             'termahal' => $cards->sortByDesc('max_price'),
+            'akez' => $cards->sortBy('name'),
+            'zkea' => $cards->sortByDesc('name'),
             'stok' => $cards->sortByDesc('total_stock'),
             default => $cards,
         };
