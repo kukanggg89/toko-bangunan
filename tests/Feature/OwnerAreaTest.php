@@ -839,6 +839,24 @@ class OwnerAreaTest extends TestCase
         $this->assertDatabaseMissing('categories', ['name' => 'Kategori Batas 61']);
     }
 
+    public function test_stock_list_groups_variants_per_product_with_urgent_first(): void
+    {
+        $result = app(OwnerStockService::class)->list([]);
+        $products = $result['products']->items();
+        $grouped = collect($products)->first(fn (array $product): bool => count($product['variants']) > 1);
+        $gaps = array_map(fn (array $variant): int => $variant['stock'] - $variant['min_stock'], $grouped['variants']);
+
+        $this->assertSame(collect($products)->pluck('id')->unique()->count(), count($products));
+        $this->assertSame($gaps, collect($gaps)->sort()->values()->all());
+
+        $low = app(OwnerStockService::class)->list(['filter' => 'low'])['products']->items();
+        foreach ($low as $product) {
+            foreach ($product['variants'] as $variant) {
+                $this->assertLessThanOrEqual($variant['min_stock'], $variant['stock']);
+            }
+        }
+    }
+
     public function test_product_and_buyer_lists_use_real_filters(): void
     {
         $this->loginOwner();
@@ -854,8 +872,9 @@ class OwnerAreaTest extends TestCase
             ->assertDontSee('Besi Beton');
 
         $stock = app(OwnerStockService::class)->list(['q' => 'Semen Gresik']);
-        $this->assertSame(1, $stock['variants']->total());
-        $this->assertStringContainsString('Gresik', $stock['variants']->items()[0]['name']);
+        $this->assertSame(1, $stock['products']->total());
+        $this->assertCount(1, $stock['products']->items()[0]['variants']);
+        $this->assertStringContainsString('Gresik', $stock['products']->items()[0]['variants'][0]['name']);
 
         $this->get('/owner/produk?status=inactive')->assertOk()->assertDontSee('Besi Beton');
         $this->get('/owner/pembeli?q='.urlencode('Rina'))->assertOk()->assertSee('Rina Kusuma');

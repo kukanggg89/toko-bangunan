@@ -2,8 +2,11 @@ import { firstErrors, ownerPage, postJson, serverFilters, showToast } from './sh
 
 const isWholeNumber = (value, min = 0) => /^\d+$/.test(String(value).trim()) && Number(value) >= min;
 
-export default (filters, variants, movements, pickerVariants, urls) => ownerPage(serverFilters(['q', 'filter']), {
-    variants,
+export default (filters, products, movements, pickerVariants, urls) => ownerPage(serverFilters(['q', 'filter']), {
+    products,
+    variants: products.flatMap((product) => product.variants),
+    chooser: null,
+    variantSearch: '',
     movements,
     pickerVariants,
     search: filters.q ?? '',
@@ -69,21 +72,64 @@ export default (filters, variants, movements, pickerVariants, urls) => ownerPage
         return { label: 'Aman', tone: 'done', icon: null };
     },
 
-    openHistoryById(id) {
-        this.openHistory(this.findVariant(id));
+    act(productId, action) {
+        const variants = this.productVariants(productId);
+        if (variants.length === 1) {
+            this.runAction(action, variants[0]);
+            return;
+        }
+        this.chooser = { productId, action };
+        this.variantSearch = '';
+        this.openDialog('variants');
     },
 
-    openIncomingById(id) {
-        this.openIncoming(this.findVariant(id));
+    runAction(action, variant) {
+        if (action === 'incoming') this.openIncoming(variant);
+        else if (action === 'correction') this.openCorrection(variant);
+        else this.openHistory(variant);
     },
 
-    openCorrectionById(id) {
-        this.openCorrection(this.findVariant(id));
+    choose(variant) {
+        this.runAction(this.chooser.action, variant);
+    },
+
+    get chooserProduct() {
+        return this.chooser ? this.products.find((product) => product.id === this.chooser.productId) : null;
+    },
+
+    get chooserVariants() {
+        if (!this.chooser) return [];
+        const term = this.variantSearch.trim().toLowerCase();
+        return this.productVariants(this.chooser.productId)
+            .filter((variant) => term === '' || variant.label.toLowerCase().includes(term));
+    },
+
+    productVariants(productId) {
+        const ids = this.products.find((product) => product.id === productId).variants.map((variant) => variant.id);
+        return this.variants.filter((variant) => ids.includes(variant.id));
+    },
+
+    groupTag(productId) {
+        const variants = this.productVariants(productId);
+        if (variants.length === 1) return this.stockTag(variants[0].id);
+        const out = variants.filter((variant) => variant.stock <= 0).length;
+        const low = variants.filter((variant) => variant.stock > 0 && variant.stock <= variant.min_stock).length;
+        if (out > 0) return { label: `${out} habis`, tone: 'cancel', icon: null };
+        if (low > 0) return { label: `${low} menipis`, tone: 'pending', icon: 'alert' };
+        return { label: 'Aman', tone: 'done', icon: null };
+    },
+
+    groupStock(productId) {
+        const variants = this.productVariants(productId);
+        const units = new Set(variants.map((variant) => variant.unit));
+        const total = variants.reduce((sum, variant) => sum + variant.stock, 0);
+        return units.size === 1 ? `${total} ${variants[0].unit}` : '';
     },
 
     openHistory(variant) {
         this.target = variant;
-        this.openDialog('history');
+        if (this.dialog) this.switchDialog('history');
+        else this.openDialog('history');
     },
 
     switchDialog(name) {

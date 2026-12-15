@@ -1,3 +1,29 @@
+@php
+    $summarize = function (array $product): array {
+        $variants = collect($product['variants']);
+        $out = $variants->filter(fn (array $variant): bool => $variant['stock'] <= 0)->count();
+        $low = $variants->filter(fn (array $variant): bool => $variant['stock'] > 0 && $variant['stock'] <= $variant['min_stock'])->count();
+        $single = $variants->count() === 1;
+        $tag = match (true) {
+            $out > 0 => ['label' => $single ? 'Habis' : $out.' habis', 'tone' => 'cancel', 'icon' => null],
+            $low > 0 => ['label' => $single ? 'Menipis' : $low.' menipis', 'tone' => 'pending', 'icon' => 'alert'],
+            default => ['label' => 'Aman', 'tone' => 'done', 'icon' => null],
+        };
+        $days = $variants->pluck('days_left')->filter(fn (?int $days): bool => $days !== null);
+        $mins = $variants->pluck('min_stock');
+
+        return [
+            'name' => $single ? $variants->first()['name'] : $product['name'],
+            'count' => $variants->count(),
+            'sellable' => $single ? $variants->first()['sellable'] : $product['sellable'],
+            'tag' => $tag,
+            'stock' => $variants->pluck('unit')->unique()->count() === 1 ? $variants->sum('stock').' '.$variants->first()['unit'] : '',
+            'min' => $mins->min() === $mins->max() ? (string) $mins->min() : $mins->min().'-'.$mins->max(),
+            'days' => $days->isEmpty() ? 'Belum terjual' : '± '.$days->min().' hari',
+        ];
+    };
+@endphp
+
 <x-layouts.owner title="Stok">
     <x-slot:actions>
         <x-button size="sm" x-data x-on:click="$dispatch('open-incoming')">
@@ -6,13 +32,13 @@
         </x-button>
     </x-slot:actions>
 
-    <div x-data="stockPage(@js((object) $filters), @js($variants->items()), @js((object) $movements), @js($pickerVariants), @js(['in' => route('owner.stock.in'), 'adjust' => route('owner.stock.adjust')]))" @open-incoming.window="openIncoming(null)" class="flex flex-col gap-4">
+    <div x-data="stockPage(@js((object) $filters), @js($products->items()), @js((object) $movements), @js($pickerVariants), @js(['in' => route('owner.stock.in'), 'adjust' => route('owner.stock.adjust')]))" @open-incoming.window="openIncoming(null)" class="flex flex-col gap-4">
         <x-table.toolbar search="search" label="Cari barang" placeholder="Cari nama barang atau kategori" @keydown.enter.prevent="search = $event.target.value; navigate()" @search="navigate()">
             <x-form.dropdown model="filter" filter="Stok" :options="['' => 'Semua', 'low' => 'Menipis', 'out' => 'Habis']" />
         </x-table.toolbar>
 
         <x-card.sheet x-ref="list" class="scroll-mt-20 overflow-hidden">
-            @if ($variants->isNotEmpty())
+            @if ($products->isNotEmpty())
                 <table class="data-table hidden md:table">
                     <x-table.head>
                         <th scope="col" class="pl-5 pr-4">Barang</th>
@@ -24,35 +50,30 @@
                         <th scope="col" class="col-actions pr-5 text-right"><span class="sr-only">Aksi</span></th>
                     </x-table.head>
                     <tbody>
-                        @foreach ($variants as $variant)
-                            @php
-                                $tag = $variant['stock'] <= 0
-                                    ? ['label' => 'Habis', 'tone' => 'cancel', 'icon' => null]
-                                    : ($variant['stock'] <= $variant['min_stock']
-                                        ? ['label' => 'Menipis', 'tone' => 'pending', 'icon' => 'alert']
-                                        : ['label' => 'Aman', 'tone' => 'done', 'icon' => null]);
-                                $daysLeft = $variant['days_left'] === null ? 'Belum terjual' : '± '.$variant['days_left'].' hari';
-                            @endphp
-                            <tr @click="$event.target.closest('button') || openHistoryById({{ $variant['id'] }})">
+                        @foreach ($products as $product)
+                            @php $row = $summarize($product); @endphp
+                            <tr @click="$event.target.closest('button') || act({{ $product['id'] }}, 'history')">
                                 <td class="pl-5 pr-4">
                                     <div class="flex min-w-0 items-center gap-3">
-                                        <x-media.thumbnail :src="$variant['image']" size="sm" />
-                                        <span @class(['font-medium whitespace-normal break-words', 'text-accent' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']]) title="{{ $variant['name'] }}">{{ $variant['name'] }}</span>
-                                        @unless ($variant['sellable'])
+                                        <x-media.thumbnail :src="$product['image']" size="sm" />
+                                        <span @class(['font-medium whitespace-normal break-words', 'text-accent' => $row['sellable'], 'text-ink-muted' => ! $row['sellable']]) title="{{ $row['name'] }}">{{ $row['name'] }}</span>
+                                        @if ($row['count'] > 1)
+                                            <span class="shrink-0 text-xs text-ink-muted tabular-nums">{{ $row['count'] }} varian</span>
+                                        @elseif (! $row['sellable'])
                                             <span class="shrink-0 text-xs font-medium text-ink-muted">Tidak dijual</span>
-                                        @endunless
+                                        @endif
                                     </div>
                                 </td>
-                                <td class="hidden pr-4 text-ink-muted xl:table-cell">{{ $variant['category'] }}</td>
-                                <td class="pr-4"><span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif x-bind:data-tone="stockTag({{ $variant['id'] }}).tone" x-bind:data-icon="stockTag({{ $variant['id'] }}).icon" x-text="stockTag({{ $variant['id'] }}).label" class="status-badge">{{ $tag['label'] }}</span></td>
-                                <td class="pr-4 text-right tabular-nums text-ink-muted" x-text="stockText({{ $variant['id'] }})">{{ $variant['stock'] }} {{ $variant['unit'] }}</td>
-                                <td class="pr-4 text-right text-ink-muted tabular-nums">{{ $variant['min_stock'] }}</td>
-                                <td class="hidden pr-4 text-right text-ink-muted tabular-nums xl:table-cell">{{ $daysLeft }}</td>
+                                <td class="hidden pr-4 text-ink-muted xl:table-cell">{{ $product['category'] }}</td>
+                                <td class="pr-4"><span data-tone="{{ $row['tag']['tone'] }}" @if ($row['tag']['icon']) data-icon="{{ $row['tag']['icon'] }}" @endif x-bind:data-tone="groupTag({{ $product['id'] }}).tone" x-bind:data-icon="groupTag({{ $product['id'] }}).icon" x-text="groupTag({{ $product['id'] }}).label" class="status-badge">{{ $row['tag']['label'] }}</span></td>
+                                <td class="pr-4 text-right tabular-nums text-ink-muted" x-text="groupStock({{ $product['id'] }})">{{ $row['stock'] }}</td>
+                                <td class="pr-4 text-right text-ink-muted tabular-nums">{{ $row['min'] }}</td>
+                                <td class="hidden pr-4 text-right text-ink-muted tabular-nums xl:table-cell">{{ $row['days'] }}</td>
                                 <td class="pr-3">
                                     <div class="flex justify-end">
-                                        <button type="button" @click="openIncomingById({{ $variant['id'] }})" aria-label="Barang masuk {{ $variant['name'] }}" title="Barang masuk" class="row-action"><x-icon name="plus" class="h-4 w-4" /></button>
-                                        <button type="button" @click="openCorrectionById({{ $variant['id'] }})" aria-label="Koreksi stok {{ $variant['name'] }}" title="Koreksi stok" class="row-action"><x-icon name="pencil" class="h-4 w-4" /></button>
-                                        <button type="button" @click="openHistoryById({{ $variant['id'] }})" aria-label="Riwayat stok {{ $variant['name'] }}" title="Riwayat" class="row-action"><x-icon name="history" class="h-4 w-4" /></button>
+                                        <button type="button" @click="act({{ $product['id'] }}, 'incoming')" aria-label="Barang masuk {{ $row['name'] }}" title="Barang masuk" class="row-action"><x-icon name="plus" class="h-4 w-4" /></button>
+                                        <button type="button" @click="act({{ $product['id'] }}, 'correction')" aria-label="Koreksi stok {{ $row['name'] }}" title="Koreksi stok" class="row-action"><x-icon name="pencil" class="h-4 w-4" /></button>
+                                        <button type="button" @click="act({{ $product['id'] }}, 'history')" aria-label="Riwayat stok {{ $row['name'] }}" title="Riwayat" class="row-action"><x-icon name="history" class="h-4 w-4" /></button>
                                     </div>
                                 </td>
                             </tr>
@@ -61,30 +82,23 @@
                 </table>
 
                 <ul class="md:hidden [&>li:first-of-type]:border-t-0">
-                    @foreach ($variants as $variant)
-                        @php
-                            $tag = $variant['stock'] <= 0
-                                ? ['label' => 'Habis', 'tone' => 'cancel', 'icon' => null]
-                                : ($variant['stock'] <= $variant['min_stock']
-                                    ? ['label' => 'Menipis', 'tone' => 'pending', 'icon' => 'alert']
-                                    : ['label' => 'Aman', 'tone' => 'done', 'icon' => null]);
-                            $daysLeft = $variant['days_left'] === null ? 'Belum terjual' : '± '.$variant['days_left'].' hari';
-                        @endphp
+                    @foreach ($products as $product)
+                        @php $row = $summarize($product); @endphp
                         <li class="border-t border-line">
-                            <button type="button" @click="openHistoryById({{ $variant['id'] }})" class="flex w-full items-center gap-3 px-4 py-3 text-left">
-                                <x-media.thumbnail :src="$variant['image']" size="md" />
+                            <button type="button" @click="act({{ $product['id'] }}, 'history')" class="flex w-full items-center gap-3 px-4 py-3 text-left">
+                                <x-media.thumbnail :src="$product['image']" size="md" />
                                 <span class="min-w-0 flex-1">
-                                <span class="flex items-baseline justify-between gap-3">
-                                    <span @class(['text-sm font-medium break-words', 'text-ink' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']])>{{ $variant['name'] }}</span>
-                                    <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="stockText({{ $variant['id'] }})">{{ $variant['stock'] }} {{ $variant['unit'] }}</span>
-                                </span>
-                                <span class="mt-1.5 flex items-center justify-between gap-3">
-                                    <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
-                                        <span class="shrink-0">Min {{ $variant['min_stock'] }}</span>
-                                        <span class="truncate">{{ $daysLeft }}</span>
+                                    <span class="flex items-baseline justify-between gap-3">
+                                        <span @class(['text-sm font-medium break-words', 'text-ink' => $row['sellable'], 'text-ink-muted' => ! $row['sellable']])>{{ $row['name'] }}</span>
+                                        <span class="shrink-0 text-sm font-medium tabular-nums text-ink" x-text="groupStock({{ $product['id'] }})">{{ $row['stock'] }}</span>
                                     </span>
-                                    <span data-tone="{{ $tag['tone'] }}" @if ($tag['icon']) data-icon="{{ $tag['icon'] }}" @endif x-bind:data-tone="stockTag({{ $variant['id'] }}).tone" x-bind:data-icon="stockTag({{ $variant['id'] }}).icon" x-text="stockTag({{ $variant['id'] }}).label" class="status-badge">{{ $tag['label'] }}</span>
-                                </span>
+                                    <span class="mt-1.5 flex items-center justify-between gap-3">
+                                        <span class="flex min-w-0 gap-x-3 text-xs text-ink-muted tabular-nums">
+                                            <span class="shrink-0">{{ $row['count'] > 1 ? $row['count'].' varian' : 'Min '.$row['min'] }}</span>
+                                            <span class="truncate">{{ $row['days'] }}</span>
+                                        </span>
+                                        <span data-tone="{{ $row['tag']['tone'] }}" @if ($row['tag']['icon']) data-icon="{{ $row['tag']['icon'] }}" @endif x-bind:data-tone="groupTag({{ $product['id'] }}).tone" x-bind:data-icon="groupTag({{ $product['id'] }}).icon" x-text="groupTag({{ $product['id'] }}).label" class="status-badge">{{ $row['tag']['label'] }}</span>
+                                    </span>
                                 </span>
                             </button>
                         </li>
@@ -97,7 +111,28 @@
             @endif
         </x-card.sheet>
 
-        <x-navigation.pagination :paginator="$variants" noun="varian" />
+        <x-navigation.pagination :paginator="$products" noun="produk" />
+
+        <x-dialog.named name="variants" title="Pilih varian" description-expr="chooserProduct?.name ?? ''">
+            <div class="relative">
+                <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input type="search" x-model="variantSearch" aria-label="Cari varian" autocomplete="off" class="form-control h-11 pl-10 pr-3.5" placeholder="Cari varian">
+            </div>
+            <ul class="mt-2 max-h-80 overflow-y-auto rounded-xl border border-line [scrollbar-gutter:stable]">
+                <template x-for="variant in chooserVariants" :key="variant.id">
+                    <li class="border-b border-line last:border-b-0">
+                        <button type="button" @click="choose(variant)" class="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm" :class="variant.sellable ? 'text-ink' : 'text-ink-muted'" x-text="variant.label"></span>
+                                <span class="block text-xs text-ink-muted tabular-nums" x-text="`${variant.stock} ${variant.unit}`"></span>
+                            </span>
+                            <span x-bind:data-tone="stockTag(variant.id).tone" x-bind:data-icon="stockTag(variant.id).icon" x-text="stockTag(variant.id).label" class="status-badge shrink-0"></span>
+                        </button>
+                    </li>
+                </template>
+                <li x-show="chooserVariants.length === 0" class="px-3.5 py-4 text-center text-sm text-ink-muted">Varian tidak ditemukan</li>
+            </ul>
+        </x-dialog.named>
 
         <x-dialog.named name="history" title="Riwayat stok" description-expr="target?.name ?? ''" meta-expr="target ? `Sisa ${target.stock} ${target.unit}` : ''" wide>
             <ol x-show="history.length > 0" class="-my-2 divide-y divide-line">

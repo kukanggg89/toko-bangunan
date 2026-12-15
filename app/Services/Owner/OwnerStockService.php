@@ -3,22 +3,53 @@
 namespace App\Services\Owner;
 
 use App\Exceptions\OwnerActionException;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OwnerStockService
 {
+    private const STOCK_SQL = '(select coalesce(sum(quantity), 0) from stock_movements where stock_movements.product_variant_id = product_variants.id)';
+
     public function list(array $filters): array
     {
-        $stockSql = '(select coalesce(sum(quantity), 0) from stock_movements where stock_movements.product_variant_id = product_variants.id)';
+        $matching = fn ($query) => $this->filterVariants($query, $filters);
 
-        $variants = ProductVariant::query()
-            ->withStock()
-            ->with(['product.category', 'product.images' => fn ($query) => $query->orderBy('sort_order'), 'brand', 'unit'])
+        $products = Product::query()
+            ->whereHas('variants', $matching)
+            ->withMin(['variants as urgency' => $matching], DB::raw(self::STOCK_SQL.' - product_variants.min_stock'))
+            ->with([
+                'category',
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+                'variants' => fn ($query) => $matching($query->withStock()->with(['product', 'brand', 'unit'])->orderByRaw(self::STOCK_SQL.' - product_variants.min_stock')->orderBy('id')),
+            ])
+            ->orderBy('urgency')
+            ->orderBy('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $variantIds = $products->getCollection()->flatMap(fn (Product $product) => $product->variants->pluck('id'))->all();
+        $sold = $this->soldLast30Days($variantIds);
+        $rows = $products->through(fn (Product $product): array => [
+            'id' => $product->id,
+            'name' => $product->name,
+            'image' => OwnerPresenter::webImage($product->images->first()?->url),
+            'category' => $product->category->name,
+            'sellable' => $product->is_active,
+            'variants' => $product->variants->map(fn (ProductVariant $variant): array => $this->variantRow($variant, $product, $sold))->all(),
+        ]);
+
+        return ['products' => $rows, 'movements' => $this->movements($variantIds)];
+    }
+
+    private function filterVariants($query, array $filters)
+    {
+        return $query
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 foreach (OwnerPresenter::likeWords($search) as $like) {
                     $query->where(function (Builder $query) use ($like): void {
@@ -29,33 +60,25 @@ class OwnerStockService
                     });
                 }
             })
-            ->when(($filters['filter'] ?? null) === 'low', fn (Builder $query) => $query->whereRaw($stockSql.' <= product_variants.min_stock'))
-            ->when(($filters['filter'] ?? null) === 'out', fn (Builder $query) => $query->whereRaw($stockSql.' <= 0'))
-            ->orderByRaw($stockSql.' - product_variants.min_stock asc')
-            ->orderBy('product_variants.id')
-            ->paginate(20)
-            ->withQueryString();
+            ->when(($filters['filter'] ?? null) === 'low', fn (Builder $query) => $query->whereRaw(self::STOCK_SQL.' <= product_variants.min_stock'))
+            ->when(($filters['filter'] ?? null) === 'out', fn (Builder $query) => $query->whereRaw(self::STOCK_SQL.' <= 0'));
+    }
 
-        $sold = $this->soldLast30Days($variants->pluck('id')->all());
-        $rows = $variants->through(function (ProductVariant $variant) use ($sold): array {
-            $stock = (int) $variant->stock;
-            $perDay = ($sold[$variant->id] ?? 0) / 30;
+    private function variantRow(ProductVariant $variant, Product $product, array $sold): array
+    {
+        $stock = (int) $variant->stock;
+        $perDay = ($sold[$variant->id] ?? 0) / 30;
 
-            return [
-                'id' => $variant->id,
-                'name' => OwnerPresenter::variantName($variant),
-                'image' => OwnerPresenter::webImage($variant->product->images->first()?->url),
-                'category' => $variant->product->category->name,
-                'unit' => $variant->unit->name,
-                'stock' => $stock,
-                'min_stock' => $variant->min_stock,
-                'sellable' => $variant->is_active && $variant->product->is_active,
-                'sold_per_day' => round($perDay, 3),
-                'days_left' => $perDay > 0 ? (int) floor(max(0, $stock) / $perDay) : null,
-            ];
-        });
-
-        return ['variants' => $rows, 'movements' => $this->movements($variants->pluck('id')->all())];
+        return [
+            'id' => $variant->id,
+            'name' => OwnerPresenter::variantName($variant),
+            'label' => Str::after(OwnerPresenter::variantName($variant), $product->name.' '),
+            'unit' => $variant->unit->name,
+            'stock' => $stock,
+            'min_stock' => $variant->min_stock,
+            'sellable' => $variant->is_active && $product->is_active,
+            'days_left' => $perDay > 0 ? (int) floor(max(0, $stock) / $perDay) : null,
+        ];
     }
 
     public function pickerVariants(): array

@@ -22,7 +22,7 @@ class StockController extends Controller
         $result = $stock->list($filters);
 
         return view('owner.stock.index', [
-            'variants' => $result['variants'],
+            'products' => $result['products'],
             'movements' => $result['movements'],
             'pickerVariants' => $stock->pickerVariants(),
             'filters' => $filters,
