@@ -9,9 +9,36 @@ const ACTION_EXTRA_MS = 2000;
 
 const durationOf = (toast) => Number(toast.dataset.toastMs);
 
+function startPausableTimer(toast, durationMs) {
+    let remaining = durationMs;
+    let startedAt = 0;
+    let timer = null;
+
+    const run = () => {
+        startedAt = Date.now();
+        timer = window.setTimeout(() => dismissToast(toast), remaining);
+    };
+    const pause = () => {
+        if (timer === null) return;
+        window.clearTimeout(timer);
+        timer = null;
+        remaining -= Date.now() - startedAt;
+    };
+    const resume = () => {
+        if (timer !== null || toast.matches(':hover') || toast.contains(document.activeElement)) return;
+        run();
+    };
+
+    toast.addEventListener('mouseenter', pause);
+    toast.addEventListener('focusin', pause);
+    toast.addEventListener('mouseleave', resume);
+    toast.addEventListener('focusout', () => window.setTimeout(resume));
+    run();
+}
+
 function bindToast(toast, durationMs) {
     toast.querySelector('[data-toast-close]')?.addEventListener('click', () => dismissToast(toast));
-    if (durationMs > 0) window.setTimeout(() => dismissToast(toast), durationMs);
+    if (durationMs > 0) startPausableTimer(toast, durationMs);
 }
 
 function buildToast(type, message, action) {

@@ -58,7 +58,7 @@ class CatalogService
     public function suggest(string $search, int $limit = 6): array
     {
         return $this->search($this->sellable(), $search)
-            ->orderByRaw('name like ? desc', [$this->likePattern($search)])
+            ->orderByRaw("name like ? escape '!' desc", [$this->likePattern($search)])
             ->orderBy('name')
             ->limit($limit)
             ->get()
@@ -132,19 +132,19 @@ class CatalogService
         $like = $this->likePattern($search);
 
         return $query->where(fn (Builder $inner) => $inner
-            ->where('name', 'like', $like)
-            ->orWhere('description', 'like', $like)
-            ->orWhereHas('category', fn (Builder $category) => $category->where('name', 'like', $like))
+            ->whereRaw("name like ? escape '!'", [$like])
+            ->orWhereRaw("description like ? escape '!'", [$like])
+            ->orWhereHas('category', fn (Builder $category) => $category->whereRaw("name like ? escape '!'", [$like]))
             ->orWhereHas('variants', fn (Builder $variant) => $variant
                 ->where('is_active', true)
                 ->where(fn (Builder $match) => $match
-                    ->where('variant_name', 'like', $like)
-                    ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like)))));
+                    ->whereRaw("variant_name like ? escape '!'", [$like])
+                    ->orWhereHas('brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like])))));
     }
 
     private function likePattern(string $search): string
     {
-        return '%'.addcslashes($search, '%_\\').'%';
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
     }
 
     private function toCard(Product $product): array

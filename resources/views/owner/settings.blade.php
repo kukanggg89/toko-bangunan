@@ -3,7 +3,7 @@
 @endphp
 
 <x-layouts.owner title="Pengaturan">
-    <div x-data="settingsPage(@js($settings))" class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div x-data="settingsPage(@js($settings), @js(['identity' => route('owner.settings.identity'), 'closedDays' => route('owner.settings.closed-days'), 'storePoint' => route('owner.settings.store-point'), 'payment' => route('owner.settings.payment'), 'shippingRates' => route('owner.settings.shipping-rates'), 'password' => route('owner.settings.password')]))" class="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <x-card.section section="Store" title="Identitas toko" message="Identitas toko disimpan.">
             <div class="grid gap-4 sm:grid-cols-2">
                 <x-form.field label="Nama toko" for="store-name" error-expr="error('store_name')">
@@ -97,7 +97,7 @@
             </ul>
             <p x-show="rates.length === 0" class="rounded-xl bg-surface px-4 py-3 text-sm text-ink-muted">Belum ada tarif. Delivery tertutup.</p>
             <p x-show="error('rates')" x-text="error('rates')" class="error-text mt-3"></p>
-            <x-button variant="soft" size="sm" x-on:click="addRate()" class="mt-4">
+            <x-button variant="outline" size="sm" x-on:click="addRate()" class="mt-4">
                 <x-icon name="plus" class="h-4 w-4" />
                 <span>Tambah tarif</span>
             </x-button>

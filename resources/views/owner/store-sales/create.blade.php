@@ -3,7 +3,7 @@
 @endphp
 
 <x-layouts.owner title="Catat penjualan" :back="['href' => route('owner.store-sales.index'), 'label' => 'Penjualan Toko']">
-    <div x-data="storeSaleForm(@js($variants), @js($nextNumber))" class="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <div x-data="storeSaleForm(@js($variants), @js($nextNumber), @js(route('owner.store-sales.store')))" class="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <x-card.sheet class="overflow-hidden">
             <x-card.header title="Pilih barang" />
             <div class="px-4 pb-3 sm:px-5">

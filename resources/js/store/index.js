@@ -15,6 +15,7 @@ export function registerStore(Alpine) {
     Alpine.data('productVariants', productVariants);
     Alpine.data('searchSuggest', searchSuggest);
     Alpine.data('checkoutForm', checkoutForm);
+    Alpine.data('addressForm', (config) => checkoutForm({ method: 'delivery', addressId: 'new', subtotal: 0, addresses: {}, ...config }));
     Alpine.data('storeMap', storeMap);
 }
 

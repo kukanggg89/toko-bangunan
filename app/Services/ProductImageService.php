@@ -31,7 +31,7 @@ class ProductImageService
 
     private function load(string $sourcePath): GdImage
     {
-        $contents = is_file($sourcePath) ? file_get_contents($sourcePath) : false;
+        $contents = is_file($sourcePath) ? @file_get_contents($sourcePath) : false;
         $image = $contents === false ? false : @imagecreatefromstring($contents);
 
         return $image ?: throw new RuntimeException("Gambar tidak bisa dibaca: {$sourcePath}");

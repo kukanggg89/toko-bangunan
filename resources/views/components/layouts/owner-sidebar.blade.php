@@ -14,7 +14,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
     <a href="{{ route('owner.dashboard') }}" class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 hover:bg-surface-alt/70">
-        <x-media.avatar initials="SJ" class="h-7 w-7" />
+        <x-media.brand-mark class="h-6 w-auto text-ink" />
         <span class="truncate font-display text-sm font-semibold tracking-tight text-ink">{{ $storeSettings['store_name'] }}</span>
     </a>
 

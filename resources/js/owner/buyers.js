@@ -1,50 +1,31 @@
-import { matchesSearch, ownerPage, paginated, showToast } from './shared';
+import { ownerPage, postJson, serverFilters, showToast } from './shared';
 
-const PASSWORD_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-function temporaryPassword(length = 10) {
-    const values = crypto.getRandomValues(new Uint32Array(length));
-    return Array.from(values, (value) => PASSWORD_CHARS[value % PASSWORD_CHARS.length]).join('');
-}
-
-export function buyerList(buyers, detailBase) {
-    return ownerPage(paginated('pembeli'), {
-        buyers,
-        search: '',
-        status: '',
+export function buyerList(filters) {
+    return ownerPage(serverFilters(['q', 'status']), {
+        search: filters.q ?? '',
+        status: filters.status ?? '',
 
         init() {
-            ['search', 'status'].forEach((key) => this.$watch(key, () => { this.page = 1; }));
-        },
-
-        get filtered() {
-            return this.buyers.filter((buyer) => matchesSearch(this.search, buyer.name, buyer.email, buyer.phone)
-                && (this.status === '' || buyer.is_active === (this.status === 'active')));
+            this.$watch('status', () => this.navigate());
         },
 
         get hasFilters() {
             return this.search !== '' || this.status !== '';
         },
 
-        detailUrl: (buyer) => `${detailBase}/${buyer.id}`,
-
-        openRow(event, buyer) {
-            if (!event.target.closest('a')) window.location.href = this.detailUrl(buyer);
-        },
-
         clearFilters() {
-            this.search = '';
-            this.status = '';
+            window.location.href = window.location.pathname;
         },
     });
 }
 
-export function buyerDetail(buyer) {
+export function buyerDetail(buyer, urls) {
     return ownerPage({
         buyer,
         deleted: false,
         password: '',
         copied: false,
+        saving: false,
 
         openReset() {
             this.password = '';
@@ -52,9 +33,20 @@ export function buyerDetail(buyer) {
             this.openDialog('reset');
         },
 
-        submitReset() {
-            this.password = temporaryPassword();
-            this.$nextTick(() => this.$refs.resetDone.focus());
+        async submitReset() {
+            if (this.saving) return;
+            this.saving = true;
+            const result = await postJson(urls.reset);
+            this.saving = false;
+
+            if (!result.ok) {
+                showToast(result.data.message ?? 'Password gagal direset.', 'error');
+                return;
+            }
+
+            this.password = result.data.password;
+            showToast(result.data.message);
+            this.$nextTick(() => this.$refs.resetDone?.focus());
         },
 
         async copyPassword() {
@@ -67,17 +59,34 @@ export function buyerDetail(buyer) {
             this.closeDialog();
         },
 
-        submitToggle() {
-            this.buyer.is_active = !this.buyer.is_active;
+        async submitToggle() {
+            if (this.saving) return;
+            this.saving = true;
+            const result = await postJson(urls.status, { is_active: !this.buyer.is_active }, 'PATCH');
+            this.saving = false;
+
+            if (!result.ok) {
+                showToast(result.data.message ?? 'Status akun gagal diubah.', 'error');
+                return;
+            }
+
+            this.buyer.is_active = result.data.is_active;
             this.closeDialog();
-            showToast(this.buyer.is_active ? 'Akun diaktifkan lagi.' : 'Akun dinonaktifkan. Sesi pembeli diakhiri.');
+            showToast(result.data.message);
         },
 
-        submitDelete() {
-            this.deleted = true;
-            this.buyer.is_active = false;
-            this.closeDialog();
-            showToast('Akun dihapus. Riwayat pesanan tetap tersimpan.');
+        async submitDelete() {
+            if (this.saving) return;
+            this.saving = true;
+            const result = await postJson(urls.destroy, {}, 'DELETE');
+            this.saving = false;
+
+            if (!result.ok) {
+                showToast(result.data.message ?? 'Akun gagal dihapus.', 'error');
+                return;
+            }
+
+            window.location.href = result.data.redirect;
         },
     });
 }

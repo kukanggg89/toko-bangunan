@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,12 +22,13 @@ class PaymentService
 
     public function uploadProof(Order $order, string $senderName, UploadedFile $file): array
     {
+        $proofHash = hash_file('sha256', $file->getRealPath());
         $proofPath = $this->storeProof($file);
 
         try {
             $result = $this->statusService->withLockedOrder(
                 $order->id,
-                fn (Order $order): array => $this->recordProof($order, trim($senderName), $proofPath),
+                fn (Order $order): array => $this->recordProof($order, trim($senderName), $proofPath, $proofHash),
             );
         } catch (Throwable $exception) {
             Storage::disk(self::PROOF_DISK)->delete($proofPath);
@@ -48,7 +50,24 @@ class PaymentService
         return $disk->exists($proofPath) ? $disk->path($proofPath) : null;
     }
 
-    private function recordProof(Order $order, string $senderName, string $proofPath): array
+    public function hashFor(Payment $payment): ?string
+    {
+        if (is_string($payment->proof_hash) && $payment->proof_hash !== '') {
+            return $payment->proof_hash;
+        }
+
+        $path = $this->proofFilePath($payment->proof_path);
+        if ($path === null) {
+            return null;
+        }
+
+        $hash = hash_file('sha256', $path);
+        $payment->forceFill(['proof_hash' => $hash])->save();
+
+        return $hash;
+    }
+
+    private function recordProof(Order $order, string $senderName, string $proofPath, string $proofHash): array
     {
         if ($this->orderService->expireIfOverdue($order)) {
             return ['error' => 'Batas waktu pembayaran sudah lewat, pesanan dibatalkan otomatis.'];
@@ -60,6 +79,7 @@ class PaymentService
 
         $order->payments()->create([
             'proof_path' => $proofPath,
+            'proof_hash' => $proofHash,
             'sender_name' => $senderName,
             'status' => PaymentStatus::Pending,
         ]);

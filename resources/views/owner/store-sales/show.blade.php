@@ -19,7 +19,7 @@
                 <h2 id="sale-status" :class="sale.cancelled ? 'text-ink' : 'text-accent'" class="font-display text-2xl font-semibold tracking-tight" x-text="sale.cancelled ? 'Dibatalkan' : 'Lunas'"></h2>
                 <p x-show="sale.cancelled" x-cloak class="mt-1.5 max-w-xl text-sm text-ink" x-text="sale.cancel_reason"></p>
             </div>
-            <x-button x-show="!sale.cancelled" variant="soft" x-on:click="openCancel()" class="w-full text-danger! sm:w-56">
+            <x-button x-show="!sale.cancelled" variant="danger-outline" x-on:click="openCancel()" class="w-full sm:w-56">
                 <x-icon name="ban" class="h-4 w-4" />Batalkan nota
             </x-button>
         </section>
@@ -55,7 +55,7 @@
                     </div>
                 </div>
                 @if ($whatsapp)
-                    <x-button variant="soft" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
+                    <x-button variant="outline" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
                         <x-icon name="phone" class="h-4 w-4" />Chat WhatsApp
                     </x-button>
                 @endif
@@ -80,12 +80,17 @@
 
         <x-dialog.named name="cancel" title="Batalkan nota" description="Stok kembali otomatis. Nota tetap di riwayat.">
             <x-form.field label="Alasan" for="sale-cancel-reason" error-expr="error">
-                <textarea id="sale-cancel-reason" x-model="reason" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="sale-cancel-reason-error" class="form-control p-3.5" placeholder="Misal: salah input jumlah"></textarea>
+                <textarea id="sale-cancel-reason" x-model="reason" maxlength="255" @input="error = ''" rows="3" :aria-invalid="error !== ''" aria-describedby="sale-cancel-reason-error" class="form-control p-3.5" placeholder="Misal: salah input jumlah"></textarea>
             </x-form.field>
             <x-slot:footer>
                 <x-button variant="outline" x-on:click="closeDialog()">Kembali</x-button>
                 <x-button variant="danger" x-on:click="submitCancel()">Batalkan nota</x-button>
             </x-slot:footer>
         </x-dialog.named>
+
+        <form id="cancel-sale-form" method="POST" action="{{ route('owner.store-sales.cancel', $sale['number']) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="reason" :value="reason">
+        </form>
     </div>
 </x-layouts.owner>

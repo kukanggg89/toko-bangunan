@@ -1,4 +1,6 @@
-<div id="toast-root" class="fixed inset-x-5 top-21 sm:top-23 z-50 mx-auto flex flex-col sm:items-center gap-2.5 sm:max-w-md pointer-events-none">
+@props(['owner' => false])
+
+<div id="toast-root" @class(['fixed inset-x-5 z-50 mx-auto flex flex-col sm:items-center gap-2.5 sm:max-w-md pointer-events-none', 'top-2 lg:left-65' => $owner, 'top-21 sm:top-23' => ! $owner])>
     @if (session('success'))
         <x-toast tone="success" icon="check">{{ session('success') }}</x-toast>
     @endif

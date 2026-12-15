@@ -73,7 +73,7 @@
                     role="option"
                     :aria-selected="value === @js((string) $opt['value'])"
                     @click="choose(@js((string) $opt['value']), @js($opt['label']))"
-                    :class="value === @js((string) $opt['value']) ? 'bg-surface font-medium text-accent' : 'text-ink hover:bg-surface'"
+                    :class="value === @js((string) $opt['value']) ? 'bg-surface font-medium text-ink' : 'text-ink hover:bg-surface'"
                     class="menu-option py-2"
                 >
                     <div class="min-w-0">

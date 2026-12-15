@@ -5,7 +5,7 @@
 @endphp
 
 <x-layouts.owner :title="$buyer['name']" :back="['href' => route('owner.buyers.index'), 'label' => 'Pembeli']">
-    <div x-data="buyerDetail(@js($buyer))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div x-data="buyerDetail(@js($buyer), @js(['reset' => route('owner.buyers.reset-password', $buyer['id']), 'status' => route('owner.buyers.status', $buyer['id']), 'destroy' => route('owner.buyers.destroy', $buyer['id'])]))" class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header class="flex flex-wrap items-center justify-between gap-4">
             <h1 class="min-w-0 truncate font-display text-[1.75rem] leading-tight font-semibold tracking-tight text-ink" x-text="deleted ? 'Pembeli dihapus' : buyer.name">{{ $buyer['name'] }}</h1>
             <div class="flex flex-wrap gap-2">
@@ -20,15 +20,15 @@
                 <p x-show="deleted || !buyer.is_active" x-cloak class="mt-1.5 text-sm text-ink" x-text="deleted ? 'Data pribadi dianonimkan.' : 'Tidak bisa login.'"></p>
             </div>
             <div x-show="!deleted" class="flex flex-col gap-2 sm:flex-row">
-                <x-button variant="soft" x-on:click="openReset()">
+                <x-button variant="outline" x-on:click="openReset()">
                     <x-icon name="key" class="h-4 w-4" />Reset password
                 </x-button>
-                <x-button variant="soft" x-on:click="openDialog('toggle')">
+                <x-button variant="outline" x-on:click="openDialog('toggle')">
                     <x-icon name="ban" class="h-4 w-4" x-show="buyer.is_active" />
                     <x-icon name="check" class="h-4 w-4" x-show="!buyer.is_active" />
                     <span x-text="buyer.is_active ? 'Nonaktifkan' : 'Aktifkan'"></span>
                 </x-button>
-                <x-button variant="soft" x-on:click="openDialog('delete')" x-bind:disabled="buyer.running_orders > 0" x-bind:title="buyer.running_orders > 0 ? `Selesaikan ${buyer.running_orders} pesanan berjalan dulu` : null" class="text-danger! disabled:opacity-50">
+                <x-button variant="danger-outline" x-on:click="openDialog('delete')" x-bind:disabled="buyer.running_orders > 0" x-bind:title="buyer.running_orders > 0 ? `Selesaikan ${buyer.running_orders} pesanan berjalan dulu` : null" class="disabled:opacity-50">
                     <x-icon name="trash" class="h-4 w-4" />Hapus akun
                 </x-button>
             </div>
@@ -36,8 +36,8 @@
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
             <x-card.sheet class="overflow-hidden">
-                <x-card.header title="Pesanan" :count="count($orders)" />
-                @if ($orders)
+                <x-card.header title="Pesanan" :count="$orders->total()" />
+                @if ($orders->isNotEmpty())
                     <table class="data-table hidden md:table">
                         <x-table.head>
                             <th scope="col" class="col-id pl-5 pr-4">Pesanan</th>
@@ -79,6 +79,9 @@
                             </li>
                         @endforeach
                     </ul>
+                    <div class="px-4 pb-4">
+                        <x-navigation.pagination :paginator="$orders" noun="pesanan" />
+                    </div>
                 @else
                     <x-feedback.empty-state icon="receipt" title="Belum ada pesanan" />
                 @endif
@@ -92,7 +95,7 @@
                         <p class="text-sm text-ink-muted tabular-nums">{{ $buyer['phone'] }}</p>
                     </div>
                 </div>
-                <x-button variant="soft" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
+                <x-button variant="outline" :href="$whatsapp" target="_blank" rel="noopener" class="mt-4 w-full">
                     <x-icon name="phone" class="h-4 w-4" />Chat WhatsApp
                 </x-button>
                 <dl class="mt-4 space-y-2 border-t border-line pt-4 text-sm">

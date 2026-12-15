@@ -1,5 +1,6 @@
 @props([
     'action',
+    'method' => 'POST',
     'label',
     'title',
     'description',
@@ -21,6 +22,9 @@
             <x-button variant="outline" x-on:click="hide()">Kembali</x-button>
             <form action="{{ $action }}" method="POST" data-prevent-double class="contents">
                 @csrf
+                @unless ($method === 'POST')
+                    @method($method)
+                @endunless
                 <x-button type="submit" :variant="$danger ? 'danger' : 'primary'">{{ $confirmLabel }}</x-button>
             </form>
         </x-slot:footer>

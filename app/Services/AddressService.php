@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Address;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class AddressService
 {
@@ -27,6 +28,54 @@ class AddressService
     public function canAdd(User $user): bool
     {
         return $user->addresses()->count() < self::MAX_PER_USER;
+    }
+
+    public function addFor(User $user, array $input): ?string
+    {
+        $latitude = (float) $input['latitude'];
+        $longitude = (float) $input['longitude'];
+
+        if ($this->fulfillment->quote($latitude, $longitude) === null) {
+            return 'Titik ini di luar jangkauan kirim. Pilih titik lain.';
+        }
+
+        if ($this->verifiedCoordinates($input['street'], $latitude, $longitude) === null) {
+            return 'Alamat tidak dapat diverifikasi. Periksa kembali alamat dan titik di peta.';
+        }
+
+        return DB::transaction(function () use ($user, $input): ?string {
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            if (! $this->canAdd($user)) {
+                return 'Alamat tersimpan sudah '.self::MAX_PER_USER.'. Hapus salah satu dulu.';
+            }
+
+            $this->makeFor($user, $input)->save();
+
+            return null;
+        });
+    }
+
+    public function makeDefault(User $user, int $addressId): void
+    {
+        DB::transaction(function () use ($user, $addressId): void {
+            $address = $user->addresses()->lockForUpdate()->findOrFail($addressId);
+
+            $user->addresses()->whereKeyNot($address->id)->where('is_default', true)->update(['is_default' => false]);
+            $address->update(['is_default' => true]);
+        });
+    }
+
+    public function delete(User $user, int $addressId): void
+    {
+        DB::transaction(function () use ($user, $addressId): void {
+            $address = $user->addresses()->lockForUpdate()->findOrFail($addressId);
+            $address->delete();
+
+            if ($address->is_default) {
+                $user->addresses()->latest('id')->first()?->update(['is_default' => true]);
+            }
+        });
     }
 
     public function makeFor(User $user, array $input): Address
@@ -127,6 +176,7 @@ class AddressService
     {
         return [
             'id' => $address->id,
+            'is_default' => $address->is_default,
             'label' => $address->label,
             'recipient_name' => $address->recipient_name,
             'recipient_phone' => $address->recipient_phone,
