@@ -10,7 +10,7 @@
         class="toolbar-control flex w-full items-center gap-2 px-4 font-medium whitespace-nowrap sm:w-auto"
     >
         <span class="font-normal text-ink-muted">Waktu</span>
-        <span class="flex-1 truncate text-left text-accent" x-text="triggerLabel"></span>
+        <span class="flex-1 truncate text-left text-ink" x-text="triggerLabel"></span>
         <x-icon name="chevron-down" class="h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''" />
     </button>
 
@@ -33,7 +33,7 @@
                     <button
                         type="button"
                         @click="choosePreset(option.key, $event)"
-                        :class="preset === option.key ? 'bg-surface font-medium text-accent' : 'text-ink hover:bg-surface/80'"
+                        :class="preset === option.key ? 'bg-surface font-medium text-ink' : 'text-ink hover:bg-surface/80'"
                         class="menu-option"
                         x-text="option.label"
                     ></button>

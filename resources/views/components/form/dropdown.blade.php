@@ -26,7 +26,7 @@
     >
         @if ($filter)
             <span class="text-ink-muted">{{ $filter }}</span>
-            <span class="flex-1 truncate text-left font-medium text-accent" x-text="current?.label ?? ''"></span>
+            <span class="flex-1 truncate text-left font-medium text-ink" x-text="current?.label ?? ''"></span>
         @else
             <span class="truncate" :class="current ? 'text-ink' : 'text-ink-muted'" x-text="current ? current.label : @js($placeholder)"></span>
         @endif
@@ -46,7 +46,7 @@
                     role="option"
                     :aria-selected="(current?.value === choice.value).toString()"
                     @click="{{ $model }} = choice.value; open = false; $refs.trigger.focus({ focusVisible: $event.detail === 0 })"
-                    :class="current?.value === choice.value ? 'bg-surface font-medium text-accent' : 'text-ink hover:bg-surface'"
+                    :class="current?.value === choice.value ? 'bg-surface font-medium text-ink' : 'text-ink hover:bg-surface'"
                     class="menu-option"
                 >
                     <span class="truncate" x-text="choice.label"></span>

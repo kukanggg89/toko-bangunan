@@ -51,7 +51,7 @@
         aria-controls="{{ $id }}-listbox"
         class="form-control relative flex h-11 items-center justify-between pr-10 text-left transition-colors hover:border-ink/40 {{ $triggerShape }} peer-aria-[invalid=true]:border-danger"
     >
-        <span class="truncate" :class="value === '' && @js($placeholder !== '') ? 'text-ink-muted' : @js($variant === 'pill' ? 'text-accent' : 'text-ink')" x-text="label">
+        <span class="truncate" :class="value === '' && @js($placeholder !== '') ? 'text-ink-muted' : 'text-ink'" x-text="label">
             {{ $selectedLabel }}
         </span>
         <x-icon name="chevron-down" class="w-4 h-4 text-ink-muted absolute right-3.5 transition-transform duration-150" x-bind:class="open ? 'rotate-180' : ''" />
@@ -73,7 +73,7 @@
                     role="option"
                     :aria-selected="value === @js((string) $opt['value'])"
                     @click="choose(@js((string) $opt['value']), @js($opt['label']))"
-                    :class="value === @js((string) $opt['value']) ? 'bg-surface font-medium text-accent' : 'text-ink hover:bg-surface'"
+                    :class="value === @js((string) $opt['value']) ? 'bg-surface font-medium text-ink' : 'text-ink hover:bg-surface'"
                     class="menu-option py-2"
                 >
                     <div class="min-w-0">
