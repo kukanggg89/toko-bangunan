@@ -1,6 +1,6 @@
 @php
     $sortOptions = [
-        ['value' => 'terbaru', 'label' => 'Urutan standar'],
+        ['value' => 'terbaru', 'label' => 'Terbaru'],
         ['value' => 'termurah', 'label' => 'Termurah'],
         ['value' => 'termahal', 'label' => 'Termahal'],
         ['value' => 'stok', 'label' => 'Stok terbanyak'],
