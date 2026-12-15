@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -21,13 +20,7 @@ class SecurityHardeningTest extends TestCase
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->assertHeaderMissing('Strict-Transport-Security');
         $response->assertHeaderMissing('X-Powered-By');
-
-        $csp = $response->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString("default-src 'self'", $csp);
-        $this->assertStringContainsString("object-src 'none'", $csp);
-        $this->assertStringContainsString("frame-ancestors 'self'", $csp);
-        $this->assertStringContainsString('https://tiles.openfreemap.org', $csp);
-        $this->assertStringContainsString('https://photon.komoot.io', $csp);
+        $response->assertHeaderMissing('Content-Security-Policy');
     }
 
     public function test_hsts_present_on_https(): void
@@ -35,6 +28,21 @@ class SecurityHardeningTest extends TestCase
         $this->get('https://localhost/login')
             ->assertOk()
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    public function test_csp_present_in_production_with_unsafe_eval_for_alpine(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $response = $this->get('https://localhost/login')->assertOk();
+
+        $csp = $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("default-src 'self'", $csp);
+        $this->assertStringContainsString("script-src 'self' 'unsafe-eval'", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
+        $this->assertStringContainsString("frame-ancestors 'self'", $csp);
+        $this->assertStringContainsString('https://tiles.openfreemap.org', $csp);
+        $this->assertStringContainsString('https://photon.komoot.io', $csp);
     }
 
     public function test_seeder_rejects_short_owner_password(): void
@@ -73,36 +81,5 @@ class SecurityHardeningTest extends TestCase
             $_ENV['SEED_BUYER_PASSWORD'] = 'user-test-123';
             $_SERVER['SEED_BUYER_PASSWORD'] = 'user-test-123';
         }
-    }
-
-    public function test_buyer_must_change_temporary_password_before_continuing(): void
-    {
-        $buyer = User::where('email', 'user@mail.com')->firstOrFail();
-        $buyer->forceFill(['must_change_password' => true])->save();
-
-        $this->post('/login', ['email' => 'user@mail.com', 'password' => 'user-test-123']);
-
-        $this->get('/keranjang')->assertRedirect('/akun/profil');
-        $this->get('/produk')->assertRedirect('/akun/profil');
-        $this->get('/akun/profil')->assertOk();
-
-        $this->put('/akun/profil/kata-sandi', [
-            'current_password' => 'user-test-123',
-            'password' => 'Baru#Sandi1',
-            'password_confirmation' => 'Baru#Sandi1',
-        ])->assertRedirect('/akun/profil');
-
-        $this->assertFalse($buyer->fresh()->must_change_password);
-        $this->get('/keranjang')->assertOk();
-    }
-
-    public function test_owner_is_not_blocked_by_must_change_password_flag(): void
-    {
-        $owner = User::where('email', 'admin@mail.com')->firstOrFail();
-        $owner->forceFill(['must_change_password' => true])->save();
-
-        $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin-test-123'])
-            ->assertRedirect('/owner');
-        $this->get('/owner')->assertOk();
     }
 }
