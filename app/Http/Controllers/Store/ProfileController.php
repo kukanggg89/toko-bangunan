@@ -40,6 +40,7 @@ class ProfileController extends Controller
         $request->user()->forceFill([
             'password' => $request->validated('password'),
             'remember_token' => null,
+            'must_change_password' => false,
         ])->save();
         $request->session()->regenerate();
 
