@@ -7,7 +7,7 @@
     </x-slot:actions>
 
     <div x-data="stockPage(@js((object) $filters), @js($variants->items()), @js((object) $movements), @js($pickerVariants), @js(['in' => route('owner.stock.in'), 'adjust' => route('owner.stock.adjust')]))" @open-incoming.window="openIncoming(null)" class="flex flex-col gap-4">
-        <x-table.toolbar search="search" label="Cari barang" placeholder="Cari nama barang atau kategori" @keydown.enter.prevent="navigate()" @search="navigate()">
+        <x-table.toolbar search="search" label="Cari barang" placeholder="Cari nama barang atau kategori" @keydown.enter.prevent="search = $event.target.value; navigate()" @search="navigate()">
             <x-form.dropdown model="filter" filter="Stok" :options="['' => 'Semua', 'low' => 'Menipis', 'out' => 'Habis']" />
         </x-table.toolbar>
 
@@ -37,7 +37,7 @@
                                 <td class="pl-5 pr-4">
                                     <div class="flex min-w-0 items-center gap-3">
                                         <x-media.thumbnail :src="$variant['image']" size="sm" />
-                                        <span @class(['font-medium break-words', 'text-accent' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']]) title="{{ $variant['name'] }}">{{ $variant['name'] }}</span>
+                                        <span @class(['font-medium whitespace-normal break-words', 'text-accent' => $variant['sellable'], 'text-ink-muted' => ! $variant['sellable']]) title="{{ $variant['name'] }}">{{ $variant['name'] }}</span>
                                         @unless ($variant['sellable'])
                                             <span class="shrink-0 text-xs font-medium text-ink-muted">Tidak dijual</span>
                                         @endunless

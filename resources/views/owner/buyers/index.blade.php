@@ -1,6 +1,6 @@
 <x-layouts.owner title="Pembeli">
     <div x-data="buyerList(@js((object) $filters))" class="flex flex-col gap-4">
-        <x-table.toolbar search="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP" @keydown.enter.prevent="navigate()" @search="navigate()">
+        <x-table.toolbar search="search" label="Cari pembeli" placeholder="Cari nama, email, atau nomor HP" @keydown.enter.prevent="search = $event.target.value; navigate()" @search="navigate()">
             <x-form.dropdown model="status" filter="Status akun" :options="['' => 'Semua', 'active' => 'Aktif', 'inactive' => 'Nonaktif']" />
         </x-table.toolbar>
 

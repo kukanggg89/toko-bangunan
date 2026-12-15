@@ -15,7 +15,7 @@
         </section>
 
         <div class="flex flex-col gap-4">
-            <x-table.toolbar search="search" label="Cari nota" placeholder="Cari nota atau pembeli" @keydown.enter.prevent="navigate()" @search="navigate()">
+            <x-table.toolbar search="search" label="Cari nota" placeholder="Cari nota atau pembeli" @keydown.enter.prevent="search = $event.target.value; navigate()" @search="navigate()">
                 <x-form.dropdown model="method" filter="Metode bayar" :options="['' => 'Semua', 'cash' => 'Tunai', 'transfer' => 'Transfer/QRIS']" />
                 <x-form.date-range preset="today" :from="$filters['from'] ?? null" :to="$filters['to'] ?? null" />
             </x-table.toolbar>

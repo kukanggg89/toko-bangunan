@@ -149,7 +149,7 @@
                         @forelse ($lowStock as $variant)
                             <li>
                                 <div class="flex items-baseline justify-between gap-3 text-sm">
-                                    <span class="break-words text-ink">{{ $variant['name'] }}</span>
+                                    <span class="whitespace-normal break-words text-ink">{{ $variant['name'] }}</span>
                                     <span class="shrink-0 tabular-nums text-ink-muted">Sisa {{ $variant['stock'] }} {{ $variant['unit'] }}</span>
                                 </div>
                                 <x-chart.meter class="mt-2" :value="$variant['stock']" :max="$variant['min_stock']" tone="brand" label="Stok {{ $variant['name'] }} dari minimal {{ $variant['min_stock'] }}" />

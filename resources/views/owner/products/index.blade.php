@@ -7,7 +7,7 @@
     </x-slot:actions>
 
     <div x-data="productList(@js((object) $filters), @js($categories))" class="flex flex-col gap-4">
-        <x-table.toolbar search="search" label="Cari produk" placeholder="Cari nama produk atau merek" @keydown.enter.prevent="navigate()" @search="navigate()">
+        <x-table.toolbar search="search" label="Cari produk" placeholder="Cari nama produk atau merek" @keydown.enter.prevent="search = $event.target.value; navigate()" @search="navigate()">
             <x-form.dropdown model="category_id" filter="Kategori" options-expr="categoryOptions" />
             <x-form.dropdown model="status" filter="Status" :options="['' => 'Semua', 'active' => 'Tampil', 'inactive' => 'Tersembunyi']" />
         </x-table.toolbar>
