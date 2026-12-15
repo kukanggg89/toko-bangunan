@@ -36,8 +36,8 @@ class OwnerCatalogService
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = OwnerPresenter::like($search);
                 $query->where(function (Builder $query) use ($like): void {
-                    $query->where('products.name', 'like', $like)
-                        ->orWhereHas('variants.brand', fn (Builder $brand) => $brand->where('name', 'like', $like));
+                    $query->whereRaw("products.name like ? escape '!'", [$like])
+                        ->orWhereHas('variants.brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]));
                 });
             })
             ->when($filters['category_id'] ?? null, fn (Builder $query, $categoryId) => $query->where('category_id', (int) $categoryId))
@@ -235,7 +235,7 @@ class OwnerCatalogService
             if ($variantId !== null && $variantId !== '') {
                 $variant = $existing->get((int) $variantId);
                 if ($variant === null) {
-                    throw new OwnerActionException('Ada varian yang tidak thuộc produk ini. Muat ulang lalu coba lagi.');
+                    throw new OwnerActionException('Ada varian yang bukan milik produk ini. Muat ulang lalu coba lagi.');
                 }
             } else {
                 $variant = $existing->first(fn (ProductVariant $item): bool => $item->brand_id === $brand->id && $item->variant_name === $variantName);
@@ -290,7 +290,7 @@ class OwnerCatalogService
 
         foreach ($keptIds as $imageId) {
             if (! $existing->has($imageId)) {
-                throw new OwnerActionException('Ada foto yang tidak thuộc produk ini. Muat ulang lalu coba lagi.');
+                throw new OwnerActionException('Ada foto yang bukan milik produk ini. Muat ulang lalu coba lagi.');
             }
         }
 

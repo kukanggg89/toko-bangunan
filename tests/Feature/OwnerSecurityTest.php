@@ -154,6 +154,8 @@ class OwnerSecurityTest extends TestCase
         $this->get('/owner/pesanan?sort='.urlencode('id; DROP TABLE orders').'&direction='.urlencode('asc; SELECT 1'))->assertStatus(302);
         $this->get('/owner/pesanan/'.urlencode("' OR '1'='1"))->assertNotFound();
         $this->get('/owner/produk?q='.urlencode("' UNION SELECT password FROM users --"))->assertOk();
+        $this->get('/owner/produk?q='.urlencode('%'))->assertOk()->assertDontSee('Semen 50 kg');
+        $this->get('/owner/pesanan?q='.urlencode('_'))->assertOk()->assertDontSee('TB-'.now()->format('Ymd'));
         $this->assertDatabaseCount('orders', 1);
     }
 

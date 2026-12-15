@@ -182,9 +182,9 @@ class OwnerStoreSaleService
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = OwnerPresenter::like($search);
                 $query->where(fn (Builder $query) => $query
-                    ->where('store_sales.sale_number', 'like', $like)
-                    ->orWhere('store_sales.customer_name', 'like', $like)
-                    ->orWhere('store_sales.customer_phone', 'like', $like));
+                    ->whereRaw("store_sales.sale_number like ? escape '!'", [$like])
+                    ->orWhereRaw("store_sales.customer_name like ? escape '!'", [$like])
+                    ->orWhereRaw("store_sales.customer_phone like ? escape '!'", [$like]));
             })
             ->when($filters['method'] ?? null, fn (Builder $query, string $method) => $query->where('store_sales.payment_method', $method))
             ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->where('store_sales.created_at', '>=', CarbonImmutable::parse($from)->startOfDay()))

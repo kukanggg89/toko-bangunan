@@ -23,9 +23,9 @@ class OwnerBuyerService
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = OwnerPresenter::like($search);
                 $query->where(fn (Builder $query) => $query
-                    ->where('name', 'like', $like)
-                    ->orWhere('email', 'like', $like)
-                    ->orWhere('phone', 'like', $like));
+                    ->whereRaw("name like ? escape '!'", [$like])
+                    ->orWhereRaw("email like ? escape '!'", [$like])
+                    ->orWhereRaw("phone like ? escape '!'", [$like]));
             })
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('is_active', $status === 'active'))
             ->orderByDesc('created_at')

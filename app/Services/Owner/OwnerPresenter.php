@@ -12,7 +12,7 @@ class OwnerPresenter
 {
     public static function like(string $search): string
     {
-        return '%'.addcslashes(trim($search), '%_\\').'%';
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($search)).'%';
     }
 
     public static function webImage(?string $url): ?string

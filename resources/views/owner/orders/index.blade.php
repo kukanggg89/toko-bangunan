@@ -1,5 +1,5 @@
 <x-layouts.owner title="Pesanan">
-    <div x-data="orderList(@js($filters), @js($statusOptions), @js($statusCounts['all']))" @date-range="setRange($event.detail)" class="flex flex-col gap-4">
+    <div x-data="orderList(@js((object) $filters), @js($statusOptions), @js($statusCounts['all']))" @date-range="setRange($event.detail)" class="flex flex-col gap-4">
         <x-table.toolbar search="search" label="Cari pesanan" placeholder="Cari nomor atau nama pembeli" @keydown.enter.prevent="navigate()" @search="navigate()">
             <x-form.dropdown model="status" filter="Status" options-expr="statusOptions" />
             <x-form.dropdown model="method" filter="Metode" :options="['' => 'Semua', 'delivery' => \App\Enums\FulfillmentMethod::Delivery->label(), 'pickup' => \App\Enums\FulfillmentMethod::Pickup->label()]" />

@@ -262,7 +262,11 @@ class OwnerDashboardService
 
     private function revenueByMonth(string $channel, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return $this->revenueGrouped($channel, $from, $to, "date_format(%s.created_at, '%Y-%m')");
+        $format = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', %s.created_at)"
+            : "date_format(%s.created_at, '%Y-%m')";
+
+        return $this->revenueGrouped($channel, $from, $to, $format);
     }
 
     private function revenueGrouped(string $channel, CarbonImmutable $from, CarbonImmutable $to, string $format): array

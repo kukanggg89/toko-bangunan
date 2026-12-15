@@ -6,7 +6,7 @@
         </x-button>
     </x-slot:actions>
 
-    <div x-data="storeSaleList(@js($filters), @js($totals))" @date-range="setRange($event.detail)" class="flex flex-col gap-6">
+    <div x-data="storeSaleList(@js((object) $filters), @js($totals))" @date-range="setRange($event.detail)" class="flex flex-col gap-6">
         <section aria-label="Ringkasan penjualan" class="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <x-stat label="Total penjualan" :value="\App\Support\Rupiah::format($totals['all'])" class="col-span-2 sm:col-span-1" />
             <x-stat label="Jumlah nota" :value="$totals['count']" class="col-span-2 sm:col-span-1" />

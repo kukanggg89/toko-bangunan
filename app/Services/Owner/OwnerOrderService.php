@@ -249,13 +249,13 @@ class OwnerOrderService
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = OwnerPresenter::like($search);
                 $query->where(function (Builder $query) use ($like): void {
-                    $query->where('orders.order_number', 'like', $like)
-                        ->orWhere('orders.recipient_name', 'like', $like)
-                        ->orWhere('orders.recipient_phone', 'like', $like)
+                    $query->whereRaw("orders.order_number like ? escape '!'", [$like])
+                        ->orWhereRaw("orders.recipient_name like ? escape '!'", [$like])
+                        ->orWhereRaw("orders.recipient_phone like ? escape '!'", [$like])
                         ->orWhereHas('user', fn (Builder $user) => $user
-                            ->where('name', 'like', $like)
-                            ->orWhere('email', 'like', $like)
-                            ->orWhere('phone', 'like', $like));
+                            ->whereRaw("name like ? escape '!'", [$like])
+                            ->orWhereRaw("email like ? escape '!'", [$like])
+                            ->orWhereRaw("phone like ? escape '!'", [$like]));
                 });
             })
             ->when($filters['method'] ?? null, fn (Builder $query, string $method) => $query->where('orders.fulfillment_method', $method))

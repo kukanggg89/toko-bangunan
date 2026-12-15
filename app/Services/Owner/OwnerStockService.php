@@ -22,10 +22,10 @@ class OwnerStockService
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
                 $like = OwnerPresenter::like($search);
                 $query->where(function (Builder $query) use ($like): void {
-                    $query->whereHas('product', fn (Builder $product) => $product->where('name', 'like', $like))
-                        ->orWhereHas('product.category', fn (Builder $category) => $category->where('name', 'like', $like))
-                        ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $like))
-                        ->orWhere('product_variants.variant_name', 'like', $like);
+                    $query->whereHas('product', fn (Builder $product) => $product->whereRaw("name like ? escape '!'", [$like]))
+                        ->orWhereHas('product.category', fn (Builder $category) => $category->whereRaw("name like ? escape '!'", [$like]))
+                        ->orWhereHas('brand', fn (Builder $brand) => $brand->whereRaw("name like ? escape '!'", [$like]))
+                        ->orWhereRaw("product_variants.variant_name like ? escape '!'", [$like]);
                 });
             })
             ->when(($filters['filter'] ?? null) === 'low', fn (Builder $query) => $query->whereRaw($stockSql.' <= product_variants.min_stock'))
