@@ -212,10 +212,7 @@
                                 <div class="min-w-0">
                                     <p class="text-sm text-ink" :class="index === 0 && 'font-medium'" x-text="statusLabel(log.status)"></p>
                                     <p x-show="log.note" class="mt-0.5 text-sm text-ink-muted" x-text="log.note"></p>
-                                    <p class="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-muted tabular-nums">
-                                        <span x-text="dateTime(log.at)"></span>
-                                        <span x-text="log.actor"></span>
-                                    </p>
+                                    <p class="mt-1 text-xs text-ink-muted tabular-nums" x-text="dateTime(log.at)"></p>
                                 </div>
                             </li>
                         </template>

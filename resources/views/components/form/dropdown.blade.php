@@ -26,7 +26,7 @@
     >
         @if ($filter)
             <span class="text-ink-muted">{{ $filter }}</span>
-            <span class="flex-1 truncate text-left font-medium" :class="current && current.value !== '' ? 'text-accent' : 'text-ink'" x-text="current?.label ?? ''"></span>
+            <span class="flex-1 truncate text-left font-medium text-accent" x-text="current?.label ?? ''"></span>
         @else
             <span class="truncate" :class="current ? 'text-ink' : 'text-ink-muted'" x-text="current ? current.label : @js($placeholder)"></span>
         @endif

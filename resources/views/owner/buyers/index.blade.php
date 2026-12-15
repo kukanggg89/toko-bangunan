@@ -26,9 +26,6 @@
                                 <td class="pr-4 text-ink-muted tabular-nums">{{ $buyer['phone'] }}</td>
                                 <td class="hidden pr-4 text-ink-muted tabular-nums xl:table-cell">{{ $buyer['last_order_at'] ? \Illuminate\Support\Carbon::parse($buyer['last_order_at'])->translatedFormat('j M Y, H.i') : 'Belum pernah' }}</td>
                                 <td class="pr-4 text-right tabular-nums">
-                                    @if ($buyer['running_orders'] > 0)
-                                        <span class="mr-2 text-xs text-ink-muted">{{ $buyer['running_orders'] }} berjalan</span>
-                                    @endif
                                     <span class="text-ink-muted">{{ $buyer['orders'] }}</span>
                                 </td>
                                 <td class="pr-5 text-right">

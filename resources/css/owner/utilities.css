@@ -3,7 +3,7 @@
 }
 
 @utility toolbar-control {
-    @apply transition-control h-10 rounded-full bg-canvas text-sm text-ink shadow-float hover:shadow-card;
+    @apply transition-control h-10 rounded-full border border-ink/15 bg-canvas text-sm text-ink hover:border-ink/30 focus:border-ink;
 }
 
 @utility data-table {

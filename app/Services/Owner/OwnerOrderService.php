@@ -58,7 +58,7 @@ class OwnerOrderService
                 'latestStatus',
                 'items.productVariant.product.images' => fn ($query) => $query->orderBy('sort_order'),
                 'payments' => fn ($query) => $query->latest('id'),
-                'statusLogs.changer',
+                'statusLogs',
             ])
             ->firstOrFail();
 
