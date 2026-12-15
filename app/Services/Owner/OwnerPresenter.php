@@ -120,7 +120,6 @@ class OwnerPresenter
             'logs' => $order->statusLogs->sortBy('id')->values()->map(fn ($log): array => [
                 'status' => $log->status->value,
                 'at' => $log->created_at->toIso8601String(),
-                'actor' => $log->changer?->name ?? 'Sistem',
                 'note' => $log->note,
             ])->all(),
         ];

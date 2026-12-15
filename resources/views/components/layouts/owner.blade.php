@@ -18,7 +18,7 @@
         Lompat ke konten utama
     </a>
 
-    <x-toast.stack />
+    <x-toast.stack owner />
 
     <div class="lg:flex">
         <aside class="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:px-3 lg:py-3">
