@@ -49,12 +49,12 @@ git config --global user.email "email-github@contoh.com"
 
 Buka http://127.0.0.1:8000, lalu masuk pakai akun bawaan:
 
-| Peran | Email | Password |
-| --- | --- | --- |
-| Pembeli | `user@mail.com` | `user` |
-| Pemilik toko | `admin@mail.com` | `admin` |
+| Peran | Email |
+| --- | --- |
+| Pembeli | `user@mail.com` |
+| Pemilik toko | `admin@mail.com` |
 
-Halaman pemilik toko masih placeholder.
+Password akun bawaan tidak ditulis di kode, tapi diambil dari `.env`. Kalau `composer run setup` berhenti dengan pesan `Isi SEED_OWNER_PASSWORD di .env dulu`, buka `.env`, isi `SEED_OWNER_PASSWORD` dan `SEED_BUYER_PASSWORD` dengan password pilihanmu, lalu jalankan `php artisan migrate:fresh --seed`. Login pakai password itu.
 
 Untuk mengembalikan isi database ke kondisi awal (semua data yang kamu tambah ikut terhapus):
 
