@@ -184,6 +184,7 @@
                         </div>
 
                         <div x-ref="buyActions" class="mt-4 grid grid-cols-2 gap-3">
+                            @if ($canShop)
                             <x-button
                                 type="submit"
                                 variant="outline"
@@ -203,6 +204,7 @@
                                 <span x-show="current.stock > 0" @if ($isOut) style="display: none" @endif><span class="sm:hidden">+ Keranjang</span><span class="hidden sm:inline">Tambah ke keranjang</span></span>
                                 <span x-show="current.stock <= 0" @unless ($isOut) style="display: none" @endunless>Stok habis</span>
                             </x-button>
+                            @endif
                         </div>
 
                         @if ($product['calculable'])
@@ -212,6 +214,7 @@
                         @endif
                     </form>
 
+                    @if ($canShop)
                     <div
                         x-show="showStickyBar"
                         x-cloak
@@ -238,6 +241,7 @@
                             </x-button>
                         </div>
                     </div>
+                    @endif
                 </div>
             </div>
 

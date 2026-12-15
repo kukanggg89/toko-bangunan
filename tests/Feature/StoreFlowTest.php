@@ -725,8 +725,7 @@ class StoreFlowTest extends TestCase
         $this->post('/login', ['email' => 'admin@mail.com', 'password' => 'admin'])->assertRedirect('/owner');
         $this->get('/owner')->assertOk()->assertSee('Pak Hendra');
         $this->get('/login')->assertRedirect('/owner');
-        $this->get($orderUrl)->assertOk();
-        $this->get($orderUrl)->assertOk()->assertDontSee('Bayar &amp; Kirim bukti', false);
+        $this->get($orderUrl)->assertRedirect('/owner');
     }
 
     public function test_buyer_cannot_open_another_users_payment_proof_through_own_order(): void

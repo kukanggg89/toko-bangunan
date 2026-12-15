@@ -16,7 +16,9 @@
                     <ul class="mt-1 text-night-muted">
                         <li><x-layouts.footer-link href="{{ route('contact') }}#ongkir">Ongkos Kirim</x-layouts.footer-link></li>
                         <li><x-layouts.footer-link href="{{ route('privacy') }}">Privasi</x-layouts.footer-link></li>
-                        @if ($currentUser)
+                        @if ($currentUser?->isOwner())
+                            <li><x-layouts.footer-link href="{{ route('owner.dashboard') }}">Dashboard Owner</x-layouts.footer-link></li>
+                        @elseif ($currentUser)
                             <li><x-layouts.footer-link href="{{ route('account.orders.index') }}">Pesanan Saya</x-layouts.footer-link></li>
                         @else
                             <li><x-layouts.footer-link href="{{ route('login') }}">Masuk</x-layouts.footer-link></li>

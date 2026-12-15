@@ -12,6 +12,7 @@
         'buyer' => $link('Pesanan Saya', 'account.orders.index', 'account.orders.*', 'Pesanan'),
         default => null,
     };
+    $profileLink = $role === 'buyer' ? $link('Profil', 'account.profile.edit', 'account.profile.*') : null;
     $homeLink = $link('Beranda', 'home', 'home');
     $catalogLink = $link('Katalog', 'catalog.index', 'catalog.*');
     $calculatorLink = $link('Kalkulator', 'calculator', 'calculator');
@@ -20,8 +21,9 @@
     $drawerLinks = array_filter([
         $homeLink,
         $catalogLink,
-        $link('Keranjang', 'cart.index', 'cart.*', badge: true),
+        $canShop ? $link('Keranjang', 'cart.index', 'cart.*', badge: true) : null,
         $accountLink,
+        $profileLink,
         $calculatorLink,
         $contactLink,
         $link('Privasi', 'privacy', 'privacy'),
@@ -59,6 +61,7 @@
                         <x-icon name="search" class="w-5 h-5" />
                     </button>
 
+                    @if ($canShop)
                     <a
                         href="{{ route('cart.index') }}"
                         aria-label="Keranjang belanja"
@@ -70,6 +73,7 @@
                             {{ $cartCount }}
                         </span>
                     </a>
+                    @endif
 
                     @if ($currentUser)
                         <div class="hidden sm:block relative" @click.outside="accountOpen = false">
@@ -98,6 +102,12 @@
                                         <a href="{{ $accountLink['href'] }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
                                             <x-icon :name="$role === 'owner' ? 'package' : 'receipt'" class="w-4 h-4 text-ink-muted" />
                                             <span>{{ $accountLink['label'] }}</span>
+                                        </a>
+                                    @endif
+                                    @if ($profileLink)
+                                        <a href="{{ $profileLink['href'] }}" role="menuitem" class="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface">
+                                            <x-icon name="user" class="w-4 h-4 text-ink-muted" />
+                                            <span>{{ $profileLink['label'] }}</span>
                                         </a>
                                     @endif
                                     <form action="{{ route('logout') }}" method="POST">
