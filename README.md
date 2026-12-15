@@ -21,6 +21,7 @@ php -v
 composer --version
 node -v
 git --version
+mysql --version
 ```
 
 ## 2. Jalankan di lokal
