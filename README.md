@@ -6,7 +6,7 @@ Toko bahan bangunan online berbasis Laravel 13 dan MariaDB. Akun, katalog, keran
 
 | Tool | Versi minimal |
 | --- | --- |
-| PHP | 8.3 |
+| PHP | 8.4 |
 | MariaDB | 10.11 |
 | Composer | 2.x |
 | Node.js | 20.19 atau 22.12+ |
