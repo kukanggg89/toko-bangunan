@@ -4,16 +4,20 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        $ownerPassword = $this->passwordFor('SEED_OWNER_PASSWORD');
+        $buyerPassword = $this->passwordFor('SEED_BUYER_PASSWORD');
+
         User::forceCreate([
             'name' => 'Pak Hendra',
             'email' => 'admin@mail.com',
             'phone' => '081234567890',
-            'password' => 'admin',
+            'password' => $ownerPassword,
             'role' => 'owner',
         ]);
 
@@ -21,7 +25,7 @@ class UserSeeder extends Seeder
             'name' => 'Rina Kusuma',
             'email' => 'user@mail.com',
             'phone' => '081388214402',
-            'password' => 'user',
+            'password' => $buyerPassword,
             'role' => 'buyer',
         ]);
 
@@ -36,5 +40,16 @@ class UserSeeder extends Seeder
             'note' => 'Pagar abu-abu, depan taman kecil',
             'is_default' => true,
         ]);
+    }
+
+    private function passwordFor(string $key): string
+    {
+        $password = env($key);
+
+        if (blank($password)) {
+            throw new RuntimeException("Isi {$key} di .env dulu, lalu jalankan php artisan migrate:fresh --seed.");
+        }
+
+        return $password;
     }
 }
